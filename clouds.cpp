@@ -19,15 +19,15 @@ inline float noise(float x,float y,float z){
 float density(float x,float y,float z,bool coarse){
  float h=y-2.1f+noise(x*.24f,19,z*.24f)*.48f;
  if(h<-.45f||h>5.f)return 0;
- float w=noise(x*.30f,7.32,z*.30f)*.86f+noise(x*.18f,2,z*.18f)*.45f;
- float m=w+noise(x*.51f,y*.48f,z*.51f)*.45f-.31f-.16f*h-max(0.f,.47f-h)*1.45f;
+ float w=noise(x*.36f,7.32,z*.30f)*.86f+noise(x*.21f,2,z*.21f)*.45f;
+ float m=w+noise(x*.51f,y*.48f,z*.51f)*.54f-.33f-.144f*h-max(0.f,.47f-h)*1.45f;
  if(m<-.59f)return 0;
- float a=.30f;
+ float a=.385f;
  for(int i=0;i<(coarse?2:6);++i){
-  m+=noise(x,y,z)*a;a*=.537f;
+  m+=noise(x,y,z)*a;a*=.576f;
   float tmp=x;x=1.67f*x+1.2f*z+1.2f;y=y*2.06f;z=z*1.67f-1.2f*tmp+14;
  }
- return smooth(m*3.3f);
+ return smooth(m*4.7f);
 }
 unsigned char img[H][W][3];
 int main(){
@@ -45,7 +45,7 @@ int main(){
       float d=density(x,y,z,0); if(d==0)continue;
       float sh=0;
       for(float k=.09f;k<2.2f;k*=1.82f)sh+=density(x-.72f*k,y+.76f*k,z+.26f*k,1)*k;
-      float op=(1-acc)*(1-exp(-step*d*6.2f));
+      float op=(1-acc)*(1-exp(-step*d*7.8f));
       light+=op*(.92*exp(-1.6*sh)+.08*smooth((y-2)/2));
       shade+=op*smooth((y-1.8)/2);
       acc+=op;

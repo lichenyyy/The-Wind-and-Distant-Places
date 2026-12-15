@@ -11,19 +11,25 @@ export function noise(x,z){
 }
 export function shore(x,z){
  let a=(x-22)/37,b=(z+4)/34
- return (sqrt(a*a+b*b)-1)*35+noise(x*.064,z*.064)*1.75+noise(x*.124,z*.124)*.55
+ // Three rocky promontories, eddies of gravel at water level. Keep both landing sites.
+ const spit=6*mound((x-41)/6,(z+30)/7)+5.8*mound((x-53)/7,(z-8)/7)
+   +4.8*mound((x-5)/6,(z+32)/7)+2.5*mound((x+9)/5,(z-12)/5)
+ return (sqrt(a*a+b*b)-1)*35+spit+noise(x*.064,z*.064)*1.94
+   +noise(x*.144,z*.144)*.94+noise(x*.34,z*.34)*.46+noise(x*.72,z*.72)*.18
 }
 const mound=(a,b)=>exp(-a*a-b*b)
 export function land(x,z){
  let r=shore(x,z)
- let t=clamp(r/7)
+ let t=clamp(r/(7.5+1.95*noise(.09*x,.095*z)))
  let hill=11.5*mound((x-6)/27,(z-55)/19)+15*mound((x-64)/19,(z-40)/21)
    +12*mound((x+58)/22,(z-28)/28)+6*mound((x+42)/23,(z+49)/17)
-   +8.7*mound((x-32)/23,(z+59)/17)
- let outer=smooth(60,119,hypot(x*.97,z))*max(2,17+12*noise(.036*x,.036*z)+6*noise(.079*x,.08*z))
+   +6.4*mound((x-36)/29,(z+61)/14)+5.6*mound((x+35)/18,(z+41)/12)
+   +4.7*mound((x-5)/18,(z+52)/10)+3.8*mound((x-68)/9,(z+17)/19)
+   +1.95*mound((x-41)/4,(z+31)/4)+2.4*mound((x-54)/4,(z-8)/4)
+ let outer=smooth(60,119,hypot(x*.97,z))*max(2,10+6.5*noise(.036*x,.036*z)+3*noise(.079*x,.08*z))
  let und=(noise(x*.093,z*.093)*.58+noise(x*.248,z*.248)*.153+noise(x*.62,z*.62)*.053)
  let town=smooth(13,24,hypot(x+29,z+9))
- return 2.45*(1-(1-t)**2)+smooth(1,16,r)*(hill+outer+und*(.08+.92*town))+.13*noise(x*.65,z*.65)*smooth(6,0,abs(r))+min(0,r)*.7
+ return 2.45*(1-(1-t)**2)+smooth(1,16,r)*(hill+outer+und*(.08+.92*town))+.13*noise(x*.65,z*.65)*smooth(6,0,abs(r))+min(0,r)*.56
 }
 // Smooth trails and their branches. Shared by the terrain painter, map and scatter code.
 const routes=[
@@ -70,10 +76,10 @@ export function path(x,z){
 }
 export const places=[
  {id:'gate',name:'樱花坡道',x:.48,z:48,yaw:-.16,pitch:-.062,desc:'循着花瓣下坡，左边是小镇，右边通往湖岸。'},
- {id:'pier',name:'澄镜湖',x:10,z:26,yaw:.05,pitch:.01,desc:'栈桥伸入浅水。往北看，白帆和雪峰都落在湖里。'},
- {id:'town',name:'钟楼广场',x:-23,z:-4.5,yaw:-.59,pitch:.26,desc:'钟声越过瓦屋和露台，一直传到对岸。'},
+ {id:'pier',name:'澄镜湖',x:10,z:26,yaw:-.21,pitch:.045,desc:'栈桥伸入浅水。往北看，白帆和雪峰都落在湖里。'},
+ {id:'town',name:'钟楼广场',x:-23,z:-4.5,yaw:-.57,pitch:.36,desc:'钟声越过瓦屋和露台，一直传到对岸。'},
  {id:'grove',name:'花见林',x:-38,z:41,yaw:.67,pitch:-.04,desc:'沿石子小路穿过樱林，晴天能听到山雀对唱。'},
- {id:'hill',name:'望雪岭',x:62,z:42,yaw:-1.01,pitch:-.16,desc:'往西能望见整个小镇。日落时，湖面会染上金色。'},
+ {id:'hill',name:'望雪岭',x:62,z:42,yaw:-.93,pitch:-.135,desc:'往西能望见整个小镇。日落时，湖面会染上金色。'},
  {id:'north',name:'北岸牧场',x:30,z:-59,yaw:-2.78,pitch:-.09,desc:'隔着草甸和湖水，回望来时的那一片粉色。'}
 ]
 export const blocks=[],benches=[],docks=[]

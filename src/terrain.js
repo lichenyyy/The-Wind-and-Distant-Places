@@ -3,14 +3,23 @@ import {Batch,blend,rgb,chunks} from './geometry.js'
 
 function hills(x,z){
  let r=hypot(x,z)
- let ring=smooth(95,181,r)*(1-smooth(200,292,r))
- let ridges=19+32*noise(x*.015,z*.015)+12*noise(x*.036,z*.036)+3.8*noise(x*.102,z*.102)
- let shape=14+15*sin(atan(x,z)*4+.6)+16*cos(atan(x,z)*7.1)
- let valley=smooth(42,156,abs(x+12))*smooth(-60,-140,z)
- return mix(land(x,z),max(5,6+ring*(ridges*.56+shape*.58+valley*22)),smooth(86,125,r))
+ const a=atan(x,z)
+ const height=20+9*sin(4*a-.7)+6*sin(9*a+.82)+4*cos(13*a)
+ const spine=140+21*sin(3*a)+8*cos(6*a)
+ const roll=12*noise(x*.019,z*.019)+4*noise(x*.046,z*.046)+1.8*noise(x*.125,z*.11)
+ const fold=1-smooth(0,68,abs(spine-r))
+ return mix(land(x,z),max(3,6+fold*height+roll),smooth(85,126,r))
+}
+// Backlit, tree-line ridges between the near woods and high snow fields.
+function divide(x,z){
+ const a=atan(x,z),r=hypot(x,z)
+ const w=219+11*cos(7*a+.4)+15*sin(3*a+2.)
+ const edge=51+9*sin(6*a+1.7)+7*sin(3*a+.8)+5*cos(11*a)-11*exp(-((x-28)**2)/2900)
+ const ridge=edge-abs(r-w)*.75+noise(x*.021,z*.021)*10
+ return max(0,ridge+7*noise(x*.046,z*.044)+3.5*noise(x*.128,z*.128)+1.55*noise(x*.31,z*.33))*smooth(145,190,r)
 }
 const atan=(x,z)=>Math.atan2(x,-z)
-const summits=[[42,-359,132,1.05],[118,-341,103,.92],[-57,-337,88,1.15],[-134,-322,107,1.14],[-200,-316,92,.93],[270,-326,129,1.04],[325,-145,96,1.02],[318,117,118,1.12],[104,352,115,1.07],[-130,336,81,.9],[-315,134,127,1.07],[-363,-91,98,1.35]]
+const summits=[[42,-359,155,1.05],[118,-341,128,.92],[-57,-337,88,1.15],[-134,-322,127,1.14],[-200,-316,92,.93],[270,-326,129,1.04],[325,-145,96,1.02],[318,117,118,1.12],[104,352,115,1.07],[-130,336,81,.9],[-315,134,127,1.07],[-363,-91,98,1.35]]
 function alpine(x,z){
  let r=hypot(x,z)
  let X=x+noise(x*.021,z*.023)*13+noise(x*.077,z*.077)*3.4
@@ -34,7 +43,9 @@ function grid(scene,b,mat,n,k,point,norm=true){
   let p=b.v(a.slice(0,3),N,a[3],0,0,a[4]||0)
   if(i<k&&j<n)b.i.push(p,p+n+1,p+1,p+1,p+n+1,p+n+2)
  }
- return b.mesh(scene,mat,norm)
+ const mesh=b.mesh(scene,mat,norm)
+ mesh.userData.stride=n+1
+ return mesh
 }
 export function landscape(scene,mats,shadow){
  const r=rng(797),edges=new Map()
@@ -49,18 +60,19 @@ export function landscape(scene,mats,shadow){
   let ring=(s,t,lo,hi,fn,forest)=>{
    let a=TAU*(j+1-s)/16,d=mix(lo,hi,t),x=sin(a)*d,z=-cos(a)*d
    let y=fn(x,z)
-   let color=forest?blend(0x245a49,0x749756,.46+.42*noise(x*.042,z*.042)+.14*noise(x*.151,z*.151)):blend(0x495770,0x8390a2,.56+noise(x*.12,z*.12)*.33)
+   let color=fn===divide?blend(0x214257,0x357369,.46+.5*noise(x*.043,z*.043)):forest?blend(0x1f5648,0x94ae5e,.46+.42*noise(x*.042,z*.042)+.14*noise(x*.151,z*.151)):blend(0x495770,0x8390a2,.56+noise(x*.12,z*.12)*.33)
    if(d<98)y-=2.7*(1-smooth(83,98,d))
-   return [x,y,z,color]
+   return [x,y,z,color,forest?1:0]
   }
-  grid(scene,new Batch(),mats.range,55,76,(s,t)=>ring(s,t,198,448,alpine,false))
-  grid(scene,new Batch(),mats.range,28,45,(s,t)=>ring(s,t,83,234,hills,true))
+  grid(scene,new Batch(),mats.range,52,65,(s,t)=>ring(s,t,198,419,alpine,false))
+  grid(scene,new Batch(),mats.range,29,43,(s,t)=>ring(s,t,83,221,hills,true))
+  grid(scene,new Batch(),mats.range,46,42,(s,t)=>ring(s,t,145,274,divide,true))
  }
  // Adjacent independently culled sectors must agree on the lighting at a ridge.
  for(const mesh of scene.children){
   if(mesh.material!==mats.range&&mesh.material!==mats.ground)continue
   const {position:p,normal:n}=mesh.geometry.attributes
-  const width=mesh.material===mats.ground?45:(p.count===56*77?56:29)
+  const width=mesh.userData.stride
   for(let k=0;k<p.count;k++){
    if(k>=width&&k<p.count-width&&k%width!==0&&(k+1)%width!==0)continue
    const id=[p.getX(k),p.getY(k),p.getZ(k)].map(v=>Math.round(v*250)).join('_')
@@ -79,11 +91,14 @@ export function landscape(scene,mats,shadow){
  for(let i=0;i<14400;i++){
   let a=r()*TAU,d=84+r()*127,x=sin(a)*d,z=cos(a)*d
   if(noise(x*.037,z*.037)+r()*.97<.26)continue
-  let y=hills(x,z),h=(4+r()*6)*(1-.45*smooth(108,198,d))
-  forest.get(x,z).card(x,y-.84,z,h*.67,h,blend(0x184740,0x54805a,r()),r()<.5?4:5)
+  let y=hills(x,z),h=(3+r()*6)*(1-.45*smooth(108,198,d))
+  const warm=noise(x*.035,z*.035)*.4+noise(x*.127,z*.12)*.2+r()*.57
+  if(warm>.5&&d<155){
+   forest.get(x,z).card(x,y-1,z,h*1.24,h*.83,blend(0x517a3a,0xa3ac4e,warm*.93),6)
+  }else forest.get(x,z).card(x,y-.84,z,h*(.5+r()*.5),h,blend(0x103d35,0x5c8846,warm+.2),r()<.5?4:5)
  }
  forest.finish()
- const water=grid(scene,new Batch(),mats.water,78,75,(u,v)=>{
+ const water=grid(scene,new Batch(),mats.water,132,127,(u,v)=>{
    let x=u*86-21,z=v*82-45
    return [x,0,z,0xffffff,-land(x,z)]
  },false)

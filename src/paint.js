@@ -69,22 +69,6 @@ export function trailPainter(){
  }
  return {map,shadow,light}
 }
-export function stoneMap(){
- let r=rng(76),a=make(1024)
- a.fillStyle='#78675d';a.fillRect(0,0,1024,1024)
- for(let j=-1;j<17;j++) {
-  let x=j%2? -42:0
-  while(x<1024){
-   let w=74+floor(r()*46),h=60-r()*4,y=j*64+2+r()*3
-   let v=148+floor(r()*49)
-   a.save();a.translate(x+w/2,y+h/2);a.rotate((r()-.5)*.065)
-   a.beginPath();a.roundRect(2-w/2,-h/2,w-4,h,5+r()*9)
-   a.fillStyle='rgb('+v+','+(v-9)+','+(v-15)+')';a.fill();a.strokeStyle='#efdcca';a.lineWidth=2;a.stroke()
-   a.restore();x+=w
-  }
- }
- return texture(a)
-}
 // Painted cut-out sprays. Blossoms have a darker throat, irregular sprays, and
 // buds that break the silhouette. Card lighting and movement happen in 3D.
 export function foliage(){

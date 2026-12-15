@@ -87,4 +87,4 @@ git log -5 --oneline
 
 ## 资源与许可
 
-Three.js 来自 [threejs.org](https://threejs.org/) 和 npm 包 three，采用 MIT 许可。构建工具 esbuild 来自 [esbuild.github.io](https://esbuild.github.io/)，采用 MIT 许可。许可文本见 licenses。其余地形、场景模型、云层纹理、植物图集、图标和音频均由项目代码生成。封面来自游戏实拍，字体使用浏览器可用的本地字体。未使用商业游戏资产、外链图床或音频服务。
+Three.js 来自 [threejs.org](https://threejs.org/) 和 npm 包 three，采用 MIT 许可。构建工具 esbuild 来自 [esbuild.github.io](https://esbuild.github.io/)，采用 MIT 许可。许可文本见 licenses。树皮、屋瓦、灰泥、石材和路面取自 Poly Haven，详见 [CC0 资源清单](licenses/PolyHaven.md)。其余地形、场景模型、云层纹理、植物图集、图标和音频均由项目代码生成。封面来自游戏实拍，字体使用浏览器可用的本地字体。未使用商业游戏资产、外链图床或音频服务。

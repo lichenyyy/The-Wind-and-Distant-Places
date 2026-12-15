@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {TAU,sin,cos,hypot,min,max,abs,clamp,mix,smooth} from './land.js'
-import {skyMap,trailPainter,stoneMap,noiseMap,foliage} from './paint.js'
+import {lens} from './lens.js'
+import {loadSurfaces} from './surfaces.js'
+import {skyMap,trailPainter,noiseMap,foliage} from './paint.js'
 import * as S from './shaders.js'
 import {rgb,blend} from './geometry.js'
 import {landscape} from './terrain.js'
@@ -8,7 +10,7 @@ import {village} from './town.js'
 import {plant} from './nature.js'
 
 export function createRenderer(canvas){
- const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,preserveDrawingBuffer:false,powerPreference:'high-performance'})
+ const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,preserveDrawingBuffer:false,powerPreference:'high-performance'})
  renderer.info.autoReset=false
  const gl=renderer.getContext(),debug=gl.getExtension('WEBGL_debug_renderer_info')
  const software=debug&&/SwiftShader|llvmpipe/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))
@@ -22,14 +24,15 @@ export function createRenderer(canvas){
  const reflection=new T.WebGLRenderTarget(640,384)
  const painter=trailPainter()
  const u={},put=(key,v)=>u[key]={value:v}
- let params={time:0,night:0,dusk:0,rain:0,mist:0,cloud:0,style:0,reflPass:0,sunVP:new T.Matrix4(),sun:new T.Vector3(),orb:new T.Vector3(),zenith:[],horizon:[],ambient:[],direct:[],fogColor:[],field:noiseMap(),atlas:foliage(),stones:stoneMap(),trail:painter.map,clouds:null,mirror:reflection.texture,shadowTex:lamp.depthTexture}
+ let params={time:0,night:0,dusk:0,rain:0,mist:0,cloud:0,style:0,reflPass:0,sunVP:new T.Matrix4(),sun:new T.Vector3(),orb:new T.Vector3(),zenith:[],horizon:[],ambient:[],direct:[],fogColor:[],field:noiseMap(),atlas:foliage(),trail:painter.map,clouds:null,mirror:reflection.texture,shadowTex:lamp.depthTexture}
  for(let key in params)put(key,params[key])
+ const film=lens(u,!software)
  const shader=(vertexShader,fragmentShader,defines={},extra={})=>new T.ShaderMaterial({uniforms:u,vertexShader,fragmentShader,side:T.DoubleSide,defines,...extra})
  const mats={
   ground:shader(S.meshV,S.meshF,{GROUND:1}),range:shader(S.meshV,S.meshF,{RANGE:1}),
   solid:shader(S.meshV,S.meshF,{SOLID:1}),card:shader(S.meshV,S.meshF,{CARDS:1}),
   depth:shader(S.meshV,S.depthF,{}, {colorWrite:false}),leafDepth:shader(S.meshV,S.depthF,{CARDS:1},{colorWrite:false}),
-  water:shader(S.waterV,S.waterF,{}, {transparent:true,depthWrite:false})
+  water:shader(S.waterV,S.waterF,{}, {transparent:true,depthWrite:true})
  }
  const sky=new T.Mesh(new T.SphereGeometry(1,40,24),shader(S.skyV,S.skyF,{},{depthWrite:false,side:T.BackSide}))
  sky.frustumCulled=false;sky.renderOrder=1;scene.add(sky)
@@ -56,7 +59,7 @@ export function createRenderer(canvas){
   gl.deleteSync(fence);fence=null;return true
  }
  async function init(onProgress){
-  u.clouds.value=await skyMap()
+  ;[u.clouds.value]=await Promise.all([skyMap(),loadSurfaces(u)])
   await onProgress(29)
   water=landscape(scene,mats,painter.shadow)
   await onProgress(54)
@@ -72,7 +75,8 @@ export function createRenderer(canvas){
   const limit=fast?640:picture?2500:(software?[800,1480,1900]:[1024,1650,2280])[quality]
   const scale=min(limit/max(width,height),picture?2:max(1,devicePixelRatio)*[.81,1,1.24][quality])
   renderer.setSize(Math.round(width*scale),Math.round(height*scale),false)
-  reflection.setSize(Math.max(320,Math.round(width*scale*.52)),Math.max(200,Math.round(height*scale*.52)))
+  film.resize(canvas.width,canvas.height,fast?0:quality)
+  reflection.setSize(Math.max(320,Math.round(width*scale*.68)),Math.max(200,Math.round(height*scale*.68)))
   painted=''
   if(frozen)frozen.setSize(canvas.width,canvas.height)
   camera.aspect=width/height;camera.updateProjectionMatrix();previous=''
@@ -80,20 +84,20 @@ export function createRenderer(canvas){
  const vec=(c)=>new T.Vector3(...rgb(c))
  function light(h,wx){
   const angle=TAU*(h-6)/24,s=sin(angle)
-  const night=1-smooth(-.29,.048,s),dusk=1-smooth(-.025,.42,abs(s-.045)),cloud=wx.cloud,mist=wx.mist,rain=wx.rain
+  const night=1-smooth(-.29,.048,s),dusk=1-smooth(-.03,.58,abs(s-.06)),cloud=wx.cloud,mist=wx.mist,rain=wx.rain
   u.mist.value=mist;u.rain.value=rain;u.cloud.value=cloud;u.dusk.value=dusk;u.night.value=night
   const toned=(day,warm,dark,gray)=>{
    let a=blend(day,warm,dusk)
    return vec(blend(blend(a,gray,cloud*.91),dark,night))
   }
-  u.zenith.value=toned(0x137bcb,0x605499,0x0a1330,0x7996af)
-  u.horizon.value=toned(0xd9f5ff,0xffb577,0x495987,0xe0eef4)
-  u.fogColor.value=toned(0x74b0ea,0xf3a28a,0x2d4777,0xb2c7d2)
-  u.ambient.value=toned(0x99aed1,0xad8496,0x374671,0xc6d3e1)
-  u.direct.value=toned(0xb6a487,0xec9555,0x394777,0x252b2c)
+  u.zenith.value=toned(0x136ecc,0x485d9c,0x061334,0x7996af)
+  u.horizon.value=toned(0xfff6da,0xffc893,0x506797,0xe0eef4)
+  u.fogColor.value=toned(0x8dc5ee,0xe4a391,0x1b3b78,0xb2c7d2)
+  u.ambient.value=toned(0x839ccb,0x957a9b,0x324679,0xc6d3e1)
+  u.direct.value=toned(0xecce9f,0xff9c48,0x37518a,0x252b2c)
   const a=cos(angle)
-  u.sun.value.set(-a*.89,max(.24,abs(s)*.84),s*.34+.26).normalize()
-  u.orb.value.set(-a*.8,abs(s)*.93+.028,-.55+s*.84).normalize()
+  u.sun.value.set(-a*.97,max(.155,abs(s)*.77),.27+.25*s).normalize()
+  u.orb.value.copy(u.sun.value)
   let key=Math.round(h*(software?6:15))
   if(stamp!==key||stamp===''){stamp=key;renderShadow()}
  }
@@ -147,6 +151,7 @@ export function createRenderer(canvas){
     renderer.setRenderTarget(frozen);renderer.render(scene,camera);renderer.setRenderTarget(null)
     painted=airStamp;paintTime=t
    }
+   renderer.setRenderTarget(film.target)
    renderer.render(layers,camera);renderer.autoClear=false
    let flags=[]
    for(const m of scene.children){
@@ -156,9 +161,14 @@ export function createRenderer(canvas){
    renderer.render(scene,camera);renderer.autoClear=true
    scene.children.forEach((m,i)=>m.visible=flags[i])
    sky.visible=water.visible=true
+   film.develop(renderer,camera)
    if(fence)gl.deleteSync(fence)
    fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush()
-  }else renderer.render(scene,camera)
+  }else{
+   renderer.setRenderTarget(film.target)
+   renderer.render(scene,camera)
+   film.develop(renderer,camera)
+  }
  }
  return {scene,camera,renderer,mats,init,resize,draw,u,software,available}
 }
