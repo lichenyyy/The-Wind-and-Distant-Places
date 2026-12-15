@@ -37,5 +37,10 @@
 - 首次解压检查发现本地临时克隆中残留的 origin/HEAD 引用。已排除临时远端引用，改为完成校验后再发布 ZIP。
 - 使用工作副本和 history.bundle 两条路径解包验证，确认 git fsck --full 通过、工作树干净、恢复出的 HEAD 与发布提交一致。可用 git log --oneline -- PROGRESS.md 查看逐阶段记录。
 
+### 07 · 关联 GitHub 私有仓库
+- 首次接入时，原工程保留 6 次开发提交，最近一次是 `4d5fc6f`。本地 `origin` 指向 `lichenyyy/The-Wind-and-Distant-Places`。远端 `main` 最初为 `dfb062d`，只有一行 README 标题。
+- 已比对首区 33 个受版本控制的文件与交付 ZIP，内容一致。合并预检发现双方均有 README.md，首次合并时应保留标题与运行说明。设置远端并不会自动上传项目。
+- 恢复时使用 `git remote -v` 检查实际关联。若已配置 origin，可用 `git fetch origin` 和 `git log --oneline --graph --decorate --all -12` 核对本地与远端的进度。独立 ZIP 和 bundle 可以离线恢复，解包后的远端设置可能与原工作区不同。
+
 ## 下次起点
 保留首区。在真实 GPU 和手机上验证持续步行、音量、低画质与自动昼夜，再按实测调整性能和植被近景。若重新打包，先更新本文件并提交，用 python tools/package.py 生成带最新历史的 ZIP。
