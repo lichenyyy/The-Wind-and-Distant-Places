@@ -1,2 +1,106 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>风与远方 · 樱风山谷</title><link rel="icon" href="data:,"><style>/*STYLE*/</style></head>
-<body><canvas id="game"></canvas><script>/*CODE*/</script></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#253a42"><title>风与远方 · 樱风山谷</title><link rel="icon" href="data:,">
+<style>/*STYLE*/</style></head>
+<body>
+<canvas id="game" tabindex="0" aria-label="樱风山谷。按 WASD 行走，按住鼠标拖动环顾，按 M 查看地图"></canvas>
+<div id="vignette"></div>
+<div id="hud">
+ <button id="location" data-action="sky" aria-label="时间和天气">
+  <svg id="mark" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+   <path d="M11 48A25 25 0 0 1 39 8 M52 16A25 25 0 0 1 52 47 M20 55 Q32 60 43 55" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+   <g fill="currentColor"><path d="M32 1l2 6-2 5-2-5zM2 32l6-2 5 2-5 2zM62 32l-6-2-5 2 5 2zM32 63l-2-6 2-5 2 5z"/></g>
+   <g id="bloom" transform="translate(32 32)"></g>
+   <g stroke="currentColor" stroke-linecap="round" stroke-width="1.4"><path d="M12 50q8-3 20 0t20-2M16 53q6-2 14 0M43 11l7-8m-6 3l2 3"/></g>
+  </svg>
+  <span class="name"><strong>樱风山谷</strong><span class="sub"><i id="skyicon" data-icon="sun"></i><time id="clock">09:30</time><em></em><span id="weather">晴朗</span></span></span>
+ </button>
+ <div id="heading" aria-hidden="true"><svg viewBox="0 0 270 52" id="dial"></svg><i></i></div>
+ <nav id="actions">
+  <button class="round" data-action="map" data-label="山谷地图  M" aria-label="山谷地图" data-icon="map"></button>
+  <button class="round" data-action="photo" data-label="摄影模式  C" aria-label="摄影模式" data-icon="camera"></button>
+  <button class="round" data-action="sound" data-label="开启声音" aria-label="开启声音" data-icon="muted"></button>
+  <button class="round" data-action="pause" data-label="暂停与设置  P" aria-label="暂停与设置" data-icon="pause"></button>
+ </nav>
+ <div id="hints" class="desktop strip">
+  <span><kbd>W A S D</kbd> 行走</span><span><i data-icon="mouse"></i> 拖动视角</span><span><kbd>Shift</kbd> 奔跑</span><span><kbd>M</kbd> 地图</span><span><kbd>C</kbd> 摄影</span>
+ </div>
+ <button id="seat" data-action="seat" class="strip" hidden><kbd>E</kbd><span>坐下休息</span></button>
+</div>
+<div id="photohud" hidden>
+ <div class="photohead">
+  <button class="round" data-icon="back" data-action="photo" aria-label="退出摄影"></button>
+  <span>自由摄影</span>
+  <button class="round" data-icon="grid" data-action="grid" data-label="三分线" aria-label="三分线"></button>
+  <button class="round" data-icon="sun" data-action="sky" data-label="时间和天气" aria-label="时间和天气"></button>
+  <button class="round" data-icon="eye" data-action="hide" data-label="隐藏界面  H" aria-label="隐藏界面"></button>
+ </div>
+ <div id="thirds" hidden></div>
+ <div id="lens">
+  <div class="strip"><button data-action="out" data-icon="minus" aria-label="拉远"></button><output id="zoom">64°</output><button data-action="in" data-icon="plus" aria-label="拉近"></button></div>
+  <button class="strip" id="filter" data-action="filter">原色</button>
+ </div>
+ <button id="shutter" data-action="snap" aria-label="拍摄照片"><i></i></button>
+ <div class="desktop phototips">WASD 移动　 Q / E 升降　 滚轮变焦　 空格拍摄　 H 隐藏</div>
+ <div class="touch" id="lift"><button class="round" data-hold="KeyE" data-icon="up" aria-label="升高"></button><button class="round" data-hold="KeyQ" data-icon="down" aria-label="降低"></button></div>
+</div>
+<div id="stick" class="touch"><i></i></div>
+<button id="unhide" class="round touch" hidden data-action="hide" data-icon="eye" aria-label="恢复界面"></button>
+<div id="arrival" hidden></div>
+<div id="dim" hidden>
+ <section id="pause" class="panel" hidden>
+  <header><div><small>WHERE THE WIND RESTS</small><h2>风与远方</h2></div><button class="close" data-action="close" aria-label="关闭" data-icon="x"></button></header>
+  <div class="rowbuttons">
+   <button data-action="map"><i data-icon="map"></i>地图</button><button data-action="sky"><i data-icon="sun"></i>时光</button><button data-action="photo"><i data-icon="camera"></i>摄影</button><button data-action="fullscreen" id="full"><i data-icon="expand"></i>全屏</button>
+  </div>
+  <div class="settings">
+   <label>画面质量<select id="quality"><option value="0">流畅</option><option value="1" selected>均衡</option><option value="2">精细</option></select></label>
+   <label>转向灵敏度<input id="sensitivity" type="range" min=".25" max="2.2" step=".05" value="1"></label>
+   <label>步行起伏<input type="checkbox" id="bob" checked></label>
+   <label>环境声音<input type="checkbox" id="audio"></label>
+   <label>总音量<input type="range" id="volume" min="0" max="1" value=".65" step=".01"></label>
+   <label>钢琴音量<input type="range" id="music" min="0" max="1" value=".31" step=".01"></label>
+  </div>
+  <details><summary>查看操作说明</summary>
+   <p class="desktop">WASD 行走，Shift 奔跑。拖动鼠标或用方向键环顾，双击画面锁定鼠标，Esc 释放。靠近长椅按 E 坐下，再按一次起身。</p>
+   <p class="touch">拖动左下摇杆移动，推远可奔跑。滑动画面转向，靠近长椅可坐下。</p>
+   <p>M 地图　 C 摄影　 T 时间和天气　 H 隐藏界面　 P 暂停　 F 全屏</p>
+   <p>在地图上选择地名可以直接前往。摄影时用 Q、E 控制高度，按空格拍摄。离开摄影后回到原来的位置。</p>
+  </details>
+  <button data-action="close" class="primary">继续漫步</button>
+ </section>
+ <section id="sky" class="panel" hidden>
+  <header><div><small>LIGHT & WEATHER</small><h2>山谷时光</h2></div><button class="close" data-action="close" data-icon="x" aria-label="关闭"></button></header>
+  <div class="timerow"><output id="timeofday">09:30</output><label>时间流动 <input type="checkbox" id="cycle" checked></label></div>
+  <input aria-label="时刻" type="range" id="hour" min="0" max="23.98333" value="9.5" step=".0166666667">
+  <div class="options hours"><button data-time="6.5">清晨</button><button data-time="11.5">白昼</button><button data-time="17.73">黄昏</button><button data-time="21">星夜</button></div>
+  <div class="options weathers">
+   <button data-weather="0" class="selected"><i data-icon="sun"></i>晴朗</button>
+   <button data-weather="1"><i data-icon="cloud"></i>多云</button>
+   <button data-weather="2"><i data-icon="fog"></i>薄雾</button>
+   <button data-weather="3"><i data-icon="rain"></i>细雨</button>
+  </div>
+  <button class="primary" data-action="close">回到山谷</button>
+ </section>
+ <section id="map" class="panel" hidden>
+  <header><div><small>VALLEY MAP</small><h2>樱风山谷</h2></div><button class="close" data-action="close" data-icon="x" aria-label="关闭"></button></header>
+  <div id="chart"><canvas width="680" height="680"></canvas><div id="markers"></div><i id="you"></i><span class="north">N</span></div>
+  <div id="legend"><i></i>你的位置　 ·　选择地名查看景点</div>
+  <div id="chosen"><div><h3></h3><p></p></div><button class="primary" data-action="travel">前往</button></div>
+ </section>
+ <section id="postcard" class="panel" hidden>
+  <header><div><small>TRAVEL PHOTOGRAPH</small><h2>山谷留影</h2></div><button class="close" data-action="close" data-icon="x" aria-label="关闭"></button></header>
+  <img id="print" alt="本次拍摄的山谷风景">
+  <footer><p>也可以长按或右键保存图片</p><a class="primary" id="download" download="樱风山谷.png">保存照片</a></footer>
+ </section>
+</div>
+<div id="toast" hidden role="status"></div>
+<div id="flash"></div>
+<div id="loading">
+ <div><h1>风与远方</h1><small>WHERE THE WIND RESTS</small></div>
+ <div id="loader"><span>正在走进樱风山谷</span><div><i></i></div></div>
+</div>
+<script>/*CODE*/</script>
+</body></html>
