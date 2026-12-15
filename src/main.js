@@ -67,7 +67,7 @@ function choose(i){
  all('#markers button').forEach((b,j)=>b.classList.toggle('selected',i===j))
 }
 function show(id=''){
- panel=id;player.paused=!!id;player.release();redraw=true
+ panel=id;player.paused=!!id;player.motionTime=performance.now();player.release();redraw=true
  if(document.pointerLockElement)document.exitPointerLock()
  if(panel==='map'){
   const v=player.free?player.beforePhoto:player.view
@@ -94,7 +94,7 @@ function unlockAudio(enabled){
 }
 function travel(p){
  $('#flash').animate([{opacity:0},{opacity:.92,offset:.36},{opacity:0}],{duration:660})
- setTimeout(()=>{player.go(p);show();wake()},170)
+ setTimeout(()=>{player.go(p===places[0]&&innerWidth/innerHeight<.8?{...p,yaw:-.24}:p);show();wake()},170)
 }
 function zoom(step){
  if(!player.free||panel)return
@@ -189,15 +189,15 @@ function frame(t){
  const dt=clamp((t-last)/1000,0,.25);last=t
  if(!panel){
   elapsed+=dt
-  player.advance(dt)
+  player.advanceTo(performance.now())
   if(cycle&&!player.free)hour=(hour+dt/90)%24
   const target=readWeather()
   for(let k in target)environment[k]=mix(environment[k],target[k],1-exp(-dt*2.3))
   animate(elapsed);hud()
   sound.update(player,environment,hour<5.6||hour>18.55)
  }else if(!redraw)return
- if(!redraw&&t-lastDraw<1000/75)return
- game.draw(player.view,hour,environment,elapsed,player.free?filter:0)
+ if(!redraw&&t-lastDraw<(game.software?100:1000/75)||!game.available())return
+ game.draw(player.view,hour,environment,elapsed,player.free?filter:0,false,player.speed>.08||player.free&&player.keys.size>0||abs(player.aim.yaw-player.view.yaw)>.003||abs(player.aim.pitch-player.view.pitch)>.003)
  redraw=false;lastDraw=t
 }
 function fail(message){
@@ -217,10 +217,12 @@ async function start(){
  await game.init(progress)
  game.resize(settings.quality)
  animate=animateValley(game);animate(0)
+ if(innerWidth/innerHeight<.8)player.go({...places[0],yaw:-.24})
  bind();sync()
  game.draw(player.view,hour,environment,0)
  await progress(100)
- last=performance.now();ready=true
+ last=player.motionTime=performance.now();ready=true
+ if(game.software)setInterval(()=>{if(!document.hidden)player.advanceTo(performance.now())},27)
  $('#loading').style.opacity=0;$('#loading').style.pointerEvents='none'
  setTimeout(()=>$('#loading').hidden=true,720)
  requestAnimationFrame(frame)

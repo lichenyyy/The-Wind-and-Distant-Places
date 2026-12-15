@@ -11,7 +11,7 @@ export function plant(scene,mats,shadow){
   block(x,z,s*.77,s*.77,0,true);shadow(x,z,3.66*s,.55);shadow(x,z,.81*s,.8)
   let bark=pink?0x593639:0x695039
   function branch(p,q,r,t,k=7){
-   b.tube(plus(origin,mul(p,s)),plus(origin,mul(q,s)),r*s,t*s,rgb(bark,.84+rand()*.32),k,3,true)
+   b.tube(plus(origin,mul(p,s)),plus(origin,mul(q,s)),r*s,t*s,rgb(bark,.84+rand()*.32),k,3,r>.114)
   }
   let up=hero?1.16:1
   let base=[R()*.51,1.39*up,R()*.59],joint=plus(base,[.55*cos(a),1.06*up,.55*sin(a)])
@@ -23,10 +23,11 @@ export function plant(scene,mats,shadow){
    for(let j=0;j<n;j++){
     let ang=2.4*j,l=sqrt(rand())*r,dx=l*sin(ang),dz=l*cos(ang)
     let v=(1-l/r)*.79+R()*1.21,dy=r*v*.68
-    let w=(hero?.97:1.38)*(.68+rand()*.61)*r*s
+    let w=(hero?1.05:1.43)*(.68+rand()*.61)*r*s
     let bright=min(1.23,.83+v*.31+.16*rand()-.097*dx+.026*dz)
     let tint=blend(pink?0xc37997:0x22633e,col,smooth(.41,1.04,bright))
-    cards.card(X+dx*s,Y+dy*s,Z+dz*s,w,w*(.78+rand()*.28),rgb(tint,.94+.16*bright),pink?(rand()<.67?0:1):2,R()*2.9)
+    let H=w*(.78+rand()*.28),cell=pink?(rand()<.67?0:1):2,tipAngle=R()*2.9
+    if(j<(hero?37:12))cards.card(X+dx*s,Y+dy*s,Z+dz*s,w,H,rgb(tint,.94+.16*bright),cell,tipAngle)
    }
   }
   let count=hero?9:7
@@ -41,15 +42,15 @@ export function plant(scene,mats,shadow){
    for(let u=0;u<(hero?4:2);u++){
     let dir=angle+R()*3.9,tip=plus(mid,[cos(dir)*1.1,.36+rand()*.96,sin(dir)*1.1])
     let fork=plus(mid,[cos(dir)*.63,.22+rand()*.58,sin(dir)*.53])
-    branch(mid,fork,.068,.039,5);branch(fork,tip,.046,.013,4)
+    branch(mid,fork,.059,.034,4);branch(fork,tip,.037,.008,3)
     if(hero){
      for(let m=0;m<4;m++){
       const P=plus(origin,mul(plus(tip,[(tips()-.5)*.85,(tips()-.5)*.65,(tips()-.5)*.91]),s))
       let w=(.27+tips()*.56)*s
-      cards.card(...P,w,w*.81,blend(0xff91aa,0xffe2e6,tips()),1,tips()*2.1)
+      cards.card(...P,w,w*.87,blend(0xff91aa,0xffe2e6,tips()),1,tips()*2.1)
      }
     }
-    if(hero)branch(fork,plus(tip,[R()*.93,R()*.53,R()*.93]),.026,.009,4)
+    if(hero)branch(fork,plus(tip,[R()*.93,R()*.53,R()*.93]),.022,.007,3)
    }
    spray(end,1.04+rand()*.57)
   }

@@ -60,7 +60,14 @@ export function trailPainter(){
   g.addColorStop(0,'rgba(255,255,0,'+density+')');g.addColorStop(1,'#ffff0000')
   ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore()
  }
- return {map,shadow}
+ function light(x,z,r,energy){
+  ctx.save();ctx.globalCompositeOperation='lighter'
+  const g=ctx.createRadialGradient(x,z,0,x,z,r)
+  g.addColorStop(0,'rgba(0,255,0,'+energy+')')
+  g.addColorStop(.57,'rgba(0,255,0,'+energy*.35+')');g.addColorStop(1,'#00ff0000')
+  ctx.fillStyle=g;ctx.fillRect(x-r,z-r,2*r,2*r);ctx.restore()
+ }
+ return {map,shadow,light}
 }
 export function stoneMap(){
  let r=rng(76),a=make(1024)

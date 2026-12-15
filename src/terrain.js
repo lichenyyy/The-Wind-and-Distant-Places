@@ -37,24 +37,43 @@ function grid(scene,b,mat,n,k,point,norm=true){
  return b.mesh(scene,mat,norm)
 }
 export function landscape(scene,mats,shadow){
- const r=rng(797)
+ const r=rng(797),edges=new Map()
  for(let i=-3;i<3;i++)for(let j=-3;j<3;j++){
-  const count=(abs(i+.5)>2||abs(j+.5)>2)?28:54
+  const count=44
   grid(scene,new Batch(),mats.ground,count,count,(s,t)=>{
    let x=(s+i)*32,z=(t+j)*32
    return [x,land(x,z),z,0xffffff]
   })
  }
- for(let j=0;j<12;j++){
+ for(let j=0;j<16;j++){
   let ring=(s,t,lo,hi,fn,forest)=>{
-   let a=TAU*(j+1-s)/12,d=mix(lo,hi,t),x=sin(a)*d,z=-cos(a)*d
+   let a=TAU*(j+1-s)/16,d=mix(lo,hi,t),x=sin(a)*d,z=-cos(a)*d
    let y=fn(x,z)
    let color=forest?blend(0x245a49,0x749756,.46+.42*noise(x*.042,z*.042)+.14*noise(x*.151,z*.151)):blend(0x495770,0x8390a2,.56+noise(x*.12,z*.12)*.33)
    if(d<98)y-=2.7*(1-smooth(83,98,d))
    return [x,y,z,color]
   }
-  grid(scene,new Batch(),mats.range,84,114,(s,t)=>ring(s,t,198,448,alpine,false))
-  grid(scene,new Batch(),mats.range,43,60,(s,t)=>ring(s,t,83,234,hills,true))
+  grid(scene,new Batch(),mats.range,55,76,(s,t)=>ring(s,t,198,448,alpine,false))
+  grid(scene,new Batch(),mats.range,28,45,(s,t)=>ring(s,t,83,234,hills,true))
+ }
+ // Adjacent independently culled sectors must agree on the lighting at a ridge.
+ for(const mesh of scene.children){
+  if(mesh.material!==mats.range&&mesh.material!==mats.ground)continue
+  const {position:p,normal:n}=mesh.geometry.attributes
+  const width=mesh.material===mats.ground?45:(p.count===56*77?56:29)
+  for(let k=0;k<p.count;k++){
+   if(k>=width&&k<p.count-width&&k%width!==0&&(k+1)%width!==0)continue
+   const id=[p.getX(k),p.getY(k),p.getZ(k)].map(v=>Math.round(v*250)).join('_')
+   if(!edges.has(id))edges.set(id,[])
+   edges.get(id).push([n,k])
+  }
+ }
+ for(const group of edges.values()){
+  if(group.length<2)continue
+  let x=0,y=0,z=0
+  for(const [n,k] of group){x+=n.getX(k);y+=n.getY(k);z+=n.getZ(k)}
+  const len=hypot(x,y,z)||1
+  for(const [n,k] of group)n.setXYZ(k,x/len,y/len,z/len)
  }
  let forest=chunks(scene,mats.card,55)
  for(let i=0;i<14400;i++){
@@ -64,7 +83,7 @@ export function landscape(scene,mats,shadow){
   forest.get(x,z).card(x,y-.84,z,h*.67,h,blend(0x184740,0x54805a,r()),r()<.5?4:5)
  }
  forest.finish()
- const water=grid(scene,new Batch(),mats.water,104,100,(u,v)=>{
+ const water=grid(scene,new Batch(),mats.water,78,75,(u,v)=>{
    let x=u*86-21,z=v*82-45
    return [x,0,z,0xffffff,-land(x,z)]
  },false)

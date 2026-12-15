@@ -6,7 +6,7 @@ export class Walker {
   this.joy={x:0,z:0}
   this.paused=false;this.sensitivity=1;this.bob=true
   this.free=false;this.seated=false
-  this.foot=0;this.speed=0;this.go(places[0])
+  this.motionTime=0;this.foot=0;this.speed=0;this.go(places[0])
  }
  go(p){
   this.release();this.seated=false;this.free=false
@@ -85,6 +85,13 @@ export class Walker {
    v.y=this.base+bob
   }
  }
+ advanceTo(now){
+  // A low frame rate must not cause a short key press to disappear between frames.
+  if(now<=this.motionTime)return
+  const dt=this.motionTime?min(.65,(now-this.motionTime)/1000):0
+  this.motionTime=now
+  if(!this.paused&&dt>0)this.advance(dt)
+ }
  advance(dt){
   // Keep individual moves much smaller than the narrowest fence, even at low FPS.
   const n=max(1,Math.ceil(dt*80))
@@ -100,12 +107,12 @@ export function attachControls(canvas,player,onAction,wake){
   let code=event.code
   if(event.target instanceof HTMLInputElement&&code!=='Escape'&&event.target.type==='range'&&code.startsWith('Arrow'))return
   if(!event.repeat)wake()
-  if(moving.includes(code)&&!player.paused){event.preventDefault();player.keys.add(code)}
+  if(moving.includes(code)&&!player.paused){event.preventDefault();player.advanceTo(performance.now());player.keys.add(code)}
   if(!event.repeat&&bindings[code]&&!(code==='KeyE'&&player.free)){
    event.preventDefault();onAction(bindings[code])
   }
  })
- addEventListener('keyup',event=>player.keys.delete(event.code))
+ addEventListener('keyup',event=>{player.advanceTo(performance.now());player.keys.delete(event.code)})
  addEventListener('blur',()=>{drag=null;player.release()})
  canvas.addEventListener('pointerdown',ev=>{
   if(player.paused||drag)return
@@ -128,6 +135,7 @@ export function attachControls(canvas,player,onAction,wake){
  let stick=document.querySelector('#stick'),knob=stick.firstElementChild
  function steer(event){
   if(!stick.hasPointerCapture(event.pointerId))return
+  player.advanceTo(performance.now())
   const r=stick.getBoundingClientRect(),x=event.clientX-r.x-r.width/2,z=event.clientY-r.y-r.height/2,n=hypot(x,z),f=max(36,n)
   player.joy={x:x/f,z:z/f,run:n>56}
   knob.style.transform='translate('+x/f*32+'px,'+z/f*32+'px)'

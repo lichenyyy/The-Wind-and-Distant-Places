@@ -4,7 +4,8 @@ const timber=0x704533,trim=0xf8e4bc,slate=0x385363,iron=0x2d3d40,white=0xfff4d7
 const walls=[0xffdda0,0xfff2ca,0xefaa79,0xeedbbd,0xefc478,0xe69a72,0xffecd3,0xe7d6ac,0xffe7c2]
 const roofs=[0xc96138,0x9c4331,0x9b4630,0xb35537,0x556a71,0xd1713b]
 const shutters=[0x397871,0x587244,0x98513a,0x3d686e]
-export function village(scene,mats,shadow){
+export const lamps=[]
+export function village(scene,mats,shadow,light=()=>{}){
  const rand=rng(176),choose=a=>a[Math.floor(rand()*a.length)]
  const town=chunks(scene,mats.solid,25)
  let b
@@ -58,6 +59,7 @@ export function village(scene,mats,shadow){
  function home(x,z,w,d,floors,angle=0,cafe=false){
   let y=land(x,z)-.19,h=floors*2.93+.45,wall=choose(walls),top=choose(roofs),sh=choose(shutters),half=rand()<.56
   if(cafe){wall=0xffe6bc;top=0xb5442f;sh=0x357471}
+  light(x+sin(angle)*d*.52,z+cos(angle)*d*.52,4.85,.52)
   place(x,z,y,angle);block(x,z,w+.45,d+.45,angle);shadow(x,z,w*.94,.84,d*.94)
   box(0,(h-2.7)*.5,0,w,h+2.7,d,wall,4)
   box(0,-.69,0,w+.16,2.37,d+.14,0x948171,8)
@@ -124,6 +126,7 @@ export function village(scene,mats,shadow){
   for(let j=0;j<3;j++)box(0,.25-.14*j,3+j*.39,3.44+j*.39,.31,.45,0xcebfad,8)
  }
  church()
+ light(-31,-14,5,.79)
  const houses=[
  [-30.5,-.7,7.7,6.7,2,PI,true],[-39.77,-2.8,5.92,6.5,2,.09],[-39.69,-16,5.75,6.1,3,.04],
  [-22.4,-16.22,5.21,5.67,2,.05],[-21.85,-25.33,5.63,5.94,2,.17],[-16.9,-33.85,5.93,6.06,2,.24],
@@ -154,6 +157,7 @@ export function village(scene,mats,shadow){
    block(x,z,1.36,1.36,0,true)
  }
  function lamp(x,z){
+  lamps.push([x,land(x,z)+3.64,z]);light(x,z,6,.84)
   place(x,z);block(x,z,.4);shadow(x,z,.83)
   tube([0,-.24,0],[0,.48,0],.19,.14,iron)
   tube([0,.46,0],[0,3.26,0],.097,.057,iron,8)

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {rng,sin,cos,TAU} from './land.js'
 import {cherries} from './nature.js'
+import {lamps} from './town.js'
 // Small independent meshes keep animation off the static terrain buffers.
 export function animateValley(game){
  const {scene,u}=game,rand=rng(762)
@@ -49,6 +50,18 @@ export function animateValley(game){
   m.frustumCulled=false;m.userData.air=true;m.renderOrder=4;scene.add(m)
  }
  drift(2160,false);drift(2270,true)
+ // A warm halo is depth tested so that masonry can hide a street lamp.
+ const glows=new T.InstancedBufferGeometry()
+ glows.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3))
+ glows.setIndex([0,1,2,0,2,3]);glows.instanceCount=lamps.length
+ glows.setAttribute('at',new T.InstancedBufferAttribute(new Float32Array(lamps.flat()),3))
+ const halo=new T.Mesh(glows,new T.ShaderMaterial({uniforms:u,blending:T.AdditiveBlending,transparent:true,depthWrite:false,
+  vertexShader:`attribute vec3 at;varying vec2 a;
+  void main(){a=position.xy;vec4 p=viewMatrix*vec4(at,1.);p.z+=.32;p.xy+=a*1.18;gl_Position=projectionMatrix*p;}`,
+  fragmentShader:`uniform float night,dusk;varying vec2 a;
+  void main(){float falloff=pow(max(0.,1.-length(a)),3.);
+  gl_FragColor=vec4(1.,.55,.17,falloff*min(1.,night+.39*dusk));}`}))
+ halo.frustumCulled=false;halo.userData.air=true;halo.renderOrder=3;scene.add(halo)
  const flock=new T.BufferGeometry(),pos=[]
  for(let i=0;i<9;i++){
   for(let j=0;j<2;j++){

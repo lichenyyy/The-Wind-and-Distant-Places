@@ -169,6 +169,7 @@ void main(){
    albedo=mix(vec3(.77,.699,.51)+grit,albedo,smoothstep(.21,.95,wp.y+f.g*.36));
    albedo=mix(vec3(.198,.57,.56)+grit,albedo,smoothstep(-1.4,.1,wp.y));
    albedo*=.44+.56*road.b;
+   extra+=vec3(.48,.233,.062)*road.g*smoothstep(0.,.7,night+dusk*.18);
   #endif
   #ifdef RANGE
    vec2 u=vec2(wp.x+wp.z*.64,wp.y+wp.z*.42)*.025;
