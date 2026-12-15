@@ -7,6 +7,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--url', default='http://127.0.0.1:3000/')
 parser.add_argument('--out', type=Path, default=Path('../work/browser'))
 parser.add_argument('--mobile', action='store_true')
+parser.add_argument('--offline', type=Path)
 args = parser.parse_args()
 args.out.mkdir(exist_ok=True,parents=True)
 with sync_playwright() as pw:
@@ -35,7 +36,11 @@ with sync_playwright() as pw:
         click('[data-action=travel]')
         page.locator('#map').wait_for(state='hidden')
         page.wait_for_timeout(650)
-    page.goto(args.url)
+    if args.offline:
+        page.context.set_offline(True)
+        page.set_content(args.offline.read_text(encoding='utf-8'))
+    else:
+        page.goto(args.url)
     page.locator('#loading').wait_for(state='hidden')
     log('initial load',errors)
     assert not errors,errors

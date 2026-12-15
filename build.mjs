@@ -8,3 +8,5 @@ const html=src.replace('/*STYLE*/',()=>style).replace('/*CODE*/',()=>bundle.outp
 await mkdir('dist',{recursive:true})
 await writeFile('dist/index.html',html+'\n<!--\n'+license+'\n-->')
 console.log('dist/index.html', Math.round(html.length/1024)+' KiB')
+await writeFile('dist/guide.html',await readFile('guide.html'))
+if(cover)await writeFile('dist/valley.jpg',cover)

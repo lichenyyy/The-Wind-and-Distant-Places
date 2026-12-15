@@ -207,6 +207,7 @@ function fail(message){
 }
 async function start(){
  decorate()
+ if(/^https?:$/.test(location.protocol))$('.guide').hidden=false
  const progress=v=>new Promise(r=>{$('#loader i').style.width=v+'%';requestAnimationFrame(()=>setTimeout(r,0))})
  await progress(9)
  game=createRenderer(canvas)

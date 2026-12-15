@@ -14,5 +14,5 @@
     "esbuild": "^0.25.11",
     "three": "^0.180.0"
   },
-  "private": "true"
+  "private": true
 }
