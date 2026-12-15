@@ -87,6 +87,9 @@ void main(){
  vec3 p=position;
  id=kind;
  vN=normal;tc=uv;vColor=tint;
+ #ifdef SOLID
+  if(kind>10.5&&kind<11.5)p.x+=uv.y*uv.y*.061*sin(p.x*1.4+p.z+time*2.);
+ #endif
  #ifdef CARDS
   vec2 a=uv-.5;
   bool bottom=kind>3.5;
@@ -95,9 +98,12 @@ void main(){
   a=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*a;
   vec3 right=vec3(viewMatrix[0].x,viewMatrix[1].x,viewMatrix[2].x);
   vec3 up=vec3(viewMatrix[0].y,viewMatrix[1].y,viewMatrix[2].y);
-  if(bottom)up=vec3(0.,1.,0.);
+  if(bottom){
+   up=vec3(0.,1.,0.);
+   right=normalize(vec3(right.x,0.,right.z));
+  }
   float wind=sin(p.x*.84+p.z*.69+time*1.47)+.51*sin(p.x*1.27-p.z*.34+time*2.21);
-  float shift=wind*(bottom?.044*uv.y:.029);
+  float shift=wind*(bottom?.062*uv.y:.036+.024*uv.y);
   if(kind>3.5&&kind<7.9)shift*=1.44;
   p+=right*a.x*normal.x+up*(a.y+(bottom?.456:0.))*normal.y;
   p.x+=shift;
@@ -154,17 +160,21 @@ void main(){
   vec4 tex=tile(tc,id);if(tex.a<.43)discard;
   albedo*=min(tex.rgb*1.08/max(tex.a,.46),vec3(1.16));
   float sh=shadow(.0016)*cloudShade();
-  float lit=.39+.61*sh;
+  float lit=.34+.62*sh;
   if(id<1.5){
-   albedo*=vec3(1.07,1.03,1.03);
-   lit=.21+.59*sh;
+   albedo*=vec3(1.05,1.07,1.04);
+   lit=.28+.61*sh;
   }
   if(id>7.5){
-   albedo*=mix(.82,1.11,tc.y);
+   albedo*=mix(.61,1.08,tc.y);
    lit=sh;
   }
   vec3 c=albedo*(ambient+direct*lit*.87);
-  if(id<1.5)c+=vec3(.057,.009,.03)*(1.-night);
+  if(id<1.5){
+   c+=vec3(.102,.026,.035)*(1.-night);
+   float rim=pow(max(0.,dot(normalize(wp-cameraPosition),sun)),3.);
+   c+=direct*rim*vec3(.46,.24,.165)*(.32+sh*.68);
+  }
   gl_FragColor=vec4(air(c,d),1.);
  #else
   #ifdef GROUND
@@ -210,7 +220,7 @@ void main(){
    if(abs(n.y)>.73)face=wp.xz;
    vec3 f=texture2D(field,vec2(wp.x+wp.z,wp.y+wp.z*.35)*.144).rgb;
    if(id>1.5&&id<2.5){
-    albedo*=.16+2.04*gray(texture2D(bark,tc).rgb);
+    albedo*=.01+2.61*gray(texture2D(bark,tc).rgb);
    }else if(id>2.5&&id<3.5){
     albedo*=.46+2.02*gray(texture2D(wood,face*vec2(.54,.344)).rgb);
    }else if(id>3.5&&id<4.5){
@@ -241,7 +251,7 @@ void main(){
    }
   #endif
   float dt=dot(n,sun);
-  if(id>9.5&&id<10.5)dt=max(.67,dt);
+  if(id>9.5&&id<10.5)dt=max(.81,dt);
   #ifdef RANGE
    float sh=1.;
   #else

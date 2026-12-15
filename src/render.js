@@ -108,7 +108,7 @@ export function createRenderer(canvas){
   let restore=[]
   for(const m of scene.children){
    restore.push([m,m.material,m.visible])
-   m.visible=m.material===mats.solid||m.material===mats.card&&!m.userData.dist
+   m.visible=(m.material===mats.solid||m.material===mats.card)&&!m.userData.dist
    if(m.visible)m.material=m.material===mats.card?mats.leafDepth:mats.depth
   }
   renderer.setRenderTarget(lamp);renderer.render(scene,lightCam);renderer.setRenderTarget(null)

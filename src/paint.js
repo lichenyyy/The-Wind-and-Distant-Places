@@ -85,26 +85,52 @@ export function foliage(){
  function gray(x){let n=clamp(floor(x),0,255);return 'rgb('+n+','+n+','+n+')'}
  function sprig(i){
   tile(i)
-  let pink=i<2,scale=i===1?.73:1
-  let m=Array.from({length:i===3?26:65},(_,j)=>{
-    let a=j*2.4,l=Math.sqrt(rand())*177
-    return [256+l*cos(a),259+l*sin(a)*.83,rand()]
-  }).sort((a,b)=>b[1]-a[1])
-  for(let [x,y,f] of m){
-   let val=209+(270-y)*.21+R()*36
-   if(i!==3)ellipse(x,y,35,33,.4,pink?'#c595a9':gray(val*.68))
-   for(let k=0;k<(pink?43:32);k++){
-    let t=TAU*rand(),s=Math.sqrt(rand()),X=x+cos(t)*s*53,Y=y+sin(t)*s*48
-    let size=(6+rand()*9)*scale,v=clamp(floor(val+R()*60+(y-Y)*.6),125,255)
-    let color=pink?'rgb('+floor(min(v*1.095,255))+','+floor(v*.94)+','+v+')':gray(v)
-    if(pink&&k%4===0){
-     for(let z=0;z<5;z++)ellipse(X+cos(z*1.257)*size*.66,Y+sin(z*1.257)*size*.66,size*.65,size*.54,z*1.257,color)
-     ellipse(X,Y,size*.29,size*.3,0,'#b77280')
-    }else ellipse(X,Y,size,size*(pink?.74:.37),t+R(),color)
+  const pink=i<2,open=i%2
+  // Fan out along small arcs, leaving holes between the sprays. The looser
+  // second tile is used at branch tips and for pendant clusters.
+  for(let j=0;j<(open?8:16);j++){
+   const a=TAU*j*.381966,dx=cos(a)*(114+rand()*83),dy=sin(a)*(74+rand()*77)
+   const start=rand()*TAU
+   let px=249,py=278
+   for(let step=0;step<=7;step++){
+    const t=step/7
+    const x=251+dx*t+sin(start+4*t)*14,y=271+dy*t-39*sin(t*2.9)+R()*16
+    line(px,py,x,y,3.6-t*2.5,pink?'#87595c':'#6d703c')
+    px=x;py=y
+    if(step<1&&open)continue
+    const tone=197+(263-y)*.26+R()*52
+    for(let k=0;k<(pink?23:28);k++){
+     const theta=rand()*TAU,w=(1-.74*t*t)*Math.sqrt(rand())
+     const X=x+cos(theta)*w*51,Y=y+sin(theta)*w*45
+     const r=5+rand()*10,v=clamp(floor(tone+R()*53+(y-Y)*.71),111,255)
+     if(pink){
+      const hue=rand(),color=hue<.039?'#b04859':hue<.071?'#ad974e':'rgb('+min(255,v*1.18)+','+floor(v*.955)+','+v+')'
+      if(k%3===1){
+       for(let z=0;z<5;z++){
+        const angle=z*1.257+theta
+        ellipse(X+cos(angle)*r*.57,Y+sin(angle)*r*.57,r*.63,r*.46,angle,color)
+       }
+       ellipse(X,Y,r*.24,r*.22,0,'#c45063')
+       ellipse(X+2,Y-1,1.1,1,0,'#ffe9a8')
+      }else ellipse(X,Y,r,r*.55,theta,color)
+     }else ellipse(X,Y,r*1.31,r*.46,theta+.45,gray(v))
+    }
    }
   }
  }
- for(let i=0;i<4;i++)sprig(i)
+ for(let i=0;i<3;i++)sprig(i)
+ // Long ribbons of new willow leaves.
+ tile(3)
+ for(let j=0;j<39;j++){
+  const x=255+R()*373,h=132+rand()*302,y=24+rand()*40,a=R()*2
+  let X=x,Y=y
+  for(let k=1;k<=27;k++){
+   let t=k/27,q=x+a*35*sin(t*2.4),v=y+h*t
+   line(X,Y,q,v,3.8-t*2.4,gray(153))
+   ellipse(q+(k%2?6:-6),v,11+rand()*9,4+rand()*3,k%2?.87:2.2,gray(221+R()*87-41*t))
+   X=q;Y=v
+  }
+ }
  for(let t of [4,5,7]){
   tile(t)
   let width=t===4?204:t===5?158:108
@@ -129,20 +155,20 @@ export function foliage(){
  }
  for(let t=8;t<=12;t++){
   tile(t)
-  for(let i=0;i<(t===8?178:99);i++){
-   let x=65+rand()*382,y=488-rand()*50,h=(110+rand()*280)*(.95-abs(x-256)*.0018),bend=R()*132
+  for(let i=0;i<(t===8?94:44);i++){
+   let x=65+rand()*382,y=509-rand()*97,h=(34+rand()*346)*(.97-abs(x-256)*.0013),bend=R()*114+31
    let value=128+rand()*113;ctx.fillStyle=t===8?gray(value):'rgb('+value*.5+','+value*.74+','+value*.18+')'
-   ctx.beginPath();ctx.moveTo(x-4,y);ctx.quadraticCurveTo(x-3,y-h*.5,x+bend,y-h)
+   ctx.beginPath();ctx.moveTo(x-4,y);ctx.quadraticCurveTo(x-5,y-h*.5,x+bend,y-h)
    ctx.quadraticCurveTo(x+7,y-h*.5,x+6,y);ctx.fill()
   }
   if(t===8)continue
-  for(let j=0;j<(t===12?9:19);j++){
+  for(let j=0;j<(t===12?6:11);j++){
    let x=76+rand()*360,y=95+rand()*245,bend=R()*115
    line(x+bend,464,x,y,4,'#76913e')
    if(t===12){
     for(let k=0;k<14;k++)ellipse(x+R()*24,y+k*6.5,8+k*.4,6,-.3,k%3?'#c1baff':'#8265d5')
    }else{
-    let s=9+rand()*12
+    let s=8+rand()*11
     for(let k=0;k<8;k++)ellipse(x+cos(k*.785)*s,y+sin(k*.785)*s,s*.9,s*.46,k*.785,['#fffefa','#ffd63e','#ff8e9d'][t-9])
     ellipse(x,y,s*.63,s*.57,0,t===10?'#975325':'#ec9e23')
    }

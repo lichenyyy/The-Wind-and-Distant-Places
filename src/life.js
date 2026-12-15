@@ -7,9 +7,9 @@ export function animateValley(game){
  const {scene,u}=game,rand=rng(762)
  function drift(count,rain){
   const shape=new T.InstancedBufferGeometry()
-  const sides=rain?[[0,0],[.007,-.18],[-.006,-.18]]:[[-.9,.12],[-.62,-.55],[.51,-.65],[1,.05],[.57,.64],[-.32,.74]]
+  const sides=rain?[[0,0],[.007,-.18],[-.006,-.18]]:[[0,-1],[.5,-.41],[.72,.27],[.47,.82],[.14,.89],[0,.61],[-.18,.94],[-.52,.79],[-.71,.18],[-.53,-.45]]
   shape.setAttribute('position',new T.Float32BufferAttribute(sides.flatMap(([x,y])=>[x,y,0]),3))
-  shape.setIndex(rain?[0,1,2]:[0,1,2,0,2,3,0,3,4,0,4,5])
+  shape.setIndex(rain?[0,1,2]:[0,1,2,0,2,3,0,3,4,0,4,5,0,5,6,0,6,7,0,7,8,0,8,9])
   const seeds=[]
   for(let i=0;i<count;i++){
    let a=cherries[i%cherries.length]
@@ -37,8 +37,8 @@ export function animateValley(game){
      p=seed.xyz+vec3(-.41+h*4.+sin(s*253.+t*1.1)*.68,6.84-h*7.13+sin(t*1.7+s*164.)*.27,cos(t+s*398.)*.86);
      float len=distance(p,cameraPosition);
      float a=s*87.+t*(1.62+s*1.77);
-     offset=mat2(cos(a),sin(a),-sin(a),cos(a))*vec2(position.x,position.y*(.14+.87*abs(cos(a*1.16))))*(.022+s*.039);
-     float alpha=smoothstep(.22,.73,len)*(1.-smoothstep(23.,39.,len))*smoothstep(.0,.08,h)*(1.-smoothstep(.9,1.,h));
+     offset=mat2(cos(a),sin(a),-sin(a),cos(a))*vec2(position.x,position.y*(.14+.87*abs(cos(a*1.16))))*min(.009+s*.019,len*.0082);
+     float alpha=smoothstep(.87,2.24,len)*(1.-smoothstep(23.,39.,len))*smoothstep(.0,.08,h)*(1.-smoothstep(.9,1.,h));
      shade=vec4(mix(vec3(1.,.51,.66),vec3(1.1,.93,.96),s)*(1.-.68*night),alpha*.96);
     #endif
     vec4 mv=viewMatrix*vec4(p,1.);
