@@ -42,5 +42,10 @@
 - 已比对首区 33 个受版本控制的文件与交付 ZIP，内容一致。合并预检发现双方均有 README.md，首次合并时应保留标题与运行说明。设置远端并不会自动上传项目。
 - 恢复时使用 `git remote -v` 检查实际关联。若已配置 origin，可用 `git fetch origin` 和 `git log --oneline --graph --decorate --all -12` 核对本地与远端的进度。独立 ZIP 和 bundle 可以离线恢复，解包后的远端设置可能与原工作区不同。
 
+### 08 · 合并双方原始历史
+- 在 `main` 上合并本地开发历史（截至 `740ab08`）和 GitHub 初始提交 `dfb062d`。两个父提交均保留，原始提交的哈希不变。
+- 唯一冲突在 README.md。已保留仓库英文标题、中文项目说明和实景图，并补充从 GitHub 获取源码后的启动步骤。
+- 已核对游戏代码和资源与合并前一致，`npm test` 的 7 项检查均通过。后续恢复时检查 `git status --short --branch` 和 `git log --graph --oneline --all -12`，从现有历史继续。
+
 ## 下次起点
 保留首区。在真实 GPU 和手机上验证持续步行、音量、低画质与自动昼夜，再按实测调整性能和植被近景。若重新打包，先更新本文件并提交，用 python tools/package.py 生成带最新历史的 ZIP。
