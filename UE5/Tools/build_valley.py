@@ -121,6 +121,42 @@ def light_rig(scene,mi):
         c.set_light_color(u.LinearColor(1.,.447,.136,1.))
         setp(c,intensity=0.,attenuation_radius=764.,cast_shadows=False)
 
+def grade_verges(scene):
+    """Use PCG's spatial index to grade nearby grass, flowers and undergrowth.
+
+    Source data already excludes roads. A second editor-only density pass
+    trims vegetation at the road shoulder, without moving the trees or
+    changing the hand-framed sight lines. Bake final scales into HISM.
+    """
+    try:
+        mask=u.PCGPointData()
+        points=[]
+        for route in data('paths'):
+            extent=100*(route['w']+.52)
+            for x,y in route['pts']:
+                pose=u.Transform()
+                pose.translation=V(x*100,y*100,0)
+                pose.scale3d=V(1,1,1)
+                points.append(u.PCGPoint(transform=pose,density=1.,steepness=.36,
+                    seed=len(points)+1857,metadata_entry=-1,
+                    bounds_min=V(-extent,-extent,-20),bounds_max=V(extent,extent,20)))
+        mask.set_points(points)
+        require(mask.get_num_points()==len(points) and
+                mask.get_density_at_position(points[0].transform.translation)>.45 and
+                mask.get_density_at_position(V(20000,20000,0))==0.,'PCG path density check failed')
+        changes=[]
+        for name,rows in scene['clusters'].items():
+            if not name.startswith(('Tuft','Lupin','Anemone','Grass','Fern','Daisy','Juniper')):continue
+            for row in rows:
+                d=mask.get_density_at_position(V(row[0],row[1],0))
+                if d>.025:changes.append((row,1.-.42*min(1.,d)))
+        require(len(changes)>0,'PCG returned no grass near the path')
+        for row,factor in changes:row[6]*=factor
+        return dict(points=len(points),trimmed=len(changes))
+    except (AttributeError,TypeError,ValueError,RuntimeError) as exc:
+        u.log_warning('Using original planted heights. PCG pass unavailable: '+str(exc))
+        return dict(trimmed=0,warning=str(exc))
+
 def assemble(world,catalog,meshes,library,scene):
     require(u.ValleyBuilder.build_terrain(library['Ground']),'Landscape import failed')
     light_rig(scene,library['Clouds'])
@@ -171,6 +207,7 @@ def main():
     require('BlossomsImport' in u.SystemLibrary.get_command_line(),'Use Launch.ps1 in a separate editor process')
     catalog=data('scans')|data('built')
     scene=data('scene')
+    verges=grade_verges(scene)
     tex=textures()
     library={}
     for name in sorted({r['material'] for r in catalog.values()}|{'Ground','Clouds'}):
@@ -181,7 +218,7 @@ def main():
     world=u.EditorLoadingAndSavingUtils.new_blank_map(False)
     require(world,'Blank authoring level unavailable')
     assemble(world,catalog,meshes,library,scene)
-    return dict(map=MAP,meshes=len(meshes),textures=len(tex),materials=len(library),
+    return dict(map=MAP,pcg=verges,meshes=len(meshes),textures=len(tex),materials=len(library),
                 instances=sum(map(len,scene['clusters'].values())),camera_count=len(scene['sites']))
 
 if __name__=='__main__':

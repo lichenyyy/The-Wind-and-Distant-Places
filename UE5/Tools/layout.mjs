@@ -2,6 +2,7 @@
 // Metres in x (east), z (south), y (up). Output FBX uses X, -Z, Y.
 // UE positions are measured in centimetres along east, south, up.
 import {mkdirSync,writeFileSync} from 'node:fs'
+import {cascade} from './cascade.mjs'
 import {Scene} from 'three'
 import {village,lamps} from '../../src/town.js'
 import {landscape} from '../../src/terrain.js'
@@ -178,13 +179,7 @@ for(let j=0;j<=88;j++)for(let i=0;i<=104;i++){
  water.rgb.push(...blend(0x57c6b6,0x0f6275,smooth(-.12,-6,h)))
  if(j<88&&i<104){const k=j*105+i;water.tris.push(k,k+105,k+1,k+1,k+105,k+106)}
 }
-const fall=new Batch()
-for(let j=0;j<9;j++){
- const z=-17.2+.274*j,h=4.86+.147*noise(j,2)
- const at=(u,t)=>[77.14-1.46*t,h*(1-t*t)-.15,z+u]
- for(let k=0;k<10;k++)fall.quad(at(0,k/10),at(.28,k/10),at(.28,(k+1)/10),at(0,(k+1)/10),0xb7f0f3,12)
-}
-capture(fall.mesh(new Scene(),mats.solid),'Stream')
+meshes.StreamFall=cascade()
 for(let j=-4;j<5;j++)place(choose(['Moss3','Boulder1','Moss1']),77.83,-16+j*.92,3,1.3,random()*18,3.01)
 
 // Crossed, pitched sprays replace camera-aligned cards. Keep the canopy

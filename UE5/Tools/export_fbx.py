@@ -81,6 +81,6 @@ else:
             mesh.polygons.foreach_set('use_smooth',np.ones(len(mesh.polygons),dtype='bool'))
         export(obj,path.stem,**info)
     catalog=UE/'SourceArt/Data/built.json'
-    if 'Petal' in meta and 'TownStone' not in meta:
+    if catalog.is_file() and set(meta) < set(json.loads(catalog.read_text())):
         meta=json.loads(catalog.read_text())|meta
     catalog.write_text(json.dumps(meta,indent=1)+'\n')

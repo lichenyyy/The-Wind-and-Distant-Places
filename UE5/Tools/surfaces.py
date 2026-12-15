@@ -47,6 +47,8 @@ class Graph:
         sampler='NORMAL' if key.endswith('_N') else 'MASKS' if key.endswith('_R') or key in ['ValleyMask','CloudField'] else 'COLOR'
         t=self.node('TextureSampleParameter2D',texture=self.tex[key],parameter_name=key+suffix,
                     sampler_type=getattr(u.MaterialSamplerType,'SAMPLERTYPE_'+sampler))
+        if self.name=='Ground' and key!='ValleyMask':
+            setp(t,sampler_source=u.SamplerSourceMode.SSM_WRAP_WORLD_GROUP_SETTINGS)
         if coords is not None:self.link(coords,t,'UVs')
         return t
     def finish(self):
@@ -181,10 +183,28 @@ return normalize(float3(u*.059,v*.077,1.));
         g.out('NORMAL',ripple)
         rough=.139
         if name=='Water':
-            base=g.calc('return pow(max(.001,V),1.82)*.76;',V=tint)
+            base=g.calc("""
+float2 d=(P.xy-float2(7568.,-1600.))*float2(1.,.77);
+float radius=length(d)+5.5*sin(P.x*.28+T)*sin(P.y*.105);
+float eddy=.5+.5*cos(radius*.253-T*4.73+2.*sin(P.y*.087));
+float foam=(1.-smoothstep(55.,207.,radius))*(.22+.58*eddy);
+float bank=saturate(V.g-.55)*smoothstep(.18,.83,eddy)*.37;
+return lerp(pow(max(.001,V),1.82)*.76,float3(.63,.93,.98),saturate(foam+bank));
+""",V=tint,P=pos,T=time)
             g.out('OPACITY',g.calc('return Fade*lerp(.48,.92,Facing);',1,
                  Fade=g.node('DepthFade',fade_distance_default=125.),Facing=g.node('Fresnel')))
             g.out('SPECULAR',g.scalar('SkyReflection',.82))
+        elif name=='Fall':
+            # The parabolic stream is denser at the core. Side ribbons and
+            # impact arcs break into finer, faster-changing white streaks.
+            flow=g.calc("""
+float travel=sqrt(max(.001,(477.-P.z)*.002));
+float a=42.*travel-29.*T+sin(P.y*.33+T);
+float b=9.*travel-6.*T+cos(P.y*.098);
+return saturate(.52+.24*sin(a)+.18*cos(2.76*a+P.y*.19)+.14*cos(b));
+""",1,P=pos,T=time)
+            base=g.calc('return lerp(V*float3(.37,.76,.91),float3(.91,.99,1.),F);',V=tint,F=flow)
+            g.out('OPACITY',g.calc('return lerp(.25,.89,F)*(.62+.37*V.r);',1,F=flow,V=tint))
         else:
             base=g.calc('return float3(.32,.79,.87)*(.77+.19*sin(P.z*.254+T*16.));',P=pos,T=time)
             g.out('OPACITY',g.scalar('MistOpacity',.66))

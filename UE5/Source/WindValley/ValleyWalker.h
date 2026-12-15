@@ -62,6 +62,7 @@ private:
     FVector PhotoIntent=FVector::ZeroVector;
     FRotator SavedLook=FRotator::ZeroRotator;
     float Lens=84.f;
+    float SavedLens=84.f;
     float Hours=9.5f;
     float LightDelay=0.f;
     int32 Weather=0;

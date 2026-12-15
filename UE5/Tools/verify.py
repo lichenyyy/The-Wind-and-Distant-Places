@@ -7,13 +7,35 @@ from PIL import Image
 ue=Path(__file__).resolve().parents[1]
 art=ue/'SourceArt'
 def data(name):return json.loads((art/'Data'/(name+'.json')).read_text())
-def close(a,b,t=.006):return abs(a-b)<t
+def verify_manifest():
+    manifest=art/'SHA256SUMS'
+    records={}
+    for line in manifest.read_text().splitlines():
+        expected,name=line.split('  ',1)
+        target=ue/name
+        assert target not in records and art in target.resolve().parents, name
+        assert hashlib.sha256(target.read_bytes()).hexdigest()==expected,name
+        records[target]=expected
+    assert set(records)=={f for f in art.rglob('*') if f.is_file() and f!=manifest}
+    print('Verified SHA-256 for',len(records),'source files')
+verify_manifest()
 scene=data('scene')
 meshes=data('built')|data('scans')
 assert set(meshes)=={f.stem for f in (art/'Meshes').glob('*.fbx')}
 assert set(scene['clusters'])<=set(meshes)
 for key,inst in scene['clusters'].items():
     assert len(inst)>0 and all(len(t)==7 and all(math.isfinite(n) for n in t) and min(t[4:])>0 for t in inst)
+for name in ['Bark','Tile','Slate','Timber','Plaster','Stone','Granite','Path','Meadow','Paving','Shingle',
+             'Moss','Boulder','Daisy','Grass','Fern']:
+    for suffix in ('DN' if name in ['Moss','Boulder','Daisy','Grass','Fern'] else 'DNR'):
+        assert len(list((art/'Textures').glob(name+'_'+suffix+'.*')))==1,(name,suffix)
+assert [item['key'] for item in scene['sites']]==[
+    'Spawn','BlossomLane','Grove','Lake','Square','Ridge','Overlook','ForestPool','Bridge','Roofs']
+assert scene['clusters']['Petal']==scene['clusters']['YoshinoBark']+scene['clusters']['AkebonoBark']
+for key in scene['clusters']:
+    if key.endswith('Crown'):
+        assert scene['clusters'][key]==scene['clusters'][key.replace('Crown','Bark')]
+assert len(data('paths'))>0 and all(row['w']>0 and len(row['pts'])>2 for row in data('paths'))
 for f in (art/'Textures').iterdir():
     with Image.open(f) as img:
         assert min(img.size)>=512
@@ -50,7 +72,8 @@ assert ok[start],'spawn blocked'
 seen=walk(start)
 for t in scene['sites']:
     at=idx(t['location'])
-    print(t['key'],at,round(height[at],2),round(t['location'][2]*.01-height[at],2),'walk' if at in seen else 'photo')
+    print(t['key'],at,round(height[at],2),round(t['location'][2]*.01-height[at],2),
+          'photo' if t['key'] in ('Overlook','Roofs','Bridge') else 'walk')
     if t['key'] not in ('Overlook','Roofs','Bridge'):
         assert at in seen,t
 for seat in scene['seats']:

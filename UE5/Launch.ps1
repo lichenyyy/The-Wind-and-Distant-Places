@@ -2,6 +2,8 @@
 param(
     [ValidateSet('Prepare','Play','Editor','Survey')]
     [string]$Mode = 'Play',
+    [ValidateSet('Low','Medium','High')]
+    [string]$Quality = 'Medium',
     [string]$EngineRoot = $env:UE55_ROOT
 )
 $ErrorActionPreference = 'Stop'
@@ -58,7 +60,8 @@ if (-not (Test-Path -LiteralPath $level)) {
 }
 if ($Mode -eq 'Prepare') { return }
 $play = @(('"{0}"' -f $project),$mapAsset,'-NoSplash')
-if ($Mode -ne 'Editor') { $play += @('-game','-windowed','-ResX=1920','-ResY=1080') }
+$tier = @{Low=0; Medium=1; High=2}[$Quality]
+if ($Mode -ne 'Editor') { $play += @('-game','-windowed','-ResX=1920','-ResY=1080',"-ValleyQuality=$tier") }
 if ($Mode -eq 'Survey') {
     $play += @('-ValleySurvey','-NoVSync','-unattended','-NoSound')
     $started = [DateTime]::UtcNow
@@ -70,10 +73,37 @@ if ($Mode -eq 'Survey') {
     if (-not $dir) { throw 'No new survey directory.' }
     $rows = @(Import-Csv -LiteralPath (Join-Path $dir.FullName 'frames.csv'))
     if ($rows.Count -ne 14) { throw 'Survey incomplete. Keep Saved\Surveys for diagnosis.' }
-    foreach ($row in $rows) {
-        if ((Get-Item -LiteralPath (Join-Path $dir.FullName $row.image)).Length -lt 128) {
-            throw "Missing screenshot: $($row.image)"
+    $seen = @{}
+    for ($i=0; $i -lt $rows.Count; $i++) {
+        $row = $rows[$i]
+        $name = '{0:D2}.png' -f $i
+        if ($row.image -ne $name -or [int]$row.frames -lt 3 -or [double]$row.fps -le 0 -or [double]$row.p95_ms -le 0) {
+            throw "Survey row $i is incomplete."
         }
+        $file = Join-Path $dir.FullName $name
+        $stream = [System.IO.File]::OpenRead($file)
+        try {
+            $header = New-Object byte[] 24
+            if ($stream.Read($header,0,24) -ne 24 -or $stream.Length -lt 128 -or
+                [BitConverter]::ToString($header,0,8) -ne '89-50-4E-47-0D-0A-1A-0A') {
+                throw "Invalid PNG: $file"
+            }
+            [Array]::Reverse($header,16,4)
+            [Array]::Reverse($header,20,4)
+            if ([BitConverter]::ToInt32($header,16) -ne [int]$row.width -or
+                [BitConverter]::ToInt32($header,20) -ne [int]$row.height) {
+                throw "Capture size and viewport disagree: $file"
+            }
+        } finally {
+            $stream.Dispose()
+        }
+        if ([int]$row.width -ne 1920 -or [int]$row.height -ne 1080) {
+            Write-Warning "$name did not capture at 1920x1080. Compare only at the measured viewport."
+        }
+        if ([int]$row.quality -ne $tier) { Write-Warning "$name quality tier differs from request." }
+        $key = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
+        if ($seen.ContainsKey($key)) { throw "Repeated frame: $name and $($seen[$key])" }
+        $seen[$key] = $name
     }
     $rows | Format-Table
     Write-Output $dir.FullName

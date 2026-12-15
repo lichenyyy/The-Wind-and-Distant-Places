@@ -19,7 +19,10 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/GameUserSettings.h"
 #include "GameFramework/PlayerController.h"
+#include "InputCoreTypes.h"
 #include "HAL/FileManager.h"
+#include "HAL/PlatformMisc.h"
+#include "Misc/Parse.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -96,6 +99,9 @@ void AValleyWalker::BeginPlay()
         UNiagaraFunctionLibrary::SpawnSystemAttached(Petals,GetRootComponent(),NAME_None,FVector(0,0,420),
             FRotator::ZeroRotator,EAttachLocation::KeepRelativeOffset,true);
     }
+    int32 Quality=1;
+    if (FParse::Value(FCommandLine::Get(),TEXT("ValleyQuality="),Quality))
+        SetQuality(FMath::Clamp(Quality,0,2));
     if (FParse::Param(FCommandLine::Get(),TEXT("ValleySurvey"))) StartSurvey();
     Illuminate();
 }
@@ -142,10 +148,11 @@ void AValleyWalker::Photograph()
     if (!bPhoto)
     {
         SavedLook=GetControlRotation();
+        SavedLens=Lens;
         GetCharacterMovement()->StopMovementImmediately();
         PhotoLocation=GetPawnViewLocation();
     }
-    else { Controller->SetControlRotation(SavedLook); Lens=84.f; }
+    else { Controller->SetControlRotation(SavedLook); Lens=SavedLens; }
     PhotoIntent=FVector::ZeroVector;
     bPhoto=!bPhoto;
 }
@@ -286,12 +293,18 @@ void AValleyWalker::StartSurvey()
     for (const auto& Cam:Cameras) if (!Cam.IsValid())
     {
         UE_LOG(LogTemp,Error,TEXT("ValleySurvey missing camera. Recheck the authored map."));
+        FPlatformMisc::RequestExit(false);
         return;
     }
     SurveyDir=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("Surveys")/FDateTime::UtcNow().ToString(TEXT("%Y%m%d-%H%M%S")));
     IFileManager::Get().MakeDirectory(*SurveyDir,true);
-    FFileHelper::SaveStringToFile(TEXT("image,hour,width,height,frames,fps,p95_ms,quality\n"),
-        *(SurveyDir/TEXT("frames.csv")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+    if (!FFileHelper::SaveStringToFile(TEXT("image,hour,width,height,frames,fps,p95_ms,quality\n"),
+        *(SurveyDir/TEXT("frames.csv")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM))
+    {
+        UE_LOG(LogTemp,Error,TEXT("Survey directory is not writable: %s"),*SurveyDir);
+        FPlatformMisc::RequestExit(false);
+        return;
+    }
     SurveyIndex=0; bCycle=false;
 }
 void AValleyWalker::SurveyFrame()
@@ -322,7 +335,12 @@ void AValleyWalker::SurveyFrame()
     }
     if (FScreenshotRequest::IsScreenshotRequested() || IFileManager::Get().FileSize(*PendingShot)<=0)
     {
-        if (Age>60.) { UE_LOG(LogTemp,Error,TEXT("Capture did not finish: %s"),*PendingShot); SurveyIndex=-1; }
+        if (Age>60.)
+        {
+            UE_LOG(LogTemp,Error,TEXT("Capture did not finish: %s"),*PendingShot);
+            SurveyIndex=-1;
+            FPlatformMisc::RequestExit(false);
+        }
         return;
     }
     double Total=0;
@@ -334,8 +352,14 @@ void AValleyWalker::SurveyFrame()
     const FString Row=FString::Printf(TEXT("%02d.png,%.2f,%d,%d,%d,%.2f,%.3f,%d\n"),
         SurveyIndex,Hours,Width,Height,Samples.Num(),1000.*Samples.Num()/FMath::Max(.001,Total),
         Samples[FMath::CeilToInt(Samples.Num()*.95f)-1],Tier);
-    FFileHelper::SaveStringToFile(Row,*(SurveyDir/TEXT("frames.csv")),
-        FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM,&IFileManager::Get(),FILEWRITE_Append);
+    if (!FFileHelper::SaveStringToFile(Row,*(SurveyDir/TEXT("frames.csv")),
+        FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM,&IFileManager::Get(),FILEWRITE_Append))
+    {
+        UE_LOG(LogTemp,Error,TEXT("Survey CSV write failed: %s"),*SurveyDir);
+        SurveyIndex=-1;
+        FPlatformMisc::RequestExit(false);
+        return;
+    }
     SurveyStart=0;
     if (++SurveyIndex>=14)
     {

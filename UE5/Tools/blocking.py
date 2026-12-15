@@ -12,7 +12,7 @@ layout=data('scene')
 bpy.ops.wm.read_factory_settings(use_empty=True)
 s=bpy.context.scene
 s.render.engine='CYCLES'
-s.cycles.samples=12
+s.cycles.samples=20
 s.cycles.use_denoising=False
 s.cycles.max_bounces=2
 s.cycles.transparent_max_bounces=44
@@ -82,6 +82,17 @@ def surface(obj,kind):
             t=tex('Petals' if kind in ('Flowers','Signs') else 'Joinery')
             link(t.outputs[1],n.inputs['Alpha'])
             albedo=mul(albedo,t.outputs[0])
+        if kind in ('Stone','Tile','Timber','Slate','Plaster','Bark','Alpine'):
+            # Approximate the game shader's grain. This also reveals rotated
+            # or stretched wall/roof UVs, invisible under vertex colour alone.
+            material='Granite' if kind=='Alpine' else kind
+            grain=tex(material+'_D')
+            adjust=g.nodes.new('ShaderNodeMapRange')
+            adjust.inputs['To Min'].default_value=.68
+            adjust.inputs['To Max'].default_value=2.39
+            link(grain.outputs[0],adjust.inputs['Value'])
+            albedo=mul(albedo,adjust.outputs[0])
+            n.inputs['Roughness'].default_value=.72
         if kind=='Water':
             n.inputs['Roughness'].default_value=.093
             n.inputs['Metallic'].default_value=.47
