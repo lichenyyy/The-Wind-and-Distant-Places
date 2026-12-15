@@ -11,7 +11,7 @@ def command(*args, cwd=root):
 def pack():
     # Build in a disposable clone so the archive contains only committed project files.
     head = command('git','rev-parse','HEAD')
-    with tempfile.TemporaryDirectory() as temporary:
+    with tempfile.TemporaryDirectory(dir=dist) as temporary:
         tmp = Path(temporary)
         repo = tmp / 'WindValley'
         command('git','clone','--quiet','--no-local','--no-hardlinks','--single-branch',str(root),str(repo))
@@ -19,17 +19,17 @@ def pack():
         command('git','bundle','create',str(tmp/'history.bundle'),'--all',cwd=repo)
         command('git','bundle','verify',str(tmp/'history.bundle'),cwd=repo)
         assert command('git','rev-parse','HEAD',cwd=repo)==head
-        with zipfile.ZipFile(dist/'WindValley.zip','w',zipfile.ZIP_DEFLATED,compresslevel=7) as arc:
+        with zipfile.ZipFile(tmp/'WindValley.zip','w',zipfile.ZIP_DEFLATED,compresslevel=7) as arc:
             for f in sorted(repo.rglob('*')):
                 if not f.is_file():continue
                 name = f.relative_to(tmp).as_posix()
-                if '/.git/hooks/' in name or '/.git/logs/' in name:continue
+                if '/.git/hooks/' in name or '/.git/logs/' in name or '/.git/refs/remotes/' in name:continue
                 arc.write(f,name)
             arc.write(tmp/'history.bundle','history.bundle')
             arc.write(dist/'index.html','WindValley/dist/index.html')
             arc.write(dist/'guide.html','WindValley/dist/guide.html')
             arc.write(dist/'valley.jpg','WindValley/dist/valley.jpg')
-        with zipfile.ZipFile(dist/'WindValley.zip') as arc:
+        with zipfile.ZipFile(tmp/'WindValley.zip') as arc:
             assert arc.testzip() is None
             arc.extractall(tmp/'check')
         check = tmp/'check'/'WindValley'
@@ -38,6 +38,7 @@ def pack():
         assert not command('git','status','--porcelain',cwd=check)
         command('git','clone','--quiet',str(tmp/'check'/'history.bundle'),str(tmp/'recovered'))
         assert command('git','rev-parse','HEAD',cwd=tmp/'recovered')==head
+        (tmp/'WindValley.zip').replace(dist/'WindValley.zip')
         print('Verified working copy and history bundle',head)
 
 if __name__=='__main__':
