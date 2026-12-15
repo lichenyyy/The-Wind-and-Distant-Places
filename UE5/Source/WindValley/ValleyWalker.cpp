@@ -80,14 +80,22 @@ void AValleyWalker::BeginPlay()
     for (TActorIterator<AExponentialHeightFog> It(W);It;++It) Fog=It->GetComponent();
     for (TActorIterator<APointLight> It(W);It;++It) Lanterns.Add(It->GetLightComponent());
     for (TActorIterator<AStaticMeshActor> It(W);It;++It)
+    {
         if (It->ActorHasTag(TEXT("Evening"))) Windows.Add(It->GetStaticMeshComponent());
+        if (It->ActorHasTag(TEXT("Rain"))) RainField=It->GetStaticMeshComponent();
+        if (It->ActorHasTag(TEXT("Snow"))) SnowField=It->GetStaticMeshComponent();
+    }
     Cameras.SetNum(10);
     for (TActorIterator<ACameraActor> It(W);It;++It)
         for (int32 I=0;I<Cameras.Num();++I)
             if (It->ActorHasTag(FName(*FString::Printf(TEXT("Lens%02d"),I)))) Cameras[I]=*It;
     if (Petals)
+    {
+        for (TActorIterator<AValleyCluster> It(W);It;++It)
+            if (It->ActorHasTag(TEXT("PetalFallback"))) It->SetActorHiddenInGame(true);
         UNiagaraFunctionLibrary::SpawnSystemAttached(Petals,GetRootComponent(),NAME_None,FVector(0,0,420),
             FRotator::ZeroRotator,EAttachLocation::KeepRelativeOffset,true);
+    }
     if (FParse::Param(FCommandLine::Get(),TEXT("ValleySurvey"))) StartSurvey();
     Illuminate();
 }
@@ -172,6 +180,12 @@ void AValleyWalker::View6(){ UseCamera(9); }
 void AValleyWalker::Tick(float Dt)
 {
     Super::Tick(Dt);
+    if (!bArrived && Controller && Cameras.IsValidIndex(0) && Cameras[0].IsValid())
+    {
+        Controller->SetControlRotation(Cameras[0]->GetActorRotation());
+        Lens=Cameras[0]->GetCameraComponent()->FieldOfView;
+        bArrived=true;
+    }
     if (SurveyIndex>=0) SurveyFrame();
     else if (bPhoto)
     {
@@ -183,6 +197,11 @@ void AValleyWalker::Tick(float Dt)
         PhotoLocation.Z=FMath::Clamp(PhotoLocation.Z,32.,5800.);
     }
     const FVector P=GetActorLocation();
+    const FVector Focus=bPhoto?PhotoLocation:GetPawnViewLocation();
+    // Only move the active field. A metre grid avoids linking the rain to
+    // every millimetre of head motion.
+    if (RainField.IsValid() && Weather==2 && !Rain) RainField->SetWorldLocation(Focus.GridSnap(100.));
+    if (SnowField.IsValid() && Weather==3 && !Snow) SnowField->SetWorldLocation(Focus.GridSnap(100.));
     if (FMath::Square(P.X/8100.)+FMath::Square(P.Y/7900.)>=1. || P.Z<88.)
     {
         GetCharacterMovement()->StopMovementImmediately();
@@ -209,6 +228,8 @@ void AValleyWalker::NextWeather()
     Weather=(Weather+1)%5;
     if (Precipitation.IsValid()) Precipitation->Deactivate();
     UNiagaraSystem* System=Weather==2?Rain.Get():(Weather==3?Snow.Get():nullptr);
+    if (RainField.IsValid()) RainField->SetVisibility(Weather==2 && !System);
+    if (SnowField.IsValid()) SnowField->SetVisibility(Weather==3 && !System);
     if (System)
         Precipitation=UNiagaraFunctionLibrary::SpawnSystemAttached(System,GetRootComponent(),NAME_None,
             FVector(0,0,780),FRotator::ZeroRotator,EAttachLocation::KeepRelativeOffset,true);

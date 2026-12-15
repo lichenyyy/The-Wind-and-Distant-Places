@@ -80,4 +80,7 @@ else:
         if info['material'] in ('Bark','Alpine','Water'):
             mesh.polygons.foreach_set('use_smooth',np.ones(len(mesh.polygons),dtype='bool'))
         export(obj,path.stem,**info)
-    (UE/'SourceArt/Data/built.json').write_text(json.dumps(meta,indent=1)+'\n')
+    catalog=UE/'SourceArt/Data/built.json'
+    if 'Petal' in meta and 'TownStone' not in meta:
+        meta=json.loads(catalog.read_text())|meta
+    catalog.write_text(json.dumps(meta,indent=1)+'\n')

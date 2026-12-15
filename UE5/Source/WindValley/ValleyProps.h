@@ -4,6 +4,7 @@
 #include "ValleyProps.generated.h"
 
 class UBoxComponent;
+class UStaticMesh;
 class UHierarchicalInstancedStaticMeshComponent;
 
 UCLASS()

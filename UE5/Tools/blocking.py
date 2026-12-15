@@ -15,7 +15,7 @@ s.render.engine='CYCLES'
 s.cycles.samples=12
 s.cycles.use_denoising=False
 s.cycles.max_bounces=2
-s.cycles.transparent_max_bounces=9
+s.cycles.transparent_max_bounces=44
 s.render.resolution_x=640
 s.render.resolution_y=360
 s.render.resolution_percentage=100
@@ -107,6 +107,7 @@ s.collection.objects.link(terrain)
 surface(terrain,'Ground')
 library={}
 for name,row in meta.items():
+    if name in ('Petal','Rain','Snow'):continue
     bpy.ops.import_scene.fbx(filepath=str(art/'Meshes'/(name+'.fbx')),use_image_search=False)
     obj=bpy.context.selected_objects[0]
     surface(obj,row['material'])
@@ -114,6 +115,7 @@ for name,row in meta.items():
         library[name]=obj.data
         bpy.data.objects.remove(obj,do_unlink=True)
 for name,poses in layout['clusters'].items():
+    if name=='Petal':continue
     for i,(x,y,h,yaw,sx,sy,sz) in enumerate(poses):
         obj=bpy.data.objects.new(name+str(i),library[name])
         s.collection.objects.link(obj)

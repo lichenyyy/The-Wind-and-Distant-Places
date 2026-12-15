@@ -81,9 +81,9 @@ return lerp(lerp(grass,path,Weights.r),Shingle*1.15+.047,Weights.b);
 def create(name,textures):
     g=Graph(name,textures)
     leaf=name in plants or name=='Flowers'
-    translucent=name in ('Water','Fall','Spray','Clouds')
-    masked=leaf or name in ('Signs','Window','Joinery','Confetti')
-    opt=dict(two_sided=True,used_with_instanced_static_meshes=(leaf or name in stone or name=='Bark'))
+    translucent=name in ('Water','Fall','Spray','Clouds','Rain','Snow')
+    masked=leaf or name in ('Signs','Window','Joinery','Petal')
+    opt=dict(two_sided=True,used_with_instanced_static_meshes=(leaf or name in stone or name in ('Bark','Petal')))
     if name in (*stone,'Alpine','Tile','Plaster','Stone','Timber','Slate'):opt['used_with_nanite']=True
     if masked:opt.update(blend_mode=u.BlendMode.BLEND_MASKED,opacity_mask_clip_value=.42)
     if leaf:opt.update(shading_model=u.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
@@ -114,7 +114,26 @@ return saturate(Cloud.r*.94+Haze)*smoothstep(.04,.18,up)*(1.-smoothstep(.8,.97,u
         return g.finish()
     tint=g.node('VertexColor')
     rough=.76
-    if leaf:
+    if name in ('Petal','Rain','Snow'):
+        # Per-particle phase is constant across the polygon. Wrap the vertical
+        # travel exactly once and fade behind the camera near plane.
+        uv=g.node('TextureCoordinate')
+        t=g.node('Time')
+        period={'Petal':.098,'Rain':.763,'Snow':.102}[name]
+        height=636. if name=='Petal' else 1500.
+        radius={'Petal':69.,'Rain':5.,'Snow':41.}[name]
+        wpo=g.calc("""
+float f=frac(1.-Phase.x+T*Rate*(.73+.46*Phase.y));
+float swing=sin(T*1.38+Phase.y*54.);
+return float3(Spread*(swing+.35*sin(f*6.28)),Spread*cos(T*.92+Phase.x*31.),RangeCM*(1.-f-Phase.x));
+""",Phase=uv,T=t,Rate=g.scalar('Speed',period),RangeCM=g.scalar('FallHeight',height),Spread=g.scalar('Sway',radius))
+        if not u.ValleyBuilder.connect_wind(wpo):raise RuntimeError('Particle WPO connection failed')
+        base=tint
+        if name=='Petal':
+            g.out('OPACITY_MASK',g.calc('return smoothstep(45.,168.,length(P-C));',1,P=g.node('WorldPosition'),C=g.node('CameraPositionWS')))
+        else:
+            g.out('OPACITY',g.calc('return K*smoothstep(82.,196.,length(P-C));',1,P=g.node('WorldPosition'),C=g.node('CameraPositionWS'),K=g.scalar('Strength',.32 if name=='Rain' else .83)))
+    elif leaf:
         cut=g.sample('Petals' if name=='Flowers' else name+'_D')
         if name=='Flowers':
             base=g.calc('return D*pow(max(V,.002),1.78)*1.18;',D=cut,V=tint)

@@ -65,10 +65,13 @@ private:
     float Hours=9.5f;
     float LightDelay=0.f;
     int32 Weather=0;
+    bool bArrived=false;
     bool bCycle=true;
     bool bPhoto=false;
     bool bFast=false;
     TWeakObjectPtr<AValleySeat> Seat;
+    TWeakObjectPtr<UStaticMeshComponent> RainField;
+    TWeakObjectPtr<UStaticMeshComponent> SnowField;
     TWeakObjectPtr<ULightComponent> Sun;
     TWeakObjectPtr<USkyLightComponent> Sky;
     TWeakObjectPtr<UExponentialHeightFogComponent> Fog;

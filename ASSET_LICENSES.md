@@ -8,22 +8,22 @@
 
 | 名称与原始页面 | 作者 | 许可 | 署名 | 商用 | 下载时间 UTC | 格式 | 资源前缀与用途 |
 |---|---|---|---|---|---|---|---|
-| [sakura_bark](https://polyhaven.com/a/sakura_bark) | Charlotte Baglioni | CC0 | 否 | 是 | 2026-12-15T11:20:12Z | glTF、BIN → FBX，JPG、PNG | Bark · 樱木 |
-| [wood_planks_grey](https://polyhaven.com/a/wood_planks_grey) | Rob Tuytel | CC0 | 否 | 是 | 2026-12-15T11:20:11Z | glTF、BIN → FBX，JPG、PNG | Timber · 木构 |
-| [clay_roof_tiles_02](https://polyhaven.com/a/clay_roof_tiles_02) | Amal Kumar | CC0 | 否 | 是 | 2026-12-15T11:20:11Z | glTF、BIN → FBX，JPG、PNG | Tile · 陶瓦 |
-| [roof_slates_02](https://polyhaven.com/a/roof_slates_02) | Rob Tuytel | CC0 | 否 | 是 | 2026-12-15T11:20:11Z | glTF、BIN → FBX，JPG、PNG | Slate · 石板顶 |
-| [cobblestone_floor_05](https://polyhaven.com/a/cobblestone_floor_05) | Rob Tuytel | CC0 | 否 | 是 | 2026-12-15T11:20:12Z | glTF、BIN → FBX，JPG、PNG | Paving · 广场石路 |
-| [rock_face_03](https://polyhaven.com/a/rock_face_03) | Dario Barresi、Rico Cilliers | CC0 | 否 | 是 | 2026-12-15T11:20:11Z | JPG 三通道组 | Granite · 山岩 |
-| [old_stone_wall_02](https://polyhaven.com/a/old_stone_wall_02) | Charlotte Baglioni | CC0 | 否 | 是 | 2026-12-15T11:20:11Z | JPG 三通道组 | Stone · 墙基与石桥 |
-| [gravel_road](https://polyhaven.com/a/gravel_road) | Amal Kumar | CC0 | 否 | 是 | 2026-12-15T11:20:11Z | JPG 三通道组 | Path · 土路 |
-| [dry_river_pebbles](https://polyhaven.com/a/dry_river_pebbles) | Amal Kumar | CC0 | 否 | 是 | 2026-12-15T11:20:12Z | JPG 三通道组 | Shingle · 湖岸浅滩 |
-| [white_plaster_rough_02](https://polyhaven.com/a/white_plaster_rough_02) | Rob Tuytel | CC0 | 否 | 是 | 2026-12-15T11:20:12Z | JPG 三通道组 | Plaster · 外墙 |
-| [grass_ground](https://polyhaven.com/a/grass_ground) | Charlotte Baglioni | CC0 | 否 | 是 | 2026-12-15T11:20:12Z | JPG 三通道组 | Meadow · 草原底材 |
-| [boulder_01](https://polyhaven.com/a/boulder_01) | Rico Cilliers | CC0 | 否 | 是 | 2026-12-15T11:20:09Z | JPG 三通道组 | Boulder · 溪口崖石 |
-| [rock_moss_set_01](https://polyhaven.com/a/rock_moss_set_01) | Kless Gyzen | CC0 | 否 | 是 | 2026-12-15T11:20:09Z | JPG 三通道组 | Moss · 湖畔苔石及林缘 |
-| [flower_gazania](https://polyhaven.com/a/flower_gazania) | James Ray Cock、Jenelle van Heerden | CC0 | 否 | 是 | 2026-12-15T11:20:09Z | JPG 三通道组 | Daisy · 花田与步道 |
-| [fern_02](https://polyhaven.com/a/fern_02) | Rob Tuytel、Rico Cilliers | CC0 | 否 | 是 | 2026-12-15T11:20:09Z | JPG 三通道组 | Fern · 林荫、湿岸 |
-| [grass_medium_02](https://polyhaven.com/a/grass_medium_02) | Rico Cilliers | CC0 | 否 | 是 | 2026-12-15T11:20:09Z | JPG 三通道组 | Grass · 草地、岸边草丛 |
+| [sakura_bark](https://polyhaven.com/a/sakura_bark) | Charlotte Baglioni | CC0 | 否 | 是 | 2026-12-15T11:20:12Z | JPG 漫反射、法线、粗糙度 | Bark · 樱木 |
+| [wood_planks_grey](https://polyhaven.com/a/wood_planks_grey) | Rob Tuytel | CC0 | 否 | 是 | 2026-12-15T11:20:11Z | JPG 漫反射、法线、粗糙度 | Timber · 木构 |
+| [clay_roof_tiles_02](https://polyhaven.com/a/clay_roof_tiles_02) | Amal Kumar | CC0 | 否 | 是 | 2026-12-15T11:20:11Z | JPG 漫反射、法线、粗糙度 | Tile · 陶瓦 |
+| [roof_slates_02](https://polyhaven.com/a/roof_slates_02) | Rob Tuytel | CC0 | 否 | 是 | 2026-12-15T11:20:11Z | JPG 漫反射、法线、粗糙度 | Slate · 石板顶 |
+| [cobblestone_floor_05](https://polyhaven.com/a/cobblestone_floor_05) | Rob Tuytel | CC0 | 否 | 是 | 2026-12-15T11:20:12Z | JPG 漫反射、法线、粗糙度 | Paving · 广场石路 |
+| [rock_face_03](https://polyhaven.com/a/rock_face_03) | Dario Barresi、Rico Cilliers | CC0 | 否 | 是 | 2026-12-15T11:20:11Z | JPG 漫反射、法线、粗糙度 | Granite · 山岩 |
+| [old_stone_wall_02](https://polyhaven.com/a/old_stone_wall_02) | Charlotte Baglioni | CC0 | 否 | 是 | 2026-12-15T11:20:11Z | JPG 漫反射、法线、粗糙度 | Stone · 墙基与石桥 |
+| [gravel_road](https://polyhaven.com/a/gravel_road) | Amal Kumar | CC0 | 否 | 是 | 2026-12-15T11:20:11Z | JPG 漫反射、法线、粗糙度 | Path · 土路 |
+| [dry_river_pebbles](https://polyhaven.com/a/dry_river_pebbles) | Amal Kumar | CC0 | 否 | 是 | 2026-12-15T11:20:12Z | JPG 漫反射、法线、粗糙度 | Shingle · 湖岸浅滩 |
+| [white_plaster_rough_02](https://polyhaven.com/a/white_plaster_rough_02) | Rob Tuytel | CC0 | 否 | 是 | 2026-12-15T11:20:12Z | JPG 漫反射、法线、粗糙度 | Plaster · 外墙 |
+| [grass_ground](https://polyhaven.com/a/grass_ground) | Charlotte Baglioni | CC0 | 否 | 是 | 2026-12-15T11:20:12Z | JPG 漫反射、法线、粗糙度 | Meadow · 草原底材 |
+| [boulder_01](https://polyhaven.com/a/boulder_01) | Rico Cilliers | CC0 | 否 | 是 | 2026-12-15T11:20:09Z | glTF、BIN → FBX，JPG | Boulder · 溪口崖石 |
+| [rock_moss_set_01](https://polyhaven.com/a/rock_moss_set_01) | Kless Gyzen | CC0 | 否 | 是 | 2026-12-15T11:20:09Z | glTF、BIN → FBX，JPG | Moss · 湖畔苔石及林缘 |
+| [flower_gazania](https://polyhaven.com/a/flower_gazania) | James Ray Cock、Jenelle van Heerden | CC0 | 否 | 是 | 2026-12-15T11:20:09Z | glTF、BIN → FBX，JPG → PNG 透明贴图 | Daisy · 花田与步道 |
+| [fern_02](https://polyhaven.com/a/fern_02) | Rob Tuytel、Rico Cilliers | CC0 | 否 | 是 | 2026-12-15T11:20:09Z | glTF、BIN → FBX，JPG → PNG 透明贴图 | Fern · 林荫、湿岸 |
+| [grass_medium_02](https://polyhaven.com/a/grass_medium_02) | Rico Cilliers | CC0 | 否 | 是 | 2026-12-15T11:20:09Z | glTF、BIN → FBX，JPG → PNG 透明贴图 | Grass · 草地、岸边草丛 |
 
 ## 原作、旧版和工具
 

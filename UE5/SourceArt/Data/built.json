@@ -20,17 +20,17 @@
   "material": "Flowers",
   "bounds": [
    [
-    -4.0997,
-    -5.0382,
-    1.7601
+    -3.9796,
+    -4.8651,
+    1.8723
    ],
    [
-    5.6803,
-    4.5745,
-    7.7181
+    5.4749,
+    4.4133,
+    7.6495
    ]
   ],
-  "triangles": 1430
+  "triangles": 918
  },
  "Anemone": {
   "material": "Flowers",
@@ -69,17 +69,17 @@
   "material": "Flowers",
   "bounds": [
    [
-    -2.8675,
-    -4.9418,
-    2.1244
+    -2.7178,
+    -4.7426,
+    2.1916
    ],
    [
-    4.4792,
-    4.5575,
-    8.4831
+    4.2482,
+    4.3445,
+    8.3568
    ]
   ],
-  "triangles": 1238
+  "triangles": 804
  },
  "BridgeStone": {
   "material": "Stone",
@@ -87,7 +87,7 @@
    [
     58.8741,
     10.592,
-    0.11
+    -0.08
    ],
    [
     65.5459,
@@ -95,7 +95,7 @@
     3.543
    ]
   ],
-  "triangles": 1176,
+  "triangles": 1344,
   "nanite": false
  },
  "DistantFir": {
@@ -216,17 +216,17 @@
   "material": "Flowers",
   "bounds": [
    [
-    -4.8822,
-    -5.0823,
-    2.5087
+    -4.6792,
+    -4.6789,
+    2.549
    ],
    [
-    4.8703,
-    3.8416,
-    8.8379
+    4.5654,
+    3.3452,
+    8.7348
    ]
   ],
-  "triangles": 1238
+  "triangles": 838
  },
  "MountainsAlpine": {
   "material": "Alpine",
@@ -345,7 +345,7 @@
    ]
   ],
   "triangles": 592,
-  "nanite": true
+  "nanite": false
  },
  "TownSigns": {
   "material": "Signs",
@@ -379,7 +379,7 @@
    ]
   ],
   "triangles": 52,
-  "nanite": true
+  "nanite": false
  },
  "TownSpray": {
   "material": "Spray",
@@ -430,7 +430,7 @@
    ]
   ],
   "triangles": 128,
-  "nanite": true
+  "nanite": false
  },
  "TownTimber": {
   "material": "Timber",
@@ -503,17 +503,17 @@
   "material": "Flowers",
   "bounds": [
    [
-    -6.462,
-    -5.5277,
-    -1.325
+    -5.9524,
+    -5.3156,
+    -1.0822
    ],
    [
-    4.4032,
-    5.6736,
-    6.5863
+    3.475,
+    5.368,
+    6.2718
    ]
   ],
-  "triangles": 1238
+  "triangles": 698
  },
  "YoshinoBark": {
   "material": "Bark",
@@ -536,16 +536,64 @@
   "material": "Flowers",
   "bounds": [
    [
-    -4.2965,
-    -5.5743,
-    1.7686
+    -4.1026,
+    -5.2195,
+    1.8403
    ],
    [
-    5.614,
-    4.1488,
-    7.7873
+    4.8272,
+    3.6537,
+    7.5969
    ]
   ],
-  "triangles": 1430
+  "triangles": 894
+ },
+ "Petal": {
+  "material": "Petal",
+  "bounds": [
+   [
+    -3.7928,
+    -3.8057,
+    0.0548
+   ],
+   [
+    3.7907,
+    3.6996,
+    6.3549
+   ]
+  ],
+  "triangles": 316
+ },
+ "Rain": {
+  "material": "Rain",
+  "bounds": [
+   [
+    -10.5153,
+    -10.5077,
+    -7.4999
+   ],
+   [
+    10.4998,
+    10.5134,
+    7.7116
+   ]
+  ],
+  "triangles": 3513
+ },
+ "Snow": {
+  "material": "Snow",
+  "bounds": [
+   [
+    -10.9956,
+    -11.0081,
+    -7.4993
+   ],
+   [
+    10.9771,
+    11.0057,
+    7.5114
+   ]
+  ],
+  "triangles": 7347
  }
 }

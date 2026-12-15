@@ -128,12 +128,16 @@ def assemble(world,catalog,meshes,library,scene):
         if name in scene['clusters']:continue
         kind=catalog[name]['material']
         tags=['Evening'] if kind in ('Window','Lamp') else []
+        if kind in ('Rain','Snow'):tags.append(kind)
         m=spawn(u.StaticMeshActor,name,tags=tags).get_component_by_class(u.StaticMeshComponent)
+        if kind in ('Rain','Snow'):
+            m.set_mobility(u.ComponentMobility.MOVABLE)
+            m.set_visibility(False)
         m.set_static_mesh(sm)
         m.set_collision_profile_name('NoCollision')
-        if kind in ['Water','Spray','Fall']:m.set_cast_shadow(False)
+        if kind in ['Water','Spray','Fall','Rain','Snow']:m.set_cast_shadow(False)
     for name,rows in scene['clusters'].items():
-        obj=spawn(u.ValleyCluster,'Grove / '+name)
+        obj=spawn(u.ValleyCluster,'Grove / '+name,tags=['PetalFallback'] if name=='Petal' else [])
         poses=[]
         for x,y,z,yaw,sx,sy,sz in rows:
             t=u.Transform()
@@ -142,7 +146,7 @@ def assemble(world,catalog,meshes,library,scene):
             t.scale3d=V(sx,sy,sz)
             poses.append(t)
         species=catalog[name]['material']
-        near=species in ('Fern','Grass','Daisy') or name in ('Tuft','Lupin','Anemone')
+        near=species in ('Fern','Grass','Daisy','Petal') or name in ('Tuft','Lupin','Anemone')
         distance=3400 if near else 7800 if name=='Juniper' else 0
         require(obj.populate(meshes[name],poses,distance,not near and name!='DistantFir')==len(rows),
                 'Instance count mismatch '+name)

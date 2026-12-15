@@ -16,7 +16,7 @@ const out=fileURLToPath(new URL('../SourceArt/Data/',import.meta.url))
 mkdirSync(stage,{recursive:true})
 const save=(file,data)=>writeFileSync(file,JSON.stringify(data,(_,n)=>typeof n==='number'?Math.round(n*10000)/10000:n)+'\n')
 const {hypot,abs,sin,cos,max,min,floor,atan2}=Math
-const random=rng(460212),choose=a=>a[floor(random()*a.length)]
+const thin=rng(6062),random=rng(460212),choose=a=>a[floor(random()*a.length)]
 const scene=new Scene(),mats={solid:{},card:{},water:{},ground:{},range:{}}
 const noop=()=>{}
 village(scene,mats,noop,noop)
@@ -79,8 +79,8 @@ site('Grove',-38,41,-52,-3,83)
 site('Lake',10,26,-102,2,88,2.45)
 site('Square',-23.4,-5.68,-132,21,86)
 site('Ridge',62,42,-144,-8.1,90)
-site('Overlook',55,52,-148.45,-23.5,88,42)
-site('ForestPool',68,-22.9,57,-16,84)
+site('Overlook',55,52,-148.45,-20,88,42)
+site('ForestPool',66.96,-21.36,30,-22,87)
 site('Bridge',53,-10,-32,6,74,1.14)
 site('Roofs',-56,27,-33,-18,77,26)
 const matName=['Paint','Paint','Bark','Timber','Plaster','Tile','Glass','Lamp','Stone','Granite','Canvas','Herb','Spray','Signs','Signs','Signs']
@@ -101,7 +101,7 @@ function capture(mesh,region){
   if(region==='Mountains')m='Alpine'
   if(region==='Stream')m='Fall'
   const name=region+m
-  const dst=target(name,m,{nanite:m==='Alpine'||region==='Town'&&['Stone','Timber','Plaster','Tile','Slate'].includes(m)})
+  const dst=target(name,m,{nanite:m==='Alpine'||region==='Town'&&['Stone','Timber'].includes(m)})
   const lookup=maps[name]??=new Map()
   for(let q=0;q<3;q++){
    const ix=index.array[tri+q]
@@ -160,6 +160,12 @@ for(let s of [-1,1]){
   span.box(1.72*s,3.26,t,.47,.149,.686,0xe7cda9,8)
  }
  for(let d of [-1,1])span.box(1.72*s,2.774,4.73*d,.622,1.538,.629,0xc6b196,8)
+ for(let v of [-4.17,4.17]){
+  span.box(s*1.792,1.34,v,.56,2.84,.716,0xa58d73,8)
+  span.box(s*1.792,2.45,v,.684,.221,.886,0xe7cfb6,8)
+  span.box(s*1.792,2.75,v,.591,.163,.779,0xe4d5b9,8)
+ }
+ span.box(1.857*s,2.584,0,.273,.201,9.79,0x9e8663,8)
  collision(62.21+s*1.69,-16-s*.48,3.01,.38,9.7,.87,-15.91)
 }
 collision(62.21,-16,2.502,3.76,10.1,.30,-15.91)
@@ -186,6 +192,8 @@ for(let j=-4;j<5;j++)place(choose(['Moss3','Boulder1','Moss1']),77.83,-16+j*.92,
 function spray(name,x,y,z,w,h,color,index,tilt=0,planes=2){
  const m=target(name,'Flowers')
  const a=random()*TAU
+ // Keep twig silhouettes but reduce overlap in the deep canopy.
+ if(planes===1&&thin()<(name==='WillowCrown'?.42:.34)){random();return}
  for(let t=0;t<planes;t++){
   const b=a+t*Math.PI/planes,phase=(random()-.5)*tilt
   const start=m.pos.length/3
@@ -199,7 +207,7 @@ function spray(name,x,y,z,w,h,color,index,tilt=0,planes=2){
 }
 for(let [name,species] of [['Akebono','cherry'],['Yoshino','cherry'],['Maple','maple'],['Beech','beech'],['Willow','willow']]){
  const wood=new Batch()
- tree(wood,{card:(x,y,z,w,h,c,k)=>spray(name+'Crown',x,y,z,w*1.13,h*1.18,c,k,2.78,1)},[0,0,0],1,species,true,random)
+ tree(wood,{card:(x,y,z,w,h,c,k)=>spray(name+'Crown',x,y,z,w*.886,h*.978,c,k,2.78,1)},[0,0,0],1,species,true,random)
  capture(wood.mesh(new Scene(),mats.solid),name)
 }
 spray('DistantFir',0,4,0,5.18,8,0x396b51,4,0,2)
@@ -219,9 +227,16 @@ const trunks=[]
 function plant(name,x,z,s){
  let y=altitude(x,z),yaw=random()*360
  if(y<.6||path(x,z)<.83||blocked(x,z,.73)||trunks.some(([X,Z])=>hypot(x-X,z-Z)<2.95))return
- for(let part of ['Bark','Crown'])place(name+part,x,z,y,s,yaw)
- trunks.push([x,z,name,s])
- if(hypot(x,z)<82)collision(x,z,y+1.34,.59*s,.59*s,3)
+ // Thin trees on the inside of the switchback. Keep the sampling seed of
+ // neighbouring groves independent of pruning along this one sightline.
+ if(hypot(x+38,z-41)<3.5||hypot(x+34,z-40.1)<.79||hypot(x+37.8,z-34.9)<.91){
+  trunks.push([x,z,'gap',0]);block(x,z,.69*s,.69*s,0,true);return
+ }
+ const px=x===-6.42?x-1.66:x
+ y=altitude(px,z)
+ for(let part of ['Bark','Crown'])place(name+part,px,z,y,s,yaw)
+ trunks.push([px,z,name,s])
+ if(hypot(x,z)<82)collision(px,z,y+1.34,.59*s,.59*s,3)
  block(x,z,.69*s,.69*s,0,true)
 }
 const cherry=()=>choose(['Yoshino','Akebono'])
@@ -257,7 +272,17 @@ for(let j=0;j<27900;j++){
  else if(f<.341)name=choose(['Grass1','Grass2'])
  place(name,x,z,h-.049,(.71+random()*.626)*(name.startsWith('Daisy')?3.75:name==='Grass1'?1.93:1))
 }
+// Eroded banks. Protect the bridge tread, the watercourse and the view
+// through the arch by deriving the shoreline from the same height field.
+for(let i=0;i<680;i++){
+ const x=53+random()*27,z=-24+random()*16,h=altitude(x,z)
+ if(h<-.45||h>5.7||path(x,z)<.5||abs(x-bridgeX(z))<1.95)continue
+ const bank=abs(basin(x,z))<2.21||abs(abs(z+16)-2.63)<1.44&&x<67
+ if(!bank)continue
+ if(i%3===1)place(choose(['Moss1','Moss3','Boulder1']),x,z,h-.12,.22+random()*.72)
+ else place(choose(['Tuft','Lupin','Fern1','Juniper']),x,z,h-.084,.55+random()*.66)
+}
 for(const [name,data] of Object.entries(meshes))save(stage+'/'+name+'.json',data)
-save(out+'scene.json',{clusters,barriers,seats,lights,sites,trunks})
+save(out+'scene.json',{clusters,barriers,seats,lights,sites,trunks:trunks.filter(t=>t[3]>0)})
 console.log('Source geometry',Object.keys(meshes).length,'species and groups',Object.keys(clusters).length,
- 'instances',Object.values(clusters).flat().length,'stems',trunks.length,'colliders',barriers.length)
+ 'instances',Object.values(clusters).flat().length,'stems',trunks.filter(t=>t[3]>0).length,'colliders',barriers.length)
