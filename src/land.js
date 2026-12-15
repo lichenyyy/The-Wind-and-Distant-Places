@@ -77,7 +77,7 @@ export function path(x,z){
 export const places=[
  {id:'gate',name:'樱花坡道',x:.48,z:48,yaw:-.16,pitch:-.062,desc:'循着花瓣下坡，左边是小镇，右边通往湖岸。'},
  {id:'pier',name:'澄镜湖',x:10,z:26,yaw:-.21,pitch:.045,desc:'栈桥伸入浅水。往北看，白帆和雪峰都落在湖里。'},
- {id:'town',name:'钟楼广场',x:-23,z:-4.5,yaw:-.57,pitch:.36,desc:'钟声越过瓦屋和露台，一直传到对岸。'},
+ {id:'town',name:'钟楼广场',x:-22.9,z:-1.29,yaw:-.532,pitch:.434,fov:78,desc:'钟声越过瓦屋和露台，一直传到对岸。'},
  {id:'grove',name:'花见林',x:-38,z:41,yaw:.67,pitch:-.04,desc:'沿石子小路穿过樱林，晴天能听到山雀对唱。'},
  {id:'hill',name:'望雪岭',x:62,z:42,yaw:-.93,pitch:-.135,desc:'往西能望见整个小镇。日落时，湖面会染上金色。'},
  {id:'north',name:'北岸牧场',x:30,z:-59,yaw:-2.78,pitch:-.09,desc:'隔着草甸和湖水，回望来时的那一片粉色。'}

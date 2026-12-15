@@ -20,7 +20,7 @@ async function launch(){
  const tick=animateValley(g)
  window.shot=([id,hour,T,quality])=>{
   let p=places.find(p=>p.id===id)
-  let v=p?{...p,y:walkY(p.x,p.z)+1.62,fov:64}:null
+  let v=p?{...p,y:walkY(p.x,p.z)+1.62,fov:p.fov||64}:null
   const extra={
     above:[55,52,-1.02,-.41,63,42],
     roofs:[-56,27,1,-.27,68,26],

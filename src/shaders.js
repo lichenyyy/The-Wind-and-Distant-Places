@@ -114,7 +114,11 @@ void main(){
  gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
 }`
 const card=`
-uniform sampler2D atlas;
+uniform sampler2D atlas,details;
+vec4 detail(vec2 uv,float id){
+ float key=floor(id+.1)-16.;
+ return texture2D(details,(clamp(uv,.004,.996)+vec2(mod(key,4.),floor(key*.25)))*.25);
+}
 vec4 tile(vec2 p,float id){
  return texture2D(atlas,(clamp(p,.003,.997)+vec2(mod(id+.001,4.),floor((id+.01)*.25)))*.25);
 }
@@ -125,6 +129,8 @@ varying float id;
 void main(){
  #ifdef CARDS
   if(tile(tc,id).a<.41)discard;
+ #else
+  if(id>15.5&&detail(tc,id).a<.43)discard;
  #endif
  gl_FragColor=vec4(1.);
 }`
@@ -245,6 +251,26 @@ void main(){
     albedo*=.04+2.05*gray(texture2D(masonry,face*.41).rgb);
    }else if(id>8.5&&id<9.5){
     albedo*=.172+1.95*gray(texture2D(cliff,face*.56).rgb);
+   }else if(id>11.5&&id<12.5){
+    vec2 ripple=vec2(wp.y+time*.88,wp.x+wp.z+time*.23);
+    float crest=texture2D(field,ripple*.18).r;
+    float glint=smoothstep(.484,.716,crest);
+    albedo*=.68+.31*glint;
+    extra=vec3(.41,.59,.68)*glint*(1.-.81*night);
+   }else if(id>15.5){
+    vec4 t=detail(tc,id);
+    if(t.a<.39)discard;
+    albedo*=t.rgb;
+    if(id<19.5||id>30.5){
+     vec3 view=reflect(normalize(wp-cameraPosition),n);
+     float glass=smoothstep(.018,.11,t.b-t.r);
+     float lamp=smoothstep(.0,.53,night+.32*dusk);
+     float variation=.67+.33*sin(floor((wp.x+wp.z)*.17)*13.+floor(wp.y*.16)*5.);
+     vec3 sheen=mix(vec3(.025,.037,.061),vec3(.388,.655,.746),smoothstep(-.2,.36,view.y+.21*f.r));
+     vec3 candle=vec3(1.38,.81,.286)*(.96+.19*sin(tc.x*19.)+.31*(1.-tc.y))*variation;
+     extra+=glass*mix(sheen*.59,candle,lamp);
+     self=glass*lamp;
+    }else if(id>27.5&&id<30.5)extra=t.rgb*(.12+.39*night);
    }else if(id>12.5){
     vec4 t=tile(tc,id);if(t.a<.37)discard;
     albedo*=t.rgb;extra=t.rgb*.21;

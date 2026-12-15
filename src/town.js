@@ -1,13 +1,12 @@
 import {land,shore,block,benches,docks,PI,TAU,sin,cos,atan2,hypot,abs,min,max,rng,noise} from './land.js'
-import {Batch,chunks,blend,rgb} from './geometry.js'
+import {limb} from './botany.js'
+import {buildHomes} from './houses.js'
+import {chunks,blend,rgb} from './geometry.js'
 const timber=0x704533,trim=0xf8e4bc,slate=0x385363,iron=0x2d3d40,white=0xfff4d7
-const walls=[0xffdda0,0xfff2ca,0xefaa79,0xeedbbd,0xefc478,0xe69a72,0xffecd3,0xe7d6ac,0xffe7c2]
-const roofs=[0xc96138,0x9c4331,0x9b4630,0xb35537,0x556a71,0xd1713b]
-const shutters=[0x397871,0x587244,0x98513a,0x3d686e]
 export const lamps=[]
 export function village(scene,mats,shadow,light=()=>{}){
- const rand=rng(176),choose=a=>a[Math.floor(rand()*a.length)]
- const town=chunks(scene,mats.solid,25)
+ const rand=rng(176)
+ const town=chunks(scene,mats.solid,19),gardens=chunks(scene,mats.card,21)
  let b
  function place(x,z,y=land(x,z),a=0){
   b=town.get(x,z);b.frame(x,y,z,a)
@@ -36,82 +35,43 @@ export function village(scene,mats,shadow,light=()=>{}){
   }
   tube([0,Y, -V-.06],[0,Y,V+.06],.15,.15,rgb(col,.76),8,3,true)
  }
- function windowAt(u,y,Z,sh,full,boxFlowers){
-  const w=1.03,h=1.48
-  box(u,y,Z,w+.24,h+.24,.14,trim,4)
-  box(u,y,Z+.08,w,h,.105,0x453432)
-  panel(u,y,Z+.136,w-.13,h-.13,6,choose([0x436175,0x558399,0x395562]))
-  box(u,y,Z+.146,.055,h,.06,trim);box(u,y+.18,Z+.15,w,.052,.06,trim)
-  box(u,y-.82,Z+.09,1.45,.13,.34,trim)
-  if(full)for(let side of [-1,1]){
-   box(u+side*.81,y,Z+.11,.42,h,.095,sh,3)
-   for(let j of [-1,1])box(u+side*.81,y+j*.54,Z+.159,.46,.083,.055,rgb(sh,.65))
-  }
-  if(boxFlowers){
-   box(u,y-.72,Z+.29,1.27,.23,.35,timber,3)
-   box(u,y-.56,Z+.32,1.16,.16,.32,0x49723c)
-   for(let j=0;j<8;j++){
-    let x=u+(rand()-.5)*1.15
-    tube([x,y-.51,Z+.41],[x+.05,y-.45+rand()*.145,Z+.47],.092,.081,choose([0xf34453,0xffb173,0xff8197,white]),5,0,true)
-   }
-  }
- }
- function home(x,z,w,d,floors,angle=0,cafe=false){
-  let y=land(x,z)-.19,h=floors*2.93+.45,wall=choose(walls),top=choose(roofs),sh=choose(shutters),half=rand()<.56
-  if(cafe){wall=0xffe6bc;top=0xb5442f;sh=0x357471}
-  light(x+sin(angle)*d*.52,z+cos(angle)*d*.52,4.85,.52)
-  place(x,z,y,angle);block(x,z,w+.45,d+.45,angle);shadow(x,z,w*.94,.84,d*.94)
-  box(0,(h-2.7)*.5,0,w,h+2.7,d,wall,4)
-  box(0,-.69,0,w+.16,2.37,d+.14,0x948171,8)
-  for(let j=1;j<floors;j++)box(0,j*2.93+.24,0,w+.19,.19,d+.2,half?timber:trim,3)
-  for(let side of [-1,1])for(let end of [-1,1])box(w*.5*side,h*.5,d*.5*end,.21,h,.21,half?timber:trim,3)
-  roof(w,d,h,w*.41,top,wall,half)
-  let chimneyX=-w*.24,z0=d*(rand()-.5)*.63
-  box(chimneyX,h+w*.25,z0,.65,w*.51,.7,0xb9866c,8)
-  box(chimneyX,h+w*.50,z0,.82,.22,.84,0x64463d)
-  for(let j=0;j<4;j++){
-   place(x,z,y,angle+j*PI/2)
-   let width=(j%2)?d:w,Z=(j%2?w:d)*.5,columns=width>6.9?3:2
-   for(let floor=0;floor<floors;floor++){
-    for(let i=0;i<columns;i++){
-     let u=width*((i+.5)/columns-.5)
-     if(!floor&&!j&&i===1){
-      box(u,1.4,Z,1.63,2.8,.26,trim)
-      box(u,1.37,Z+.15,1.3,2.61,.2,timber,3)
-      panel(u,1.95,Z+.26,.88,.8,6,0x507477)
-      box(u,.24,Z+.34,1.75,.21,.6,0xbbab94,8)
-      box(u+.41,1.29,Z+.3,.09,.19,.1,0xe3b360)
-     }else windowAt(u,1.83+2.93*floor,Z,sh,j!==2,(!j||j===1)&&floor>0&&rand()<.82)
-    }
-   }
-   if(!j&&cafe){
-    for(let i=0;i<14;i++){
-     let a=-w*.48+i*w*.96/14,l=w*.96/14
-     let p=b.tr,color=i%2?0xfff3ce:0xc94a34
-     b.quad(p(a,2.6,Z+1.64),p(a+l,2.6,Z+1.64),p(a+l,3.29,Z),p(a,3.29,Z),color)
-     box(a+l*.5,2.51,Z+1.65,l,.205,.066,color)
-    }
-    box(0,3.82,Z+.1,2.76,.86,.15,timber)
-    panel(0,3.82,Z+.185,2.74,.86,14)
-   }
-  }
- }
  function church(){
   let x=-31,z=-18,y=land(x,z)-.11
   place(x,z-6,y);box(0,3.62,0,9.64,9.8,10.32,0xffefd6,4)
   roof(9.64,10.32,8.5,3.79,slate,0xffeccd,false);block(x,z-6,9.7,10.32)
+  for(let side of [-1,1]){
+   place(x,z-6,y,side*PI*.5)
+   for(let j of [-3.25,0,3.25]){
+    panel(j,4.934,4.836,1.74,4.59,17)
+    box(j-1.378,3.684,4.92,.404,8.31,.561,0xdebc92,8)
+   }
+  }
   place(x,z,y);block(x,z,5.56,5.55);shadow(x,z,7,.91,10)
   box(0,7.74,0,5.24,17,5.24,0xffefd5,4)
   for(let i of [-1,1])for(let j of [-1,1])box(i*2.53,7.92,j*2.53,.38,16.35,.38,0xd0ac84,8)
-  for(let h of [1,9.1,13.42,16.24])box(0,h,0,5.73,.28,5.73,0xc19d75)
+  for(let h of [1,8.96,13.42,16.24]){
+   box(0,h,0,5.72,.273,5.72,0xc19d75,8)
+   box(0,h+.175,0,5.92,.091,5.92,trim)
+   box(0,h-.19,0,5.62,.109,5.62,0x77573e)
+  }
   for(let i=0;i<4;i++){
    place(x,z,y,i*PI/2)
-   panel(0,11.26,2.645,3.34,3.34,13)
-   for(let j of [-.88,0,.88]){
-    box(j,14.91,2.637,.6,1.76,.06,0x3e3532)
-    for(let k=0;k<5;k++)box(j,14.28+k*.29,2.71,.6,.079,.09,0x8c6653)
+   panel(0,11.26,2.666,3.59,3.59,13)
+   for(let j of [-1.23,0,1.23])panel(j,14.91,2.67,1.08,2.18,23)
+   for(let j of [-1,1]){
+    box(j*1.69,6.86,2.675,.288,3.67,.226,0xd9b595,8)
+    box(j*1.69,8.52,2.675,.469,.303,.404,trim,8)
+    tube([1.793*j,18.17,1.793],[0,26.69,0],.096,.032,0x879e9a,5)
+    tube([3.24*j,16.5,3.24],[1.793*j,18.22,1.793],.093,.078,0x879e9a,5)
+    box(j*2.44,17.03,2.441,.455,1.141,.451,0xe1b98f,8)
+    tube([j*2.44,17.58,2.44],[j*2.44,19.381,2.44],.49,.014,0x395760,6)
    }
-   box(0,6.6,2.64,.63,2.42,.08,0x475063,6)
+   for(let q=-5;q<=5;q++)box(.46*q,8.521,2.725,.154,.29,.216,0xba9775)
+   panel(0,6.757,2.667,2.61,2.61,31)
+   for(let j=0;j<36;j++){
+    const ring=(a,r)=>[r*cos(a),11.26+r*sin(a),2.704]
+    tube(ring(j*TAU/36,1.818),ring((j+1)*TAU/36,1.818),.079,.078,0x704632,5)
+   }
    let p=b.tr
    b.quad(p(-3.25,16.48,3.25),p(3.25,16.48,3.25),p(1.79,18.2,1.79),p(-1.79,18.2,1.79),0x355763,5,6,2)
    b.tri(p(-1.8,18.19,1.8),p(1.8,18.19,1.8),p(0,26.6,0),0x325261,4)
@@ -121,40 +81,88 @@ export function village(scene,mats,shadow,light=()=>{}){
   tube([0,26,0],[0,28,0],.095,.059,0xdba049,8)
   tube([0,26,0],[0,26.46,0],.3,.22,0xfac469,10,true)
   box(0,27.51,0,1.16,.108,.115,0xffcd73)
-  box(0,1.9,2.79,2.8,3.8,.31,timber,3)
-  for(let j of [-1,1]){box(.649*j,1.91,2.96,1.21,3.57,.093,0x70422f,3);box(.72*j,2.59,3,.72,1.35,.07,0x384f53,6);box(.19*j,1.54,3.05,.095,.46,.14,0xd79e54)}
+  // Recessed archivolt with radial voussoirs and a glazed fanlight.
+  box(0,1.738,2.79,2.8,3.35,.31,timber,3)
+  panel(0,3.362,2.842,2.816,2.86,17)
+  for(let i=0;i<19;i++){
+   let a=PI*i/19,e=a+.158
+   const stone=(t,r,z)=>b.tr(cos(t)*r,3.384+sin(t)*r,z)
+   for(let [r,s,z] of [[1.389,1.848,3.17],[1.818,1.938,3.24],[1.29,1.417,3.206]]){
+    b.quad(stone(a,r,z),stone(a,s,z),stone(e,s,z),stone(e,r,z),i%3?0xdaba92:trim,8)
+    b.quad(stone(e,s,z),stone(a,s,z),stone(a,s,2.59),stone(e,s,2.59),0x987863,8)
+    b.quad(stone(a,r,z),stone(e,r,z),stone(e,r,2.59),stone(a,r,2.59),0x947562,8)
+   }
+  }
+  for(let i of [-1,1]){
+   tube([i*1.623,.29,2.916],[i*1.623,3.41,2.916],.289,.261,0xe0c199,12,8)
+   for(let h of [.43,.68,3.19,3.371])box(i*1.63,h,2.952,.738,.185,.696,0xc69976,8)
+   box(i*.65,1.818,2.96,1.207,3.035,.093,0x70422f,3)
+   panel(.682*i,2.35,3.026,.8,1.477,17)
+   for(let h of [.711,1.381])box(i*.67,h,3.053,1.051,.086,.06,iron)
+   box(.19*i,1.576,3.077,.091,.436,.104,0xd79e54)
+  }
   for(let j=0;j<3;j++)box(0,.25-.14*j,3+j*.39,3.44+j*.39,.31,.45,0xcebfad,8)
  }
  church()
  light(-31,-14,5,.79)
  const houses=[
- [-30.5,-.7,7.7,6.7,2,PI,true],[-39.77,-2.8,5.92,6.5,2,.09],[-39.69,-16,5.75,6.1,3,.04],
+ [-30.5,-.7,7.7,6.7,2,PI],[-39.77,-2.8,5.92,6.5,2,.09],[-39.69,-16,5.75,6.1,3,.04],
  [-22.4,-16.22,5.21,5.67,2,.05],[-21.85,-25.33,5.63,5.94,2,.17],[-16.9,-33.85,5.93,6.06,2,.24],
  [-29.84,9.69,7.08,5.8,2,1.29],[-39.9,16.7,5.67,5.56,2,1.4],[-42,9.9,5.55,5.38,2,.22],
  [-50.42,1.39,7.1,6.89,2,1.48],[-49.7,-8,6.3,6.8,3,1.43],[-51,-18.6,8.4,6.1,2,1.06],
  [-41.1,-26,6.22,6.3,2,.07],[-34,-36.6,7.7,6.7,3,.51],[-25.31,-38.38,6.52,6.2,2,.13],
- [-6.4,-43,7.4,6.67,2,.35],[4,-48,8.3,6.1,2,-.25],[-58,-9,7,8.3,2,1.77],
+ [-6.4,-43,7.4,6.67,3,.31],[4,-48,8.3,6.1,2,-.25],[-58,-9,7,8.3,2,1.77],
  [-56,12,7.14,6.3,2,.82],[-45,-38,6.7,7.3,2,.52],[39,-65,8.42,5.9,1,.12],
  [51,-49,8.3,6.5,2,-.21],[21,-62,7.4,6.8,1,.77],[-55,32,7.1,6.8,1,-.32]
  ]
- for(let h of houses)home(...h)
+ buildHomes(houses,town,shadow,light,gardens,rand)
+ gardens.finish()
  // Carved basin at the centre of the square.
  place(-28.6,-8.31)
  block(-28.6,-8.31,3.56,3.56,0,true);shadow(-28.6,-8.31,3)
- for(let [y,h,r,s] of [[0,.33,1.88,1.74],[.33,.27,1.65,1.83],[.6,.12,1.88,1.88],[.65,1.22,.43,.24],[1.86,.34,.37,.93],[2.2,.1,.94,.94],[2.27,.73,.26,.11]]){
-  tube([0,y,0],[0,y+h,0],r,s,0xd6c0a3,18,8,true)
+ const moulding=[[0,1.95],[.16,1.94],[.18,1.82],[.24,1.82],[.35,1.69],[.52,1.713],[.57,1.85],[.66,1.864],[.728,1.814],[.728,1.698],[.65,1.677]]
+ const pedestal=[[.64,.527],[.771,.515],[.78,.42],[.92,.408],[1.066,.329],[1.163,.344],[1.192,.413],[1.271,.415],[1.39,.329],[1.741,.234],[1.851,.27],[1.926,.446],[2.136,.83],[2.234,.861],[2.256,.951],[2.348,.946],[2.373,.814],[2.281,.811]]
+ function lathe(rings){
+  const n=32
+  for(let i=0;i<rings.length;i++){
+   const [y,r]=rings[i],[Y,R]=rings[min(i+1,rings.length-1)]
+   const m=hypot(R-r,Y-y)||1
+   for(let j=0;j<=n;j++){
+    const a=TAU*j/n,u=cos(a),v=sin(a)
+    const index=b.v(b.tr(r*u,y,r*v),[u*(Y-y)/m,(r-R)/m,v*(Y-y)/m],rgb(0xe2c9a6,.88+sin(j*3.86)*.06),j/n,y,8)
+    if(i&&j)b.i.push(index-n-2,index,index-1,index-n-2,index-n-1,index)
+   }
+  }
  }
- tube([0,.71,0],[0,.74,0],1.68,1.68,0x55bed0,24,0,true)
- for(let q=0;q<8;q++){
-  let a=q*TAU/8
-  for(let i=0;i<8;i++){
-   let pt=t=>[cos(a)*(.85+.45*t),2.31+.38*t-1.98*t*t,sin(a)*(.85+.45*t)]
-   tube(pt(i/8),pt((i+1)/8),.022,.042,0xa8eaff,4)
+ lathe(moulding);lathe(pedestal)
+ lathe([[2.23,.269],[2.44,.23],[2.51,.261],[2.89,.136],[2.96,.218],[3.061,.177],[3.21,.008]])
+ for(let [y,r] of [[.665,1.68],[2.308,.84]])tube([0,y-.035,0],[0,y,0],r,r,0x62bfbc,36,12,true)
+ for(let q=0;q<12;q++){
+  let a=q*TAU/12
+  let pt=t=>b.tr(cos(a)*(.781+.62*t),2.322+.598*t-2.269*t*t,sin(a)*(.781+.62*t))
+  let line=Array.from({length:9},(_,i)=>pt(i/8))
+  limb(b,line,[.019,.027,.031,.029,.023,.019,.018,.017,.015],5,0xb5f9ff,1,12)
+  for(let j=0;j<5;j++){
+   const X=cos(a)*1.41+rand()*.155,Z=sin(a)*1.41+rand()*.137
+   tube([X,.66,Z],[X+.052,.7+rand()*.128,Z-.03],.031,.008,0xd5fcff,4,12)
   }
  }
  for(let [x,z] of [[-33.65,-6.41],[-27.2,-5.53],[-31.62,-6.21]]){
    place(x,z);tube([0,.04,0],[0,.85,0],.17,.08,iron);tube([0,.85,0],[0,.94,0],.63,.63,timber,14,3,true)
    block(x,z,1.36,1.36,0,true)
+   shadow(x,z,1.42,.76)
+   tube([0,.938,0],[0,1.08,0],.091,.122,0xe2b980,10,8,true)
+   panel(0,1.19,.011,.407,.402,24)
+   for(let side of [-1,1]){
+    const u=side*.784
+    box(u,.47,0,.412,.071,.492,timber,3)
+    for(let end of [-1,1]){
+     tube([u+.17,.477,.18*end],[u+.234,-.026,.222*end],.028,.029,iron,5)
+     tube([u-.17,.477,.18*end],[u-.234,-.026,.222*end],.028,.029,iron,5)
+     tube([u+.176*side,.471,.18*end],[u+.266*side,.933,.18*end],.022,.024,iron,4)
+    }
+    for(let y of [.821,.941])box(u+.255*side,y,0,.071,.085,.444,0x9d5739,3)
+   }
  }
  function lamp(x,z){
   lamps.push([x,land(x,z)+3.64,z]);light(x,z,6,.84)
@@ -215,13 +223,23 @@ export function village(scene,mats,shadow,light=()=>{}){
  function pier(x,z,z2){
   const h=.83,w=2.72,d=abs(z-z2),Z=(z+z2)/2
   place(x,Z,h);docks.push({x,z:Z,w,d,y:h})
-  for(let j=0;j<Math.ceil(d/.29);j++)box(0,-.086,-d*.5+.145+j*.29,w,.173,.279,blend(0xab744d,0xdb9f66,rand()),3)
+  for(let j=0;j<Math.ceil(d/.29);j++){
+   const v=-d*.5+.145+j*.29
+   box(0,-.086,v,w,.173,.279,blend(0x815637,0xc6915d,rand()),3)
+   for(let i of [-.94,.94])tube([i,-.004,v],[i,.007,v],.022,.022,iron,6,0,true)
+  }
   for(let i of [-1,1]){
    box(i*.94,-.28,0,.17,.27,d,timber,3)
    for(let j=0;j<=4;j++){
     let u=i*1.31,v=(j/4-.5)*(d-.25)
     tube([u,-4,v],[u,.54,v],.136,.132,timber,9,3,true);block(x+u,Z+v,.27)
-    tube([u,.25,v],[u,.34,v],.148,.148,0xd6b78a,9)
+    tube([u,.48,v],[u,.536,v],.141,.147,iron,12)
+    for(let h of [.259,.297,.335,.372])tube([u,h,v],[u,h+.035,v],.149,.148,0xd6b78a,13)
+    if(j>0){
+     const span=(d-.25)/4
+     const points=Array.from({length:7},(_,k)=>b.tr(u,.31-.21*sin(PI*k/6),v-span*k/6))
+     limb(b,points,points.map(()=>.027),6,0xd4ad76,1,3)
+    }
    }
   }
  }
@@ -240,8 +258,23 @@ export function village(scene,mats,shadow,light=()=>{}){
    last=pts
   }
   tube([0,.41*s,0],[0,6.36*s,0],.055,.037,0x855336)
-  b.tri(p(-.09,5.96,0),p(-.09,.96,.08),p(-2.39,.96,0),0xffffea,10)
-  b.tri(p(.11,5.5,0),p(.17,1,.11),p(2.12,1.14,0),0xfff2cc,10)
+  for(let side of [-1,1]){
+   const sail=(u,t)=>{
+    const k=side<0?1:.824
+    return p(side*(.078+u*(1-t)*2.23),1.091+k*4.961*t+.17*u*(1-t),.067+sin(PI*u)*(.44-.28*t))
+   }
+   for(let i=0;i<9;i++)for(let j=0;j<7;j++){
+    const u=i/9,t=j/7
+    const col=j===0?side<0?0xa74735:0x426c75:i===8?0xe4cba6:0xfff4d9
+    b.quad(sail(u,t),sail(u+1/9,t),sail(u+1/9,t+1/7),sail(u,t+1/7),col,10)
+   }
+   tube([side*2.48*s,.687*s,0],[0,6.236*s,0],.014,.013,0x6c523e,4)
+   tube([0,1.08*s,.09*s],[side*2.31*s,1.25*s,.09*s],.041,.04,0x714333,6)
+   for(let k=-8;k<8;k++){
+    const curve=u=>[u*2.642*s,(.493+u*u*.28)*s,side*(.78*(1-u*u)+.018)*s]
+    tube(curve(k/8),curve((k+1)/8),.067,.064,timber,5)
+   }
+  }
   b.tri(p(0,6.36,0),p(.95,6.16,.01),p(0,6,0),0xe74e35)
  }
  function pow2(x){return x*x}

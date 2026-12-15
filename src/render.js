@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {TAU,sin,cos,hypot,min,max,abs,clamp,mix,smooth} from './land.js'
+import {joinery} from './joinery.js'
 import {lens} from './lens.js'
 import {loadSurfaces} from './surfaces.js'
 import {skyMap,trailPainter,noiseMap,foliage} from './paint.js'
@@ -24,7 +25,7 @@ export function createRenderer(canvas){
  const reflection=new T.WebGLRenderTarget(640,384)
  const painter=trailPainter()
  const u={},put=(key,v)=>u[key]={value:v}
- let params={time:0,night:0,dusk:0,rain:0,mist:0,cloud:0,style:0,reflPass:0,sunVP:new T.Matrix4(),sun:new T.Vector3(),orb:new T.Vector3(),zenith:[],horizon:[],ambient:[],direct:[],fogColor:[],field:noiseMap(),atlas:foliage(),trail:painter.map,clouds:null,mirror:reflection.texture,shadowTex:lamp.depthTexture}
+ let params={time:0,night:0,dusk:0,rain:0,mist:0,cloud:0,style:0,reflPass:0,sunVP:new T.Matrix4(),sun:new T.Vector3(),orb:new T.Vector3(),zenith:[],horizon:[],ambient:[],direct:[],fogColor:[],field:noiseMap(),atlas:foliage(),details:joinery(),trail:painter.map,clouds:null,mirror:reflection.texture,shadowTex:lamp.depthTexture}
  for(let key in params)put(key,params[key])
  const film=lens(u,!software)
  const shader=(vertexShader,fragmentShader,defines={},extra={})=>new T.ShaderMaterial({uniforms:u,vertexShader,fragmentShader,side:T.DoubleSide,defines,...extra})
