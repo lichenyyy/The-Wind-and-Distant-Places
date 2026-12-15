@@ -1,0 +1,189 @@
+{
+ "Boulder1": {
+  "material": "Boulder",
+  "bounds": [
+   [
+    -0.6361,
+    -0.9152,
+    -0.5019
+   ],
+   [
+    0.6361,
+    0.9152,
+    0.5019
+   ]
+  ],
+  "triangles": 66122,
+  "nanite": true
+ },
+ "Moss1": {
+  "material": "Moss",
+  "bounds": [
+   [
+    -1.063,
+    -1.3787,
+    -0.6309
+   ],
+   [
+    1.063,
+    1.3787,
+    0.6309
+   ]
+  ],
+  "triangles": 8994,
+  "nanite": true
+ },
+ "Moss2": {
+  "material": "Moss",
+  "bounds": [
+   [
+    -1.3277,
+    -1.6319,
+    -0.631
+   ],
+   [
+    1.3277,
+    1.6319,
+    0.631
+   ]
+  ],
+  "triangles": 10996,
+  "nanite": true
+ },
+ "Moss3": {
+  "material": "Moss",
+  "bounds": [
+   [
+    -0.9087,
+    -1.4993,
+    -0.6027
+   ],
+   [
+    0.9087,
+    1.4993,
+    0.6027
+   ]
+  ],
+  "triangles": 16548,
+  "nanite": true
+ },
+ "Fern1": {
+  "material": "Fern",
+  "bounds": [
+   [
+    -0.276,
+    -0.3067,
+    0.0
+   ],
+   [
+    0.276,
+    0.3067,
+    0.2868
+   ]
+  ],
+  "triangles": 784,
+  "nanite": false
+ },
+ "Fern2": {
+  "material": "Fern",
+  "bounds": [
+   [
+    -0.4949,
+    -0.4468,
+    0.0
+   ],
+   [
+    0.4949,
+    0.4468,
+    0.4277
+   ]
+  ],
+  "triangles": 2384,
+  "nanite": false
+ },
+ "Grass1": {
+  "material": "Grass",
+  "bounds": [
+   [
+    -0.0596,
+    -0.0599,
+    0.0
+   ],
+   [
+    0.0596,
+    0.0599,
+    0.1569
+   ]
+  ],
+  "triangles": 714,
+  "nanite": false
+ },
+ "Grass2": {
+  "material": "Grass",
+  "bounds": [
+   [
+    -0.1778,
+    -0.2166,
+    0.0
+   ],
+   [
+    0.1778,
+    0.2166,
+    0.4032
+   ]
+  ],
+  "triangles": 1664,
+  "nanite": false
+ },
+ "Daisy1": {
+  "material": "Daisy",
+  "bounds": [
+   [
+    -0.0691,
+    -0.0667,
+    0.0
+   ],
+   [
+    0.0691,
+    0.0667,
+    0.0445
+   ]
+  ],
+  "triangles": 416,
+  "nanite": false
+ },
+ "Daisy2": {
+  "material": "Daisy",
+  "bounds": [
+   [
+    -0.1075,
+    -0.1342,
+    0.0
+   ],
+   [
+    0.1075,
+    0.1342,
+    0.048
+   ]
+  ],
+  "triangles": 448,
+  "nanite": false
+ },
+ "Daisy3": {
+  "material": "Daisy",
+  "bounds": [
+   [
+    -0.1204,
+    -0.093,
+    0.0
+   ],
+   [
+    0.1204,
+    0.093,
+    0.0685
+   ]
+  ],
+  "triangles": 752,
+  "nanite": false
+ }
+}

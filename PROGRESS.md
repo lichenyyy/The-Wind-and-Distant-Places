@@ -63,5 +63,10 @@
 - 原工程采用 Three.js 0.180 和 esbuild，src 加 HTML、云层程序约 2999 行，assets 有 12 个文件、约 1.7 MiB。当前 Linux 云端 AMD EPYC 9V74 宿主，3 个可见逻辑 CPU，配额 2 核，内存上限 8 GiB，启动时余盘 7.3 GiB。未找到 UnrealEditor、UBT、UE 项目、显卡设备节点或 Vulkan ICD。未安装引擎，不在该环境执行 UE 编译或画质验收。
 - 按新要求，正式版本将在独立目录面向 UE 5.5 开发。保留首区拓扑和授权素材，重建 UE 地形、材质、实例布景和交互，优先完成本机可继续导入的切片。
 
+### 12 · 独立 UE 5.5 工程与首批专业源资产
+- UE5/ValleyOfBlossoms.uproject 独立于根目录的网页存档。配置 Win64 DX12、SM6、TSR、软件光追 Lumen、虚拟阴影、静态高细节物体 Nanite 候选和三档伸缩配置。World Partition 暂缓。启用了 PCG、Water、Niagara 插件，开启插件本身不代表已制作系统资产。
+- 检索五个资源平台，选入 Poly Haven 十六套 CC0 美术资源。66 个源文件通过原站 MD5 检验。根目录 ASSET_LICENSES.md 记录用途和署名，Tools/provenance.json 记录下载时间和源链接。
+- 从五套 glTF 选择 11 个模型，在 Blender 4.3.2 导出 FBX，重新读取 109822 三角面，检查尺寸、UV、法线、顶点和面。PBR 原图采用 1K。UE Editor 尚未运行，没有 .uasset 或 .umap，也未验证 UE 画面。
+
 ## 下次起点
-先核对独立备份，整理资源许可和 UE 工程。原版不再扩图。
+继续生成 UE 独立地形、场景源数据，接入可在本机执行的编辑器导入与运行时代码。

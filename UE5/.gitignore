@@ -1,0 +1,13 @@
+/Binaries/
+/DerivedDataCache/
+/Intermediate/
+/Saved/
+.vs/
+*.sln
+*.suo
+*.VC.db
+*.xcodeproj/
+*.xcworkspace/
+__pycache__/
+*.pyc
+# Content/ is deliberately tracked. Never discard authored maps and packages.
