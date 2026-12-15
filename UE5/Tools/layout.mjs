@@ -89,7 +89,7 @@ function target(name,material,opts={}){
  return meshes[name]
 }
 function atlas(u,v,k){
- return [(k%4+.012+u*.976)*.25,1-(floor(k/4)+1-.012-v*.976)*.25]
+ return [(k%4+.012+u*.976)*.25,(floor(k/4)+.012+v*.976)*.25]
 }
 function capture(mesh,region){
  const {attributes:a,index}=mesh.geometry,{position:p,normal:n,tint,kind,uv}=a

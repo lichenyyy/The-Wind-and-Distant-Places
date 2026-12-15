@@ -1,5 +1,7 @@
 #include "ValleyBuilder.h"
 #include "Editor.h"
+#include "MaterialEditingLibrary.h"
+#include "Materials/MaterialExpression.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Landscape.h"
@@ -43,4 +45,10 @@ ALandscape* UValleyBuilder::BuildTerrain(UMaterialInterface* Ground)
     Land->PostEditChange();
     Land->MarkPackageDirty();
     return Land;
+}
+
+// UE 5.5 hides MP_WorldPositionOffset from the reflected Python enum.
+bool UValleyBuilder::ConnectWind(UMaterialExpression* Node)
+{
+    return Node && UMaterialEditingLibrary::ConnectMaterialProperty(Node,TEXT(""),MP_WorldPositionOffset);
 }

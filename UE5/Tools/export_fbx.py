@@ -20,7 +20,7 @@ def export(obj,name,material,**extra):
     obj.select_set(True)
     bpy.context.view_layer.objects.active=obj
     result=bpy.ops.export_scene.fbx(filepath=str(dest/(name+'.fbx')),use_selection=True,
-        use_mesh_modifiers=False,object_types={'MESH'},axis_forward='-Y',axis_up='Z',add_leaf_bones=False,
+        use_mesh_modifiers=False,object_types={'MESH'},axis_forward='Y',axis_up='Z',add_leaf_bones=False,
         bake_anim=False,use_custom_props=False,apply_unit_scale=True,global_scale=1.0,apply_scale_options='FBX_SCALE_NONE',
         mesh_smooth_type='FACE',colors_type='SRGB',path_mode='STRIP',use_triangles=True)
     assert 'FINISHED' in result

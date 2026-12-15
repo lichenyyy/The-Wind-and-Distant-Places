@@ -6,6 +6,6 @@ public class WindValleyEditor : ModuleRules
     {
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine" });
-        PrivateDependencyModuleNames.AddRange(new[] { "UnrealEd", "Landscape", "WindValley" });
+        PrivateDependencyModuleNames.AddRange(new[] { "UnrealEd", "MaterialEditor", "Landscape", "WindValley" });
     }
 }

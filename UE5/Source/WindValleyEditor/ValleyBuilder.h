@@ -4,6 +4,7 @@
 #include "ValleyBuilder.generated.h"
 
 class ALandscape;
+class UMaterialExpression;
 class UMaterialInterface;
 
 // Kept out of the game module. Python only invokes this during level authoring.
@@ -12,6 +13,9 @@ class WINDVALLEYEDITOR_API UValleyBuilder final : public UBlueprintFunctionLibra
 {
     GENERATED_BODY()
 public:
+    UFUNCTION(BlueprintCallable, Category="Blossoms")
+    static bool ConnectWind(UMaterialExpression* Node);
+
     UFUNCTION(BlueprintCallable, Category="Blossoms")
     static ALandscape* BuildTerrain(UMaterialInterface* Ground);
 };
