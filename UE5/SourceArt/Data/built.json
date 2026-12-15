@@ -1,0 +1,551 @@
+{
+ "AkebonoBark": {
+  "material": "Bark",
+  "bounds": [
+   [
+    -2.5224,
+    -3.5702,
+    -0.4782
+   ],
+   [
+    3.9224,
+    2.7403,
+    6.758
+   ]
+  ],
+  "triangles": 3178,
+  "nanite": false
+ },
+ "AkebonoCrown": {
+  "material": "Flowers",
+  "bounds": [
+   [
+    -4.0997,
+    -5.0382,
+    1.7601
+   ],
+   [
+    5.6803,
+    4.5745,
+    7.7181
+   ]
+  ],
+  "triangles": 1430
+ },
+ "Anemone": {
+  "material": "Flowers",
+  "bounds": [
+   [
+    -0.32,
+    -0.3013,
+    -0.0499
+   ],
+   [
+    0.32,
+    0.3013,
+    0.4899
+   ]
+  ],
+  "triangles": 6
+ },
+ "BeechBark": {
+  "material": "Bark",
+  "bounds": [
+   [
+    -1.7758,
+    -3.2834,
+    -0.4782
+   ],
+   [
+    2.9218,
+    2.7074,
+    6.994
+   ]
+  ],
+  "triangles": 3178,
+  "nanite": false
+ },
+ "BeechCrown": {
+  "material": "Flowers",
+  "bounds": [
+   [
+    -2.8675,
+    -4.9418,
+    2.1244
+   ],
+   [
+    4.4792,
+    4.5575,
+    8.4831
+   ]
+  ],
+  "triangles": 1238
+ },
+ "BridgeStone": {
+  "material": "Stone",
+  "bounds": [
+   [
+    58.8741,
+    10.592,
+    0.11
+   ],
+   [
+    65.5459,
+    21.408,
+    3.543
+   ]
+  ],
+  "triangles": 1176,
+  "nanite": false
+ },
+ "DistantFir": {
+  "material": "Flowers",
+  "bounds": [
+   [
+    -1.9659,
+    -1.9659,
+    0.0
+   ],
+   [
+    1.9659,
+    1.9659,
+    8.0
+   ]
+  ],
+  "triangles": 4
+ },
+ "FirBark": {
+  "material": "Bark",
+  "bounds": [
+   [
+    -0.2561,
+    -0.2443,
+    -0.3
+   ],
+   [
+    0.2561,
+    0.26,
+    8.7
+   ]
+  ],
+  "triangles": 18,
+  "nanite": false
+ },
+ "FirCrown": {
+  "material": "Flowers",
+  "bounds": [
+   [
+    -2.9976,
+    -2.7496,
+    -0.05
+   ],
+   [
+    3.4777,
+    3.1416,
+    9.09
+   ]
+  ],
+  "triangles": 132
+ },
+ "Juniper": {
+  "material": "Flowers",
+  "bounds": [
+   [
+    -1.0408,
+    -1.0739,
+    -0.1419
+   ],
+   [
+    1.0408,
+    1.0739,
+    1.5239
+   ]
+  ],
+  "triangles": 6
+ },
+ "Lake": {
+  "material": "Water",
+  "bounds": [
+   [
+    -22.0,
+    -40.0,
+    0.0
+   ],
+   [
+    82.0,
+    48.0,
+    0.0
+   ]
+  ],
+  "triangles": 18304
+ },
+ "Lupin": {
+  "material": "Flowers",
+  "bounds": [
+   [
+    -0.3363,
+    -0.3373,
+    -0.0526
+   ],
+   [
+    0.3363,
+    0.3373,
+    0.6126
+   ]
+  ],
+  "triangles": 6
+ },
+ "MapleBark": {
+  "material": "Bark",
+  "bounds": [
+   [
+    -3.2537,
+    -3.6092,
+    -0.48
+   ],
+   [
+    3.42,
+    2.4214,
+    7.5959
+   ]
+  ],
+  "triangles": 3178,
+  "nanite": false
+ },
+ "MapleCrown": {
+  "material": "Flowers",
+  "bounds": [
+   [
+    -4.8822,
+    -5.0823,
+    2.5087
+   ],
+   [
+    4.8703,
+    3.8416,
+    8.8379
+   ]
+  ],
+  "triangles": 1238
+ },
+ "MountainsAlpine": {
+  "material": "Alpine",
+  "bounds": [
+   [
+    -419.0,
+    -419.0,
+    0.0
+   ],
+   [
+    419.0,
+    419.0,
+    172.5892
+   ]
+  ],
+  "triangles": 209888,
+  "nanite": true
+ },
+ "StreamFall": {
+  "material": "Fall",
+  "bounds": [
+   [
+    75.68,
+    14.728,
+    -0.15
+   ],
+   [
+    77.14,
+    17.2,
+    4.7857
+   ]
+  ],
+  "triangles": 180,
+  "nanite": false
+ },
+ "TownCanvas": {
+  "material": "Canvas",
+  "bounds": [
+   [
+    -9.9857,
+    2.8788,
+    0.6291
+   ],
+   [
+    38.5397,
+    13.705,
+    6.2736
+   ]
+  ],
+  "triangles": 750,
+  "nanite": false
+ },
+ "TownJoinery": {
+  "material": "Joinery",
+  "bounds": [
+   [
+    -63.0052,
+    -36.6184,
+    3.1806
+   ],
+   [
+    56.0004,
+    68.6628,
+    19.9923
+   ]
+  ],
+  "triangles": 1958,
+  "nanite": false
+ },
+ "TownLamp": {
+  "material": "Lamp",
+  "bounds": [
+   [
+    -37.525,
+    -49.985,
+    5.3005
+   ],
+   [
+    45.185,
+    20.185,
+    15.0949
+   ]
+  ],
+  "triangles": 132,
+  "nanite": false
+ },
+ "TownPaint": {
+  "material": "Paint",
+  "bounds": [
+   [
+    -64.1738,
+    -50.16,
+    -0.063
+   ],
+   [
+    63.2399,
+    69.7883,
+    30.8438
+   ]
+  ],
+  "triangles": 19901,
+  "nanite": false
+ },
+ "TownPlaster": {
+  "material": "Plaster",
+  "bounds": [
+   [
+    -62.7605,
+    -36.3441,
+    -0.342
+   ],
+   [
+    55.7363,
+    68.4328,
+    29.4438
+   ]
+  ],
+  "triangles": 592,
+  "nanite": true
+ },
+ "TownSigns": {
+  "material": "Signs",
+  "bounds": [
+   [
+    -33.666,
+    -41.1381,
+    3.8063
+   ],
+   [
+    8.0001,
+    20.666,
+    15.8988
+   ]
+  ],
+  "triangles": 14,
+  "nanite": false
+ },
+ "TownSlate": {
+  "material": "Slate",
+  "bounds": [
+   [
+    -64.0934,
+    -6.28,
+    9.198
+   ],
+   [
+    27.5124,
+    68.5109,
+    21.0438
+   ]
+  ],
+  "triangles": 52,
+  "nanite": true
+ },
+ "TownSpray": {
+  "material": "Spray",
+  "bounds": [
+   [
+    -30.28,
+    6.63,
+    3.4287
+   ],
+   [
+    -26.92,
+    9.99,
+    5.1897
+   ]
+  ],
+  "triangles": 1720,
+  "nanite": false
+ },
+ "TownStone": {
+  "material": "Stone",
+  "bounds": [
+   [
+    -62.9955,
+    -36.5111,
+    0.193
+   ],
+   [
+    55.8703,
+    68.6787,
+    22.5089
+   ]
+  ],
+  "triangles": 15486,
+  "nanite": true
+ },
+ "TownTile": {
+  "material": "Tile",
+  "bounds": [
+   [
+    -61.5511,
+    -37.7504,
+    9.5767
+   ],
+   [
+    56.4224,
+    69.7069,
+    22.0488
+   ]
+  ],
+  "triangles": 128,
+  "nanite": true
+ },
+ "TownTimber": {
+  "material": "Timber",
+  "bounds": [
+   [
+    -64.2375,
+    -49.7653,
+    -3.17
+   ],
+   [
+    63.3551,
+    69.8528,
+    21.8948
+   ]
+  ],
+  "triangles": 26496,
+  "nanite": true
+ },
+ "TownWindow": {
+  "material": "Window",
+  "bounds": [
+   [
+    -62.7812,
+    -36.2902,
+    3.101
+   ],
+   [
+    55.6553,
+    68.4705,
+    21.3748
+   ]
+  ],
+  "triangles": 1018,
+  "nanite": false
+ },
+ "Tuft": {
+  "material": "Flowers",
+  "bounds": [
+   [
+    -0.2923,
+    -0.2916,
+    -0.05
+   ],
+   [
+    0.2923,
+    0.2916,
+    0.43
+   ]
+  ],
+  "triangles": 6
+ },
+ "WillowBark": {
+  "material": "Bark",
+  "bounds": [
+   [
+    -4.5815,
+    -3.4131,
+    -0.4794
+   ],
+   [
+    2.0391,
+    3.5524,
+    5.5605
+   ]
+  ],
+  "triangles": 3178,
+  "nanite": false
+ },
+ "WillowCrown": {
+  "material": "Flowers",
+  "bounds": [
+   [
+    -6.462,
+    -5.5277,
+    -1.325
+   ],
+   [
+    4.4032,
+    5.6736,
+    6.5863
+   ]
+  ],
+  "triangles": 1238
+ },
+ "YoshinoBark": {
+  "material": "Bark",
+  "bounds": [
+   [
+    -2.8609,
+    -3.9307,
+    -0.4803
+   ],
+   [
+    4.0008,
+    2.7604,
+    6.9115
+   ]
+  ],
+  "triangles": 3178,
+  "nanite": false
+ },
+ "YoshinoCrown": {
+  "material": "Flowers",
+  "bounds": [
+   [
+    -4.2965,
+    -5.5743,
+    1.7686
+   ],
+   [
+    5.614,
+    4.1488,
+    7.7873
+   ]
+  ],
+  "triangles": 1430
+ }
+}

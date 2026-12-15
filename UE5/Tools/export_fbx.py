@@ -54,3 +54,30 @@ def scanned():
     (UE/'SourceArt/Data/scans.json').write_text(json.dumps(meta,indent=1)+'\n')
 if (source/'boulder_01').is_dir():
     scanned()
+else:
+    import numpy as np
+    for path in sorted(source.glob('*.json')):
+        reset()
+        info=json.loads(path.read_text())
+        co=np.array(info.pop('pos'),dtype='f').reshape((-1,3))
+        uv=np.array(info.pop('uv'),dtype='f').reshape((-1,2))
+        col=np.array(info.pop('rgb'),dtype='f').reshape((-1,3)).clip(0,1)
+        tris=np.array(info.pop('tris'),dtype='i').reshape((-1,3))
+        p=co[tris]
+        ok=np.linalg.norm(np.cross(p[:,1]-p[:,0],p[:,2]-p[:,0]),axis=1)>1e-7
+        idx,inv=np.unique(tris[ok].flatten(),return_inverse=True)
+        tris=inv.reshape((-1,3))
+        mesh=bpy.data.meshes.new(path.stem)
+        obj=bpy.data.objects.new(path.stem,mesh)
+        bpy.context.scene.collection.objects.link(obj)
+        mesh.from_pydata(co[idx].tolist(),[],tris.tolist())
+        mesh.update()
+        mesh.uv_layers.new(name='UVMap').data.foreach_set('uv',uv[idx][tris.flatten()].reshape(-1))
+        attr=mesh.color_attributes.new(name='Tint',type='BYTE_COLOR',domain='CORNER')
+        rgba=np.ones((tris.size,4),dtype='f')
+        rgba[:,:3]=col[idx][tris.flatten()]
+        attr.data.foreach_set('color_srgb',rgba.reshape(-1))
+        if info['material'] in ('Bark','Alpine','Water'):
+            mesh.polygons.foreach_set('use_smooth',np.ones(len(mesh.polygons),dtype='bool'))
+        export(obj,path.stem,**info)
+    (UE/'SourceArt/Data/built.json').write_text(json.dumps(meta,indent=1)+'\n')
