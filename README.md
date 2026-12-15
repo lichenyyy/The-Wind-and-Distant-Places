@@ -1,12 +1,25 @@
-# The-Wind-and-Distant-Places
+# 风与远方 · 樱花山谷
 
-## 风与远方 · 樱风山谷
+正式开发已转入 [Unreal Engine 5.5 源工程](UE5/README.md)。保留初始提交、网页版历史和独立的 UE5 目录。当前里程碑完成源场景制作与导入工具，**仍需在装有 UE 5.5 的 Windows 电脑上首次编译、生成地图并完成实机验收**。目前没有可直接运行的 UE 游戏包。
+
+- [安装要求、启动与操作](UE5/README.md) · [源模型布景检查图](UE5/Review/README.md) · [外部资产台账](ASSET_LICENSES.md) · [开发进度](PROGRESS.md)
+- 本地准备好 UE 5.5 和 C++ 工具链后，在仓库根目录的 PowerShell 中运行下方命令。若引擎安装路径不同，请参考启动说明中的 `-EngineRoot`。
+
+```powershell
+powershell.exe -NoProfile -File .\UE5\Launch.ps1 -Mode Editor
+```
+
+旧版封存在 `web-before-ue5`，最初的可玩基线为 `valley-phase1`。下方保留网页版帮助，封面及相关测试记录仅适用于 Three.js 版本。UE5 离线备份请使用 `python UE5/Tools/package_source.py`。
+
+---
+
+## 历史版本 · 樱风山谷（Web）
 
 第一块可以连续步行的区域。沿樱花坡道下行，左转穿过林地就能到钟楼。右侧第二条小径伸向湖岸栈桥，沿岸继续可绕到北岸牧场和望雪岭。地图上的六处地点也可以直接前往。雪山是空间远景，湖面供观赏，房屋目前只开放室外。
 
 ![山谷实景](assets/cover.jpg)
 
-## 直接游玩
+## 直接游玩网页版
 
 从 GitHub 克隆或下载的源码需要先构建。在项目根目录依次运行 `npm ci`、`npm run build` 和 `npm start`，然后访问 [本地游戏](http://localhost:3000/)。开发环境和测试步骤见[继续开发](#继续开发)。
 
@@ -73,7 +86,7 @@ npm start
 ## 版本保护和恢复
 
 - 每个里程碑先写入项目和 PROGRESS.md，再执行测试、提交 Git。中断前即使尚未完成，也应把中断点和下一步写清楚，保存阶段性提交。不要把唯一副本留在临时预览里。
-- 在项目根目录运行 `python tools/package.py` 可重新构建并在 dist 下生成 WindValley.zip，包含可玩版、已提交的源码、可用的 Git 工作副本以及独立的 history.bundle。脚本会在临时目录检查解压结果、执行 git fsck 并从 bundle 试恢复。发布前应完成当前阶段的提交。复用旧包之前先比较其版本，保留较新的工作。
+- 在单独检出的 `web-before-ue5` 根目录运行 `python tools/package.py` 可重新构建并在 dist 下生成 WindValley.zip，包含可玩版、已提交的源码、可用的 Git 工作副本以及独立的 history.bundle。脚本会在临时目录检查解压结果、执行 git fsck 并从 bundle 试恢复。发布前应完成当前阶段的提交。复用旧包之前先比较其版本，保留较新的工作。
 - 解压后若 `git status` 正常，直接在 WindValley 内接着做。只有当解压工具丢失了隐藏的 .git 目录，或原仓库已丢失时，才需要在 history.bundle 旁使用下面的命令恢复到新的空目录。请勿覆盖原有文件。
 
 ```sh
