@@ -1,0 +1,18 @@
+{
+  "name": "where-the-wind-rests",
+  "version": "0.1.0",
+  "description": "风与远方 · 樱风山谷",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "build": "node build.mjs",
+    "start": "node serve.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "dependencies": {
+    "esbuild": "^0.25.11",
+    "three": "^0.180.0"
+  },
+  "private": "true"
+}
