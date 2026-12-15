@@ -140,7 +140,7 @@ export function foliage(){
   tile(t)
   for(let i=0;i<(t===8?178:99);i++){
    let x=65+rand()*382,y=488-rand()*50,h=(110+rand()*280)*(.95-abs(x-256)*.0018),bend=R()*132
-   ctx.fillStyle=gray(128+rand()*113)
+   let value=128+rand()*113;ctx.fillStyle=t===8?gray(value):'rgb('+value*.5+','+value*.74+','+value*.18+')'
    ctx.beginPath();ctx.moveTo(x-4,y);ctx.quadraticCurveTo(x-3,y-h*.5,x+bend,y-h)
    ctx.quadraticCurveTo(x+7,y-h*.5,x+6,y);ctx.fill()
   }
@@ -167,7 +167,7 @@ export function foliage(){
  ctx.save();ctx.scale(1,3);ctx.fillStyle='#fff3d9';ctx.font='bold 88px Georgia,serif';ctx.fillText('CAFÉ',256,90);ctx.restore()
  tile(15)
  ctx.fillStyle='#775039';ctx.fillRect(0,0,512,512)
- ctx.save();ctx.scale(1,2.8);ctx.fillStyle='#ffeacd';ctx.font='bold 68px serif';ctx.fillText('←  VILLE',256,55);ctx.fillText('LAC  →',256,138);ctx.restore()
+ ctx.save();ctx.scale(1,2.8);ctx.fillStyle='#ffeacd';ctx.font='bold 72px serif';ctx.fillText('←  VILLE',256,55);ctx.fillText('LAC  →',256,138);ctx.restore()
  let t=texture(ctx,false);t.anisotropy=1;return t
 }
 

@@ -15,7 +15,7 @@ vec3 finishColor(vec3 col){
 }
 vec3 air(vec3 col,float dist){
  float h=max(0.,wp.y);
- float tau=(.00197+.004*rain+.009*mist)*dist*(.47+.53*exp(-h*.015));
+ float tau=(.00249+.004*rain+.009*mist)*dist*(.29+.71*exp(-h*.017));
  float low=.34*(mist+.33*dusk+.18)*(1.-exp(-.015*dist))*exp(-h*.067);
  vec3 fog=mix(fogColor,horizon,clamp(.47-h*.004,0.,1.));
  vec3 c=mix(col,fog,1.-exp(-tau-low));
@@ -41,7 +41,7 @@ void main(){
  vec3 glow=mix(vec3(1.,.96,.8),vec3(1.,.53,.24),dusk);
  col+=glow*(pow(cosine,12.)*.12+pow(cosine,90.)*.29+pow(cosine,550.)*.39)*(1.-.8*night);
  float theta=atan(v.x,-v.z)/6.2831853+.5;
- vec2 p=vec2(theta+.123+time*.00048,asin(h)/1.26);
+ vec2 p=vec2(theta+.04+time*.00048,asin(h)/1.26);
  vec3 cirrus=texture2D(field,vec2(v.x*1.5,v.z*6.)/(h+.15)*.142+time*.00044).rgb;
  col+=.19*smoothstep(.64,.87,cirrus.r*.8+.2*cirrus.g)*(1.-night)*smoothstep(0.,.35,h);
  if(night>.01){
@@ -57,7 +57,7 @@ void main(){
  cl=mix(cl,back,(1.-cl.r)*.36);
  float a=cl.r*(1.-smoothstep(.85,1.,p.y));
  float light=smoothstep(.01,.94,(cl.g+.18*cl.b)/max(cl.r,.03));
- vec3 lo=mix(vec3(.71,.81,.935),vec3(.63,.49,.64),dusk);
+ vec3 lo=mix(vec3(.71,.81,.93),vec3(.63,.49,.64),dusk);
  vec3 hi=mix(vec3(1.12,1.09,1.055),vec3(1.17,.82,.55),dusk);
  vec3 puff=mix(lo,hi,light);
  puff=mix(puff,vec3(.13,.17,.305)+vec3(.12,.14,.16)*light,night);
@@ -137,20 +137,20 @@ void main(){
  float self=0.;
  vec3 extra=vec3(0.);
  #ifdef CARDS
-  vec4 tex=tile(tc,id);if(tex.a<.435)discard;
-  albedo*=min(1.21,tex.rgb*1.11);
+  vec4 tex=tile(tc,id);if(tex.a<.43)discard;
+  albedo*=min(tex.rgb*1.08/max(tex.a,.46),vec3(1.16));
   float sh=shadow(.0016);
   float lit=.39+.61*sh;
   if(id<1.5){
    albedo*=vec3(1.07,1.03,1.03);
-   lit=.26+.74*sh;
+   lit=.21+.59*sh;
   }
   if(id>7.5){
-   albedo*=mix(.74,1.11,tc.y);
+   albedo*=mix(.82,1.11,tc.y);
    lit=sh;
   }
   vec3 c=albedo*(ambient+direct*lit*.87);
-  if(id<1.5)c+=vec3(.07,.009,.029)*(1.-night);
+  if(id<1.5)c+=vec3(.057,.009,.03)*(1.-night);
   gl_FragColor=vec4(air(c,d),1.);
  #else
   #ifdef GROUND
@@ -159,7 +159,7 @@ void main(){
    vec3 road=texture2D(trail,wp.xz*.005+.5+(g.rg-.5)*.0031).rgb;
    float grit=(f.b-.5)*.21+(g.g-.5)*.18+(g.b-.5)*.15;
    float pools=smoothstep(.25,.78,f.r+(f.g-.5)*.43);
-   vec3 grass=mix(vec3(.317,.563,.236),vec3(.725,.805,.305),pools)+grit;
+   vec3 grass=mix(vec3(.254,.536,.207),vec3(.757,.805,.33),pools)+grit;
    float town=1.-smoothstep(12.,21.,length((wp.xz+vec2(29.,8.))*vec2(1.05,.86)));
    vec3 pave=texture2D(stones,wp.xz*.216).rgb;
    vec3 path=mix(vec3(.765,.602,.415),vec3(1.,.889,.684),pools)+grit*.96;
@@ -174,8 +174,8 @@ void main(){
    vec2 u=vec2(wp.x+wp.z*.64,wp.y+wp.z*.42)*.025;
    vec3 g=texture2D(field,u).rgb;
    albedo*=.83+g.x*.21+g.y*.13;
-   float snow=smoothstep(.34,.53,n.y+(wp.y-74.)*.009+(g.x-.5)*.67+(g.y-.5)*.32);
-   albedo=mix(albedo,vec3(1.14,1.17,1.18),snow);
+   float snow=smoothstep(.46,.72,n.y+(wp.y-85.)*.006+(g.x-.5)*.58+(g.y-.5)*.36)*smoothstep(173.,255.,length(wp.xz));
+   albedo=mix(albedo,vec3(1.02,1.062,1.095),snow);
   #endif
   #ifdef SOLID
    vec3 f=texture2D(field,vec2(wp.x+wp.z,wp.y+wp.z*.35)*.144).rgb;
@@ -206,15 +206,16 @@ void main(){
    }
   #endif
   float dt=dot(n,sun);
+  if(id>9.5&&id<10.5)dt=max(.67,dt);
   #ifdef RANGE
    float sh=1.;
   #else
    float sh=shadow(.00048+.00044*(1.-max(0.,dt)));
   #endif
   float diffuse=clamp(dt*1.16,0.,1.)*sh;
-  vec3 light=ambient*(.80+.2*n.y)+direct*diffuse;
+  vec3 light=ambient*(.88+.12*n.y)+direct*diffuse;
   #ifdef RANGE
-   light=mix(ambient*.75+direct*diffuse*1.05,light,.22);
+   light=mix(ambient*.62+direct*diffuse*1.06,light,.13);
   #endif
   vec3 c=albedo*light*(1.-self)+extra;
   gl_FragColor=vec4(air(c,d),1.);
