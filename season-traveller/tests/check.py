@@ -49,10 +49,51 @@ def shoot(name):
     keys.press('Escape')
 
 
-def discover(name):
+def visit(spot, repeat=False):
+    assert state()['near'] == spot, state()
     keys.press('e')
+    keys.press('e')  # Re-entry during approach must not create another interaction.
+    page.wait_for_function("__windDebug().visit?.stage==='stay'", timeout=8000)
+    v = state()['visit']
+    assert v['id'] == spot and v['pose'] == 1
+    assert page.locator('#visit').is_visible() and page.locator('#hud').is_hidden()
+    if repeat:
+        return
+    keys.press('Space')
+    frozen = state()
+    page.wait_for_timeout(135)
+    assert frozen['paused'] and frozen['sim'] == state()['sim']
+    assert page.locator('#visit').is_hidden()
+    keys.press('Escape')
+    assert not state()['paused'] and state()['visit']['id'] == spot
+    keys.press('p')
+    shot = state()
+    assert shot['photoMode'] and page.locator('#visit').is_hidden()
+    page.wait_for_timeout(110)
+    assert shot['sim'] == state()['sim']
+    keys.press('Escape')
+    assert state()['visit']['id'] == spot
+    page.screenshot(path=str(output / (spot + '.png')))
+
+
+def leave():
+    keys.press('Escape')
+    page.wait_for_function('!__windDebug().visit')
+    assert page.locator('#hud').is_visible() and not state()['paused']
+
+
+def revisit(spot):
+    memories=state()['moments']
+    leave()
+    visit(spot, True)
     keys.press('e')
-    assert state()['cards'].count(name) == 1, state()
+    assert state()['moments'] == memories
+    leave()
+    x=state()['x']
+    keys.down('d')
+    page.wait_for_function('x=>__windDebug().x>x+8', arg=x, timeout=3000)
+    keys.up('d')
+    print(spot, 'exit, re-entry, pause, photo, resumed movement PASS')
 
 
 with session() as (browser, url):
@@ -85,19 +126,34 @@ with session() as (browser, url):
     page.on('console', lambda m: errors.append(m.text) if m.type=='error' else None)
     page.goto(url)
     page.wait_for_function(READY)
-    assert state()['assets'] == 23 and not state()['errors'], state()
+    assert state()['assets'] == 25 and not state()['errors'], state()
     assert all(m['paused'] for m in state()['sound'].values())
     page.wait_for_timeout(800)
     page.screenshot(path=str(output/'hud.png'))
     shoot('01-birth')
-    discover(NAMES[0])
+    keys.press('e')
+    keys.press('e')
+    assert state()['cards'] == NAMES[:1]
     page.wait_for_function('Object.values(__windDebug().sound).every(m=>m.time>0 && !m.error)')
     move(520,run=False)
     move(1076)
     shoot('02-road')
-    move(1896)
+    move(1660)
+    visit('bench')
+    keys.press('Space')
+    page.select_option('#quality','high')
+    keys.press('Escape')
+    assert state()['visit']['id'] == 'bench'
+    keys.press('Space')
+    page.select_option('#quality','low')
+    keys.press('Escape')
+    revisit('bench')
+    move(1880)
     shoot('03-lake')
-    discover(NAMES[1])
+    visit('lake')
+    assert state()['cards']==NAMES[:2]
+    revisit('lake')
+    page.wait_for_timeout(450)
     keys.press('Escape')
     before = state()
     assert before['paused']
@@ -147,10 +203,43 @@ with session() as (browser, url):
     page.set_viewport_size({'width':1280,'height':720})
     move(2726)
     shoot('04-town')
-    discover(NAMES[2])
+    visit('shop')
+    assert state()['cards']==NAMES[:3]
+    keys.press('e')
+    page.wait_for_function('__windDebug().visit.gift>.22')
+    keys.press('e')
+    page.screenshot(path=str(output/'offering.png'))
+    page.wait_for_function('__windDebug().visit.gift===1')
+    assert state()['moments'].count('peony')==1
+    revisit('shop')
+    assert state()['moments'].count('peony')==1
     move(3496)
     shoot('05-station')
-    discover(NAMES[3])
+    visit('station')
+    page.wait_for_function("__windDebug().train==='stopped'")
+    page.screenshot(path=str(output/'train.png'))
+    assert 'train' in state()['moments']
+    keys.press('j')
+    assert state()['reading'] and page.locator('#visit').is_hidden()
+    assert page.locator('#collection button').count()==4
+    page.locator('#collection button').first.click()
+    assert page.locator('#caption').inner_text()==NAMES[0]
+    page.screenshot(path=str(output/'journal.png'))
+    keys.press('Escape')
+    assert state()['visit']['id']=='station'
+    page.wait_for_function("__windDebug().train==='departing'")
+    assert state()['effects']['notes']==3 and state()['effects']['state']=='running'
+    page.wait_for_function("__windDebug().train==='away'")
+    revisit('station')
+    page.wait_for_timeout(400)
+    assert state()['visits']==NAMES
+    before_reload=state()
+    page.reload()
+    page.wait_for_function(READY)
+    for field in ('cards','visits','moments'):
+        assert state()[field]==before_reload[field]
+    assert not state()['visit'] and not state()['reading']
+    assert state()['moments']==['seat','look','flower','peony','rail','train']
     assert state()['cards']==NAMES
     move(3920)
     assert state()['x']==3920
@@ -158,6 +247,20 @@ with session() as (browser, url):
     page.click('#pause')
     page.click('#reset')
     assert state()['x']==400 and not state()['paused'] and state()['cards']==NAMES
+    # Alternate keys while rotating and cancel a seat as the character approaches.
+    for k in ['a','d','a','d','a']:
+        keys.down(k)
+        page.wait_for_timeout(54)
+        keys.up(k)
+    page.wait_for_function("__windDebug().motion.state==='idle'")
+    move(290,run=False)
+    keys.press('e')
+    keys.press('Escape')
+    page.wait_for_function('!__windDebug().visit')
+    visit('shade')
+    keys.down('a')
+    page.wait_for_function('!__windDebug().visit && __windDebug().x<255')
+    keys.up('a')
     move(80)
     assert state()['x']==80
     # Inject a legacy save or broken bytes after the outgoing pagehide handler.
@@ -172,6 +275,7 @@ with session() as (browser, url):
         page.reload()
         page.wait_for_function(READY)
         assert state()['x']==expected and state()['quality']=='low' and state()['cards']==cards
+        assert state()['moments']==[]
     assert not cancelled_media - completed_media, cancelled_media - completed_media
     assert not errors, errors
     print('PASS: 5 views, both boundaries, persistence, migration, malformed save, network, console',output)

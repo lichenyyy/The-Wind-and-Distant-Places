@@ -35,6 +35,14 @@
           <h1 id="region">樱花道路</h1>
         </header>
         <nav aria-label="旅行工具">
+          <button id="book" title="旅行手账 (J)" aria-label="旅行手账">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20M16 4V11L18 9L20 11V4"
+              />
+            </svg>
+            <span>J</span>
+          </button>
           <button id="camera" title="摄影模式 (P)" aria-label="摄影模式">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -54,9 +62,47 @@
         <div id="hint">
           <span><kbd>A</kbd><kbd>D</kbd> 漫步</span
           ><span><kbd>Shift</kbd> 奔跑</span>
-          <span id="discovery"><kbd>E</kbd> 记录明信片</span>
+          <span id="discovery"><kbd>E</kbd> <b id="action">记录明信片</b></span>
         </div>
       </div>
+      <div id="visit" hidden>
+        <aside id="story" hidden role="status">
+          <strong id="speaker"></strong><span id="line"></span>
+          <button id="accept" hidden><kbd>E</kbd> 收下芍药</button>
+        </aside>
+        <div id="controls">
+          <button id="shoot"><kbd>P</kbd> 摄影</button>
+          <button id="hold"><kbd>空格</kbd> 暂停</button>
+          <button id="leave">
+            <kbd>Esc</kbd> <span id="exitText">离开</span>
+          </button>
+        </div>
+      </div>
+      <section
+        id="journal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="jTitle"
+        hidden
+      >
+        <article>
+          <div id="album">
+            <div class="kicker">风与远方　/　春日山谷</div>
+            <h2 id="jTitle">旅行手账</h2>
+            <figure>
+              <canvas id="print" width="640" height="360"></canvas>
+              <figcaption id="caption"></figcaption>
+            </figure>
+            <div id="collection"></div>
+          </div>
+          <div id="diary">
+            <div class="kicker">沿途小记</div>
+            <p id="route"></p>
+            <div id="notes"></div>
+          </div>
+          <button id="closeBook" aria-label="合上手账">×</button>
+        </article>
+      </section>
       <div id="toast" role="status" hidden></div>
       <div id="photoHint" hidden>
         <button id="capture">空格　保存照片</button
@@ -119,6 +165,7 @@
       <div id="loading">正在准备春日风景…</div>
     </main>
     <script src="src/sound.js"></script>
+    <script src="src/journey.js"></script>
     <script src="src/traveller.js"></script>
     <script src="src/spring.js"></script>
     <script src="src/game.js"></script>

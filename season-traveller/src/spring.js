@@ -20,6 +20,8 @@ const Spring = (() => {
     "shops",
     "stop",
     "poses",
+    "florist",
+    "railcar",
     "lantern",
     "box",
     "grove",
@@ -264,7 +266,7 @@ const Spring = (() => {
       height = H * scale;
     const offset = Math.round(cam * scale);
     main.save();
-    main.resetTransform();
+    main.scale(1 / scale, 1 / scale);
     for (
       let i = Math.floor(offset / width);
       i * width < offset + W * scale;
@@ -352,18 +354,135 @@ const Spring = (() => {
     g.fillStyle = rim;
     g.fillRect(0, 594, W, 126);
   }
-  function draw(ctx, images, cam, t, s, motion) {
+  function railcar(cam) {
+    const t = Journey.world.train;
+    if (t < 0 || cam < 2100) return;
+    const x =
+      3822 -
+      cam -
+      756 * Math.max(0, 1 - t / 3.8) ** 2 +
+      592 * Math.max(0, (t - 8) / 4) ** 2;
+    // The existing station alpha provides the columns, ticket gate and railings.
+    g.save();
+    g.beginPath();
+    g.rect(3424 - cam, 380, 600, 170);
+    g.clip();
+    stamp("railcar", x, 555, 476, 163);
+    g.restore();
+  }
+  function florist(cam, t, v) {
+    const im = art.florist,
+      x = 2805 - cam;
+    if (!im || x > W + 70 || x < -70) return;
+    const reach = Journey.giftMotion(v);
+    const h = 123 + Math.sin(t * 2.72) * 0.55;
+    shadow(x + 4, 581, 42, 6, 0.52);
+    g.save();
+    g.translate(x, 585);
+    g.rotate(-0.012 * Math.sin(t * 1.37) - reach * 0.031);
+    if (reach < 1) {
+      g.globalAlpha = 1 - reach;
+      g.drawImage(im, 0, 0, 200, 360, -36, -h, 68.3, h);
+    }
+    if (reach > 0) {
+      g.globalAlpha = reach;
+      g.drawImage(im, 200, 0, 232, 360, -51, -h, 79.3, h);
+    }
+    g.restore();
+  }
+  function lakeLife(cam, t) {
+    if (cam > 2040) return;
+    const x = 986 - 0.34 * cam + 160 * Math.sin(t * 0.063);
+    const y = 447 + Math.sin(t * 1.54);
+    g.save();
+    g.translate(x, y);
+    for (let i = 0; i < 3; i++) {
+      const wave = (t * 0.37 + i / 3) % 1;
+      g.beginPath();
+      g.ellipse(-wave * 12, 0, 6 + 21 * wave, 1 + 3 * wave, 0, 0, Math.PI * 2);
+      g.strokeStyle = "rgba(255,254,228," + 0.62 * (1 - wave) + ")";
+      g.stroke();
+    }
+    g.fillStyle = "#fdf2d9";
+    g.beginPath();
+    g.ellipse(0, -1.8, 5.1, 2.5, 0.13, 0, Math.PI * 2);
+    g.fill();
+    g.beginPath();
+    g.arc(4, -5, 2.1, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = "#b57842";
+    g.fillRect(5.5, -5.3, 2.3, 1);
+    g.restore();
+    for (let i = 0; i < 3; i++) {
+      const bx = ((t * 28 + 840) % 1850) - cam * 0.19 - i * 23;
+      const by = 177 + i * 7 + 13 * Math.sin(0.38 * t + i * 0.42);
+      if (bx < -15 || bx > 1295) continue;
+      const wing = Math.sin(5 * t - i) * 3.3;
+      g.beginPath();
+      g.moveTo(bx - 7, by + wing);
+      g.quadraticCurveTo(bx - 3, by - 3, bx, by + 1);
+      g.quadraticCurveTo(bx + 2, by - 3, bx + 6, by + wing);
+      g.strokeStyle = "#274654ab";
+      g.lineWidth = 1.32;
+      g.stroke();
+    }
+  }
+  function butterflies(cam, t, x) {
+    for (const home of [630, 1040, 1610, 2240, 3008]) {
+      if (home - cam < -70 || home - cam > 1350) continue;
+      const u = Journey.ease(1 - Math.abs(home - x) / 180);
+      for (let i = 0; i < 2; i++) {
+        const a = t * 1.16 + home + i * 2.8;
+        const bx = home - cam + 26 * Math.sin(a * 0.72) + u * (i ? 30 : -36);
+        const by = 544 + Math.cos(a) * 13 - u * (65 + 16 * Math.sin(a * 1.6));
+        g.save();
+        g.translate(bx, by);
+        g.rotate(Math.sin(a) * 0.6);
+        g.scale(0.2 + 0.8 * Math.abs(Math.sin(a * 6.5)), 1);
+        for (const dir of [-1, 1]) {
+          g.beginPath();
+          g.ellipse(dir * 3, -2, 2.8, 4.4, dir * 0.65, 0, Math.PI * 2);
+          g.ellipse(dir * 2.4, 1.5, 1.9, 2.8, -dir * 0.5, 0, Math.PI * 2);
+          g.fillStyle = i ? "#ffdf85" : "#acefff";
+          g.fill();
+          g.strokeStyle = i ? "#954a2399" : "#144972cc";
+          g.lineWidth = 0.7;
+          g.stroke();
+        }
+        g.restore();
+      }
+    }
+  }
+  function draw(ctx, images, cam, t, s, motion, v = null) {
     g = ctx;
     art = images;
     const scale = g.canvas.width / W;
     g.setTransform(scale, 0, 0, scale, 0, 0);
+    if (v && v.zoom) {
+      const k = v.zoom * v.spot.zoom;
+      g.translate(-v.spot.focus * k, -(v.spot.kind === "look" ? 383 : 471) * k);
+      g.scale(1 + k, 1 + k);
+    }
     const high = s.quality === "high";
     g.fillStyle = "#bde3f4";
     g.fillRect(0, 0, W, H);
     distant(cam, t, high);
+    lakeLife(cam, t);
     grove(cam);
+    railcar(cam);
     streetscape(cam, scale);
-    Traveller.draw(g, art.poses, s.x - cam, motion, t, shadow);
+    florist(cam, t, v);
+    butterflies(cam, t, s.x);
+    Traveller.draw(
+      g,
+      art.poses,
+      s.x - cam,
+      motion,
+      t,
+      shadow,
+      v,
+      s.moments?.includes("peony"),
+    );
     for (const [name, x, base, w, h, flip] of garden)
       stamp(
         name,

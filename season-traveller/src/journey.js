@@ -1,0 +1,171 @@
+"use strict";
+// A visit owns approach, pose, camera and exit. The passing railcar belongs
+// to the valley and may finish its journey after the player walks away.
+const Journey = (() => {
+  const stops = [
+    {
+      id: "shade",
+      kind: "seat",
+      x: 265,
+      radius: 87,
+      depth: 42,
+      cam: 0,
+      zoom: 0,
+      focus: 400,
+      label: "在树下歇一会儿",
+    },
+    {
+      id: "bench",
+      kind: "seat",
+      x: 1692,
+      radius: 95,
+      depth: 42,
+      cam: 1215,
+      zoom: 0,
+      focus: 600,
+      label: "坐在湖边长椅上",
+    },
+    {
+      id: "lake",
+      kind: "look",
+      x: 1900,
+      radius: 113,
+      depth: 44,
+      cam: 1316,
+      zoom: 0.19,
+      focus: 628,
+      label: "倚栏看湖",
+    },
+    {
+      id: "shop",
+      kind: "flower",
+      x: 2744,
+      radius: 134,
+      depth: 26,
+      cam: 2140,
+      zoom: 0.49,
+      focus: 650,
+      label: "向花店的铃姨问好",
+    },
+    {
+      id: "station",
+      kind: "rail",
+      x: 3460,
+      radius: 137,
+      depth: 36,
+      cam: 2720,
+      zoom: 0.37,
+      focus: 1062,
+      label: "等一班观光列车",
+    },
+  ];
+  const memories = {
+    seat: ["长椅小憩", "一片花瓣停在膝上。我坐了一会儿，等它自己飞走。"],
+    look: ["湖滨的风", "白帆越过了雪山的倒影。"],
+    flower: ["遇见铃姨", "花店门前，铃姨把今早开的芍药抱给我看。"],
+    peony: ["花店的赠礼", "铃姨送了一枝粉芍药。我把它别在背包上。"],
+    rail: ["春谷站", "檐下的风铃响了，站台上有淡淡的木头香。"],
+    train: ["湖光号", "车窗一格一格滑过，靠窗的乘客正在读书。"],
+  };
+  function nearest(x) {
+    return stops.find((p) => Math.abs(p.x - x) <= p.radius);
+  }
+  const ease = (x) => {
+    x = Math.max(0, Math.min(1, x));
+    return x * x * (3 - 2 * x);
+  };
+  function begin(spot) {
+    return {
+      spot,
+      stage: "approach",
+      progress: 0,
+      time: 0,
+      gift: 0,
+      accept: false,
+      zoom: 0,
+      depth: 0,
+      pose: 0,
+    };
+  }
+  const world = { train: -1 };
+  function trainState() {
+    return world.train < 0
+      ? "away"
+      : world.train < 3.8
+        ? "arriving"
+        : world.train < 8
+          ? "stopped"
+          : "departing";
+  }
+  function environment(dt, x) {
+    if (world.train < 0) return;
+    const old = trainState();
+    world.train += dt;
+    if (world.train >= 12) world.train = -1;
+    if (Math.abs(x - 3590) < 610 && old !== trainState()) {
+      if (trainState() === "stopped") SpringSound.cue("arrive");
+      if (trainState() === "departing") SpringSound.cue("depart");
+    }
+  }
+  function update(v, m, s, dt, remember) {
+    const { spot } = v;
+    if (v.stage === "approach") {
+      // Brake with the same acceleration as free walking, including when E
+      // is pressed during a sprint. Do not snap across the activation area.
+      for (let left = dt; left > 1e-8; left -= 1 / 120) {
+        const dx = spot.x - s.x;
+        const dir =
+          Math.abs(dx) > m.speed ** 2 / 4520 + 1.5 ? Math.sign(dx) : 0;
+        Traveller.move(m, s, Math.min(1 / 120, left), dir, false, 3920);
+        if (!dir && m.state === "idle" && Math.abs(dx) < 2.5) {
+          if (m.face !== 1) Traveller.move(m, s, 1 / 120, 1, false, 3920);
+          else {
+            v.stage = "enter";
+            break;
+          }
+        }
+      }
+    } else if (v.stage === "enter") {
+      v.progress = Math.min(1, v.progress + dt / 1.12);
+      if (v.progress === 1) {
+        v.stage = "stay";
+        remember(spot.kind);
+        if (spot.kind === "rail" && world.train < 0) {
+          world.train = 0;
+          SpringSound.cue("depart");
+        }
+      }
+    } else if (v.stage === "stay") {
+      v.time += dt;
+      if (spot.kind === "rail" && trainState() === "stopped") remember("train");
+    } else {
+      v.progress = Math.max(0, v.progress - dt / 0.74);
+      if (v.progress === 0) return false;
+    }
+    if (v.accept && v.stage === "stay") {
+      v.gift = Math.min(1, v.gift + dt / 1.8);
+      if (v.gift === 1) remember("peony");
+    }
+    v.depth = ease(v.progress / 0.51);
+    v.pose = ease((v.progress - 0.42) / 0.58);
+    v.zoom = ease(v.progress);
+    return true;
+  }
+  function giftMotion(v) {
+    return v?.spot.kind === "flower" && v.accept
+      ? ease(v.gift * 3.8) * (1 - ease((v.gift - 0.59) * 2.5)) * v.pose
+      : 0;
+  }
+  return {
+    stops,
+    memories,
+    nearest,
+    begin,
+    update,
+    environment,
+    world,
+    trainState,
+    giftMotion,
+    ease,
+  };
+})();

@@ -262,11 +262,11 @@ const Traveller = (() => {
     g.save();
     g.translate(near ? 258 : 280, 191);
     const back = weight * (0.13 + run * 0.31);
-    g.rotate(mix(back + swing, 0.09 - (near ? 0.33 : 0.6), reach));
+    g.rotate(mix(back + swing, 0.09 - (near ? 0.51 : 0.64), reach));
     g.translate(-263, -191);
     cut(g, im, "arm", 224, 158, 74, 156);
     g.translate(265, 300);
-    g.rotate(mix(-weight * (0.35 + run * 1.05) - 0.08, -1.13, reach));
+    g.rotate(mix(-weight * (0.35 + run * 1.05) - 0.08, -1.29, reach));
     g.translate(-265, -300);
     cut(g, im, "hand", 246, 302, 60, 124);
     g.restore();
@@ -331,24 +331,121 @@ const Traveller = (() => {
       720 * scale,
     );
   }
-  function draw(g, im, x, m, t, shadow) {
+  function peony(g, x, y, size) {
+    g.save();
+    g.translate(x, y);
+    g.rotate(-0.35);
+    g.scale(size, size);
+    g.fillStyle = "#376045";
+    g.beginPath();
+    g.ellipse(-2, 3, 2.2, 5, -0.85, 0, tau);
+    g.fill();
+    g.beginPath();
+    g.ellipse(3, 3, 1.8, 4, 0.65, 0, tau);
+    g.fill();
+    for (let i = 0; i < 6; i++) {
+      g.rotate(tau / 6);
+      g.beginPath();
+      g.ellipse(0, -2, 2.85, 3.25, 0, 0, tau);
+      g.fillStyle = i % 2 ? "#f89e99" : "#ffd7c6";
+      g.fill();
+      g.strokeStyle = "#b2494b";
+      g.lineWidth = 0.4;
+      g.stroke();
+    }
+    g.fillStyle = "#ffd775";
+    g.beginPath();
+    g.arc(0, 0, 1.6, 0, tau);
+    g.fill();
+    g.restore();
+  }
+  // Composite the articulated profile on a small transparent surface.
+  // Blending the finished silhouette keeps underlayers hidden during turns.
+  let layer;
+  function draw(g, im, x, m, t, shadow, v, keepsake) {
     if (!im) return;
-    const p = pose(m, t),
-      ground = 616;
+    const depth = v?.depth || 0,
+      ground = 616 - depth * (v?.spot.depth || 0);
+    const kind = v?.spot.kind,
+      settle = v?.pose || 0;
+    const sit = kind === "seat" ? settle : 0;
+    const look = kind === "look" || kind === "rail" ? settle : 0;
+    const stepIn = Math.sin(depth * Math.PI);
+    const p = pose(
+      stepIn > 0.001 ? { ...m, amount: stepIn * 0.43, phase: depth * 0.88 } : m,
+      t,
+    );
     const air = Math.min(...p.legs.map((l) => l.sole));
     shadow(x + 21, ground, 61, 9, 0.33);
-    shadow(x, ground, 31, 4, Math.max(0.13, 0.47 - air * 0.033));
+    shadow(x + 18 * sit, ground, 31, 4, Math.max(0.13, 0.47 - air * 0.033));
     g.save();
     g.translate(x, ground);
-    g.scale(m.face, 1);
+    const scale = 1 - 0.042 * depth;
+    g.scale(m.face * scale, scale);
     const front = ease(1 - Math.abs(m.turn * 2 - 1) * 1.4);
-    if (front < 1) {
-      g.globalAlpha = 1 - front;
-      profile(g, im, p);
+    const change = Math.max(
+      front,
+      ease((sit - 0.29) / 0.42),
+      ease((look - 0.3) / 0.45),
+    );
+    if (change < 1) {
+      if (!layer) {
+        const canvas = document.createElement("canvas");
+        canvas.width = 240;
+        canvas.height = 304;
+        layer = canvas.getContext("2d");
+      }
+      layer.setTransform(2, 0, 0, 2, 120, 292);
+      layer.clearRect(-60, -146, 120, 152);
+      g.save();
+      g.globalAlpha = 1 - change ** 2;
+      if (sit) {
+        p.hip -= sit * 19;
+        for (const l of p.legs) {
+          l.kx += sit * 22;
+          l.ky += sit * 9;
+        }
+        g.translate(-sit * 4, 0);
+      }
+      profile(layer, im, p, Journey.giftMotion(v), look + 0.22 * settle);
+      g.drawImage(layer.canvas, -60, -146, 120, 152);
+      if (keepsake)
+        peony(g, -12 - 5 * p.weight, -p.hip - 16 + Math.sin(t * 3) * 0.6, 0.81);
+      g.restore();
     }
-    if (front > 0) {
-      g.globalAlpha = front;
-      view(g, im, 0, t);
+    if (change > 0) {
+      g.globalAlpha = 1 - (1 - change) ** 2;
+      if (sit) g.translate(0, -(1 - sit) * 8);
+      view(g, im, sit ? 2 : look ? 1 : 0, t);
+      if (sit === 1 && v.time > 1) {
+        // A single petal settles on the skirt, then catches the wind again.
+        const a = (v.time - 1) % 11;
+        const rise = ease((a - 5) / 2);
+        g.save();
+        g.globalAlpha = ease(a * 2) * (1 - rise);
+        g.translate(
+          18 + Math.sin(a * 4) * 4 * (1 - ease(a / 2.6)) + rise * 45,
+          -48 - 48 * (1 - ease(a / 2.6)) - rise * 22,
+        );
+        g.rotate(0.7 + a * (1 - ease(a / 2.6)) + rise * 4);
+        g.fillStyle = "#ec879b";
+        g.beginPath();
+        g.ellipse(0, 0, 3.2, 1.75, 0, 0, tau);
+        g.fill();
+        g.restore();
+      }
+      if (keepsake && (look || sit))
+        peony(g, sit ? -10 : -7, sit ? -65 : -84, 0.82);
+    }
+    if (v?.accept && v.gift < 1 && v.gift > 0.19) {
+      const hand = ease((v.gift - 0.19) / 0.34),
+        pin = ease((v.gift - 0.53) / 0.47);
+      peony(
+        g,
+        35 - hand * 5 - pin * 42,
+        -86 + hand * 7 - pin * 2 - Math.sin(Math.PI * pin) * 14,
+        0.86 * settle * ease((v.gift - 0.19) / 0.09),
+      );
     }
     g.restore();
   }

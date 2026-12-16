@@ -47,6 +47,7 @@ const SpringSound = (() => {
   }
   function mix() {
     cancelAnimationFrame(fade);
+    effectsGain();
     const playing = active && !settings.mute && !document.hidden;
     for (const [id, sound] of channels) {
       if (!playing || settings[id] === 0) {
@@ -88,7 +89,66 @@ const SpringSound = (() => {
   addEventListener("keydown", unlock);
   addEventListener("pointerdown", unlock);
   document.addEventListener("visibilitychange", mix);
+  // Short, original station chimes. No samples, downloads or free-running timer.
+  let context,
+    bus,
+    notes = 0;
+  function effectsGain() {
+    if (!bus) return;
+    bus.gain.setTargetAtTime(
+      settings.mute || document.hidden || paused ? 0 : settings.ambience / 100,
+      context.currentTime,
+      0.018,
+    );
+  }
+  function prepare() {
+    if (!window.AudioContext || settings.mute) return;
+    try {
+      if (!context) {
+        context = new AudioContext();
+        bus = context.createGain();
+        bus.connect(context.destination);
+        effectsGain();
+      }
+      if (context.state === "suspended") context.resume().catch(() => {});
+    } catch {
+      /* Keep visual interactions available without Web Audio. */
+    }
+  }
+  function cue(kind) {
+    if (
+      !bus ||
+      settings.mute ||
+      document.hidden ||
+      paused ||
+      !settings.ambience
+    )
+      return;
+    const frequencies =
+      kind === "arrive" ? [659.25, 880, 987.77] : [880, 659.25];
+    frequencies.forEach((hz, i) => {
+      for (const harmonic of [1, 2.01]) {
+        const osc = context.createOscillator(),
+          gain = context.createGain();
+        const at = context.currentTime + i * 0.24;
+        osc.frequency.value = hz * harmonic;
+        gain.gain.setValueAtTime(0, at);
+        gain.gain.linearRampToValueAtTime(
+          harmonic === 1 ? 0.105 : 0.022,
+          at + 0.011,
+        );
+        gain.gain.exponentialRampToValueAtTime(0.0001, at + 1.23);
+        osc.connect(gain).connect(bus);
+        osc.start(at);
+        osc.stop(at + 1.26);
+      }
+    });
+    notes++;
+  }
   return {
+    prepare,
+    cue,
+    effects: () => ({ notes, state: context?.state ?? "unused" }),
     pause(value) {
       paused = value;
       mix();

@@ -15,13 +15,29 @@ const $ = (id) => document.getElementById(id),
 const ASSETS = Spring.layers;
 const art = {};
 let errors = [];
-const fallback = () => ({ x: 400, quality: "low", cards: [] });
+const fallback = () => ({
+  x: 400,
+  quality: "low",
+  cards: [],
+  visits: [],
+  moments: [],
+});
 let s = fallback();
+function cleanList(list, names) {
+  return Array.isArray(list)
+    ? [...new Set(list.filter((n) => names.includes(n)))]
+    : [];
+}
 try {
   const a = JSON.parse(localStorage.getItem(K));
   if (a && typeof a === "object") {
     s.x = Number.isFinite(a.x) ? Math.max(80, Math.min(L - 80, a.x)) : 400;
     s.quality = a.quality === "high" ? "high" : "low";
+    s.visits = cleanList(
+      a.visits,
+      places.map((p) => p.name),
+    );
+    s.moments = cleanList(a.moments, Object.keys(Journey.memories));
     s.cards = Array.isArray(a.cards)
       ? [
           ...new Set(
@@ -59,22 +75,161 @@ function quality(v) {
   if (ready) draw();
   save();
 }
+let visit = null,
+  reading = false;
+function remember(key) {
+  if (!s.moments.includes(key)) {
+    s.moments.push(key);
+    save();
+  }
+}
+function panels() {
+  keys.clear();
+  const cover = photoMode || paused || reading;
+  $("panel").hidden = !paused;
+  $("journal").hidden = !reading;
+  $("hud").hidden = cover || !!visit;
+  $("visit").hidden = cover || !visit;
+  $("photoHint").hidden = !photoMode;
+  $("toast").hidden = true;
+  toastTimer = 0;
+  SpringSound.pause(paused || reading);
+}
 function pause(v) {
   paused = v;
-  SpringSound.pause(v);
-  keys.clear();
-  $("panel").hidden = !v;
-  $("hud").hidden = v;
-  $("toast").hidden = true;
+  panels();
   if (v) $("resume").focus({ preventScroll: true });
-  $("cards").textContent = "旅途明信片：" + (s.cards.join("、") || "暂无");
+  $("cards").textContent = "旅途明信片　" + (s.cards.join("、") || "暂无");
 }
 function setPhoto(v) {
   photoMode = v;
-  keys.clear();
-  $("hud").hidden = v;
-  $("photoHint").hidden = !v;
-  $("toast").hidden = true;
+  panels();
+}
+function journal(v) {
+  reading = v;
+  panels();
+  if (!v) return;
+  $("closeBook").focus({ preventScroll: true });
+  $("route").textContent = s.visits.join("　·　") || "从樱花树下出发";
+  const notes = $("notes");
+  notes.replaceChildren();
+  for (const key of s.moments) {
+    const [name, text] = Journey.memories[key];
+    const p = document.createElement("p"),
+      b = document.createElement("b");
+    b.textContent = name;
+    p.append(b, text);
+    notes.append(p);
+  }
+  if (!notes.childElementCount)
+    notes.textContent = "春风正好。今天想在哪儿多坐一会儿呢？";
+  const collection = $("collection");
+  collection.replaceChildren();
+  function printCard(name) {
+    const place = places.find((p) => p.name === name) ?? places[0];
+    const frame = $("print").getContext("2d");
+    // Redraw a postcard only when a page is opened, never every frame.
+    const photo = { ...s, x: place.x, quality: "low" };
+    Spring.draw(
+      frame,
+      art,
+      Math.max(0, Math.min(L - W, photo.x - W / 2)),
+      sim,
+      photo,
+      Traveller.create(),
+    );
+    $("caption").textContent = name || "旅程的第一页";
+    for (const button of collection.children)
+      button.setAttribute("aria-pressed", String(button.textContent === name));
+  }
+  for (const name of s.cards) {
+    const button = document.createElement("button");
+    button.textContent = name;
+    button.onclick = () => printCard(name);
+    collection.append(button);
+  }
+  printCard(s.cards.at(-1));
+}
+function interact() {
+  if (visit) {
+    if (
+      visit.stage === "stay" &&
+      visit.spot.kind === "flower" &&
+      !s.moments.includes("peony")
+    )
+      visit.accept = true;
+    return;
+  }
+  const spot = Journey.nearest(s.x);
+  const p = places.find((p) => Math.abs(p.x - s.x) < 110);
+  // Keep every historical postcard location. The shop and platform
+  // have slightly wider interaction zones than the old card hotspots.
+  const card =
+    spot && spot.kind !== "seat"
+      ? places.find((p) => Math.abs(p.x - spot.x) < 40)
+      : p;
+  if (card && !s.cards.includes(card.name)) {
+    s.cards.push(card.name);
+    save();
+    if (!spot) {
+      $("toast").textContent = "已记录 · " + card.name;
+      $("toast").hidden = false;
+      toastTimer = performance.now() + 2000;
+    }
+  }
+  if (!spot) return;
+  if (spot.kind === "rail") SpringSound.prepare();
+  visit = Journey.begin(spot);
+  panels();
+  story();
+}
+function leave() {
+  if (!visit) return;
+  visit.stage = "leave";
+  $("story").hidden = true;
+  $("visit").classList.remove("quiet");
+}
+function story() {
+  const { stage, spot, time, accept, gift } = visit;
+  const kind = spot.kind,
+    stay = stage === "stay";
+  const flower = kind === "flower",
+    rail = kind === "rail",
+    given = s.moments.includes("peony");
+  $("visit").classList.toggle("quiet", stay && time > 4 && !rail && !flower);
+  $("story").hidden = !stay || (!flower && !rail);
+  $("accept").hidden = !flower || given || accept;
+  $("story").classList.toggle("rail", rail);
+  function label(id, text) {
+    if ($(id).textContent !== text) $(id).textContent = text;
+  }
+  label("exitText", kind === "seat" && stay ? "起身" : "离开");
+  if (!stay) return;
+  if (flower) {
+    label("speaker", "花店 · 铃姨");
+    label(
+      "line",
+      given
+        ? gift
+          ? "这颜色配你的草帽，刚刚好。"
+          : "背包上的芍药还精神着呢。"
+        : accept
+          ? "慢一点，别碰掉了花瓣。"
+          : "今早头一枝芍药开了。带它一起去旅行吧。",
+    );
+  }
+  if (rail) {
+    label("speaker", "春谷站　·　湖光号　　10:10 到　10:12 开");
+    label(
+      "line",
+      {
+        arriving: "列车就要进站了。",
+        stopped: "短暂停靠　·　靠湖一侧能看见白帆。",
+        departing: "开往山那一边　·　一路顺风。",
+        away: "站台又安静下来了。",
+      }[Journey.trainState()],
+    );
+  }
 }
 function photo() {
   if (!ready) return;
@@ -95,7 +250,7 @@ function photo() {
   }
 }
 function draw() {
-  Spring.draw(g, art, cam, sim, s, motion);
+  Spring.draw(g, art, cam, sim, s, motion, visit);
   if (errors.length) {
     g.fillStyle = "#472828dc";
     g.fillRect(0, 0, W, 30);
@@ -109,7 +264,7 @@ function tick(now) {
   const elapsed = last ? (now - last) / 1000 : 0;
   const dt = Math.min(0.08, elapsed);
   last = now;
-  if (paused || photoMode) {
+  if (paused || photoMode || reading) {
     requestAnimationFrame(tick);
     return;
   }
@@ -117,9 +272,18 @@ function tick(now) {
   let d =
     Number(keys.has("d") || keys.has("arrowright")) -
     Number(keys.has("a") || keys.has("arrowleft"));
-  Traveller.move(motion, s, dt, d, keys.has("shift"), L - 80);
+  Journey.environment(dt, s.x);
+  if (visit) {
+    if (d && visit.stage !== "leave") leave();
+    if (!Journey.update(visit, motion, s, dt, remember)) {
+      visit = null;
+      $("visit").hidden = true;
+      $("hud").hidden = false;
+    } else story();
+  } else Traveller.move(motion, s, dt, d, keys.has("shift"), L - 80);
   let goal = Math.max(0, Math.min(L - W, s.x - W / 2));
-  cam += (goal - cam) * Math.min(1, dt * 8);
+  if (visit) goal += (visit.spot.cam - goal) * visit.zoom;
+  cam += (goal - cam) * Math.min(1, dt * (visit ? 4 : 8));
   draw();
   frames++;
   fpsClock += elapsed;
@@ -130,7 +294,14 @@ function tick(now) {
     $("status").textContent = `${fps} FPS · ${c.height}p`;
   }
   const near = places.find((p) => Math.abs(p.x - s.x) < 110);
-  const recorded = !near || s.cards.includes(near.name);
+  if (near && !s.visits.includes(near.name)) {
+    s.visits.push(near.name);
+    save();
+  }
+  const spot = Journey.nearest(s.x);
+  const label = spot?.label ?? "记录明信片";
+  if ($("action").textContent !== label) $("action").textContent = label;
+  const recorded = !spot && (!near || s.cards.includes(near.name));
   if ($("discovery").hidden !== recorded) $("discovery").hidden = recorded;
   const region =
     s.x < 1500
@@ -152,25 +323,36 @@ addEventListener("keydown", (e) => {
   if (e.repeat || !ready) return;
   if (k === "escape") {
     if (photoMode) setPhoto(false);
-    else pause(!paused);
+    else if (reading) journal(false);
+    else if (paused) pause(false);
+    else if (visit) leave();
+    else pause(true);
     return;
   }
   if (paused) return;
-  if (k === " " && e.target instanceof HTMLButtonElement) return;
-  if (["arrowleft", "arrowright", " "].includes(k)) e.preventDefault();
-  if (!photoMode) keys.add(k);
-  if (k === "e" && !photoMode) {
-    let p = places.find((p) => Math.abs(p.x - s.x) < 110);
-    if (p && !s.cards.includes(p.name)) {
-      s.cards.push(p.name);
-      save();
-      $("toast").textContent = "已记录 · " + p.name;
-      $("toast").hidden = false;
-      toastTimer = performance.now() + 2000;
-    }
+  if (k === "j" && !photoMode) {
+    journal(!reading);
+    return;
   }
-  if (k === "p") setPhoto(!photoMode);
-  if (k === " " && photoMode) photo();
+  if (reading) return;
+  if (["arrowleft", "arrowright", " "].includes(k)) e.preventDefault();
+  if (k === "p") {
+    setPhoto(!photoMode);
+    return;
+  }
+  if (photoMode) {
+    if (k === " ") photo();
+    return;
+  }
+  if (k === " " && visit) {
+    pause(true);
+    return;
+  }
+  if (k === "e") {
+    interact();
+    return;
+  }
+  keys.add(k);
 });
 addEventListener("keyup", (e) => {
   keys.delete(e.key.toLowerCase());
@@ -181,6 +363,12 @@ addEventListener("blur", () => {
   save();
 });
 addEventListener("pagehide", save);
+$("closeBook").onclick = () => journal(false);
+$("book").onclick = () => journal(true);
+$("shoot").onclick = () => setPhoto(true);
+$("hold").onclick = () => pause(true);
+$("leave").onclick = leave;
+$("accept").onclick = interact;
 $("pause").onclick = () => pause(true);
 $("camera").onclick = () => setPhoto(true);
 $("back").onclick = () => setPhoto(false);
@@ -189,6 +377,8 @@ $("resume").onclick = () => pause(false);
 $("quality").onchange = (e) => quality(e.target.value);
 $("photo").onclick = photo;
 $("reset").onclick = () => {
+  visit = null;
+  Journey.world.train = -1;
   s.x = 400;
   cam = 0;
   motion = Traveller.create();
@@ -206,6 +396,22 @@ window.__windDebug = () => ({
   photoMode,
   quality: s.quality,
   cards: [...s.cards],
+  visits: [...s.visits],
+  moments: [...s.moments],
+  reading,
+  near: Journey.nearest(s.x)?.id ?? null,
+  visit: visit
+    ? {
+        id: visit.spot.id,
+        stage: visit.stage,
+        pose: visit.pose,
+        depth: visit.depth,
+        gift: visit.gift,
+        time: visit.time,
+      }
+    : null,
+  train: Journey.trainState(),
+  effects: SpringSound.effects(),
   fps,
   face: motion.face,
   walk: motion.phase * 8,
