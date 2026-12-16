@@ -100,6 +100,54 @@ def street(browser, url, fallback):
     page.close()
 
 
+# Locate the cream band above the passenger windows. Neither the sim state
+# nor drawImage bounds would tell us if an opaque station was hiding the car.
+BAND = """() => {
+  const c = document.getElementById('view'), scale = c.width/1280;
+  const pixels = c.getContext('2d').getImageData(0, Math.round(372*scale), c.width, 1).data;
+  const xs=[];
+  for(let x=40; x<808; x++) {
+    const i = 4*Math.round(x*scale), r=pixels[i];
+    if (r>150 && r>pixels[i+1]+14 && r>pixels[i+2]+29) xs.push(x);
+  }
+  return [xs.length, xs[10], xs.at(-11)];
+}"""
+
+
+def train(browser, url):
+    page = load(browser, url, 3460)
+    keys = page.keyboard
+    keys.press('e')
+    current = 0
+
+    def shot(frame, state):
+        nonlocal current
+        page.evaluate('n=>stepFrames(n)', frame-current)
+        current = frame
+        assert page.evaluate('__windDebug().train') == state
+        return page.evaluate(BAND)
+
+    first = shot(72, 'arriving')
+    entering = shot(133, 'arriving')
+    middle = shot(187, 'arriving')
+    parked = shot(304, 'stopped')
+    assert first[0] < 35 and 130 < entering[0] < 310 and 365 < middle[0] < 515
+    assert parked[0] > 540 and parked[1] < 127 and parked[2] > 663, parked
+    keys.press('Space')
+    page.select_option('#quality','high')
+    high = page.evaluate(BAND)
+    assert high[0] > 540 and high[1] < 127 and high[2] > 663, high
+    page.select_option('#quality','low')
+    keys.press('Escape')
+    leaving = shot(660, 'departing')
+    gone = shot(800, 'away')
+    assert 230 < leaving[0] < 490 and leaving[1] > 340 and gone[0] < 35, (leaving,gone)
+    print('Window trim visible, 720p', first, entering, middle, parked, leaving, gone,
+          '1080p stop', high, flush=True)
+    page.close()
+
+
 with session() as (browser, url):
+    train(browser, url)
     for fallback in (False, True):
         street(browser, url, fallback)

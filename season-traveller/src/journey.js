@@ -54,8 +54,8 @@ const Journey = (() => {
       radius: 137,
       depth: 36,
       cam: 2720,
-      zoom: 0.37,
-      focus: 1062,
+      zoom: 0.08,
+      focus: 640,
       label: "等一班观光列车",
     },
     {
@@ -114,20 +114,28 @@ const Journey = (() => {
     };
   }
   const world = { train: -1 };
+  const arrival = 3.8,
+    departure = 8,
+    clear = 12;
   function trainState() {
-    return world.train < 0
-      ? "away"
-      : world.train < 3.8
-        ? "arriving"
-        : world.train < 8
-          ? "stopped"
-          : "departing";
+    if (world.train < 0) return "away";
+    if (world.train < arrival) return "arriving";
+    return world.train < departure ? "stopped" : "departing";
+  }
+  // Both camera angles observe the same train, even after leaving and
+  // returning to the platform. Velocity reaches zero at both ends of the stop.
+  function trainPosition(start, stop, end) {
+    const t = world.train;
+    if (t < 0) return null;
+    const brake = Math.max(0, 1 - t / arrival);
+    const drive = Math.max(0, (t - departure) / (clear - departure));
+    return stop - (stop - start) * brake ** 2 + (end - stop) * drive ** 2;
   }
   function environment(dt, x) {
     if (world.train < 0) return;
     const old = trainState();
     world.train += dt;
-    if (world.train >= 12) world.train = -1;
+    if (world.train >= clear) world.train = -1;
     if (Math.abs(x - 3590) < 610 && old !== trainState()) {
       if (trainState() === "stopped") SpringSound.cue("arrive");
       if (trainState() === "departing") SpringSound.cue("depart");
@@ -202,6 +210,7 @@ const Journey = (() => {
     environment,
     world,
     trainState,
+    trainPosition,
     giftMotion,
     ease,
   };

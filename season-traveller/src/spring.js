@@ -379,20 +379,86 @@ const Spring = (() => {
     g.fillStyle = rim;
     g.fillRect(0, 594, W, 126);
   }
-  function railcar(cam) {
-    const t = Journey.world.train;
-    if (t < 0 || cam < 2100) return;
-    const x =
-      3822 -
-      cam -
-      756 * Math.max(0, 1 - t / 3.8) ** 2 +
-      592 * Math.max(0, (t - 8) / 4) ** 2;
-    // The existing station alpha provides the columns, ticket gate and railings.
+  function tracks() {
+    // The ballast takes its texture from the existing pebble path. Recessed
+    // sleepers and a thin sunlit bevel keep the wheels on the near rail.
+    stamp("lane", 640, 731, 1280, 250);
+    stamp("verge", 197, 488, 624, 38, true);
+    stamp("verge", 740, 489, 594, 39);
+    const bed = g.createLinearGradient(0, 482, 0, 532);
+    bed.addColorStop(0, "#47363669");
+    bed.addColorStop(0.5, "#302537b3");
+    bed.addColorStop(0.83, "#57423d98");
+    bed.addColorStop(1, "#b4927400");
+    g.fillStyle = bed;
+    g.fillRect(0, 482, W, 50);
+    for (let i = -1; i < 31; i++) {
+      const x = i * 34,
+        tilt = (x - 640) * 0.021;
+      g.save();
+      g.transform(1, 0, tilt / 32, 1, x, 488);
+      g.fillStyle = "#37263196";
+      g.fillRect(-2, 2, 16, 33);
+      g.fillStyle = i % 3 ? "#705042bc" : "#876750b8";
+      g.fillRect(0, 0, 14, 32);
+      g.fillStyle = "#ffc07f92";
+      g.fillRect(12, 0, 1.5, 31);
+      g.restore();
+    }
+    for (const y of [491, 510]) {
+      g.fillStyle = "#46343ae0";
+      g.fillRect(0, y, W, 6);
+      g.fillStyle = "#9c7d6e";
+      g.fillRect(0, y + 1, W, 2);
+      g.fillStyle = "#ffe1ac";
+      g.fillRect(0, y - 1, W, 1.6);
+    }
+    g.fillStyle = "#69504490";
+    g.fillRect(0, 531, W, 3);
+    g.fillStyle = "#ffedbdc9";
+    g.fillRect(0, 534, W, 2);
+  }
+  function platform(amount) {
+    // Seen from the lake side of the same ticket gate. Clear space between
+    // the cherry and ticket window for the entire train, including both ends.
     g.save();
-    g.beginPath();
-    g.rect(3424 - cam, 380, 600, 170);
-    g.clip();
-    stamp("railcar", x, 555, 476, 163);
+    g.globalAlpha = amount;
+    stamp("grove", 1012, 484, 633, 238, true);
+    stamp("crown", 1022, 498, 566, 453);
+    stamp("bough", 45, 489, 725, 483);
+    stamp("hydrangeas", 78, 490, 375, 56);
+    tracks();
+    const x = Journey.trainPosition(-318, 411, W + 318);
+    if (x !== null) {
+      shadow(x, 510, 318, 11, 0.84);
+      // The bottom 6.5% of railcar.webp is transparent below the wheels.
+      stamp("railcar", x, 522, 570, 190);
+    }
+    shadow(1157, 563, 436, 29, 0.72);
+    stamp("stop", 1276, 569, 895, 364);
+    stamp("verge", 873, 574, 197, 33);
+    stamp("box", 826, 578, 84, 57);
+    stamp("lantern", 71, 573, 68, 208);
+    dapple(133, 540, 680, 155, 0.18);
+    stamp("hydrangeas", 28, 589, 284, 54);
+    g.restore();
+  }
+  function street(cam, scale, t, s, v) {
+    const inside =
+      v?.spot.kind === "rail" ? Journey.ease((v.progress - 0.3) / 0.44) : 0;
+    if (inside > 0) platform(inside);
+    if (inside === 1) return;
+    g.save();
+    g.globalAlpha = 1 - inside;
+    grove(cam);
+    if (cam > 1600) {
+      // In the street view the actual station, not a rectangle, occludes it.
+      const x = Journey.trainPosition(3050, 3782, 4270);
+      if (x !== null) stamp("railcar", x - cam, 555, 476, 163);
+    }
+    streetscape(cam, scale);
+    florist(cam, t, v);
+    butterflies(cam, t, s.x);
     g.restore();
   }
   function florist(cam, t, v) {
@@ -405,12 +471,13 @@ const Spring = (() => {
     g.save();
     g.translate(x, 585);
     g.rotate(-0.012 * Math.sin(t * 1.37) - reach * 0.031);
+    const opacity = g.globalAlpha;
     if (reach < 1) {
-      g.globalAlpha = 1 - reach;
+      g.globalAlpha = opacity * (1 - reach);
       g.drawImage(im, 0, 0, 200, 360, -36, -h, 68.3, h);
     }
     if (reach > 0) {
-      g.globalAlpha = reach;
+      g.globalAlpha = opacity * reach;
       g.drawImage(im, 200, 0, 232, 360, -51, -h, 79.3, h);
     }
     g.restore();
@@ -493,11 +560,7 @@ const Spring = (() => {
     g.fillRect(0, 0, W, H);
     distant(cam, t, high);
     lakeLife(cam, t);
-    grove(cam);
-    railcar(cam);
-    streetscape(cam, scale);
-    florist(cam, t, v);
-    butterflies(cam, t, s.x);
+    street(cam, scale, t, s, v);
     Traveller.draw(
       g,
       art.poses,
