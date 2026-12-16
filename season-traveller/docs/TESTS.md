@@ -1,5 +1,24 @@
 # 春日山谷 · 运行与验收
 
+## 从 187e2ff 到 e6ee7c2 的回归 · 2026-12-16
+
+- `npm run build` 生成 8,266,239 字节。通过预览暂停菜单下载，与构建副本逐字节比对一致。SHA-256 为 `aeddb73565f827efaa8c80217c55bdaebd12eac3a5b54aaafe260f839e83ea71`。
+- `npm test` 及 `WIND_ROOT=dist WIND_OFFLINE=1 npm test` 通过。两次均检查 25 张图片、两条音轨、五处视角、暂停与取景、画质切换、导出 1080p PNG、重复进入、离开后移动、投递、存档与旧档兼容。另查路面、车窗和座椅实际像素。断网测试仅由本地拦截器提供打包页面，保留浏览器站点存储，未验证 Windows 的 file 协议。
+- 影片见 [动作与停留](MOTION.md)。对比使用固定时钟。帧率单独使用浏览器原生时间测量。
+
+### 同路线短测
+
+沿用逐字节相同的 `tests/measure.py` 和分文件 HTTP 版本。Codex Cloud Linux，Chromium 156.0.8078.79，2 核配额、8 GiB。每个版本每档各测一次。从出生点按 Shift+D 约 10.5 秒，松开后等 0.8 秒，再静置采样约 3 秒。前后两次在同一云端实例的不同时段运行。[原始数据](motion/retest.json)
+
+| 分辨率 | 版本 | 就绪 ms | 跑动 FPS | 第 95 百分位 ms | 第 99 百分位 ms | 超过 50 ms 的帧数 | 静置 FPS |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 720p | 187e2ff | 1120 | 52.2 | 33.4 | 50.0 | 4 | 52.4 |
+| 720p | e6ee7c2 | 1612 | 48.7 | 33.4 | 100.0 | 18 | 51.7 |
+| 1080p | 187e2ff | 839 | 30.0 | 50.0 | 100.0 | 13 | 30.8 |
+| 1080p | e6ee7c2 | 979 | 30.6 | 50.0 | 50.1 | 7 | 26.0 |
+
+720p 平均帧率下降且长帧增多。1080p 跑动平均帧率相近，静置帧率下降。单次云端观测受调度影响，不能据此判断目标笔记本的流畅度。建议在原设备测试来回经过街巷时的帧时间，并监测两档画质切换时的峰值内存。
+
 ## 走跑对齐检查 · 2026-12-16
 
 `tests/stride.mjs` 按步行、25%、50%、75% 和奔跑五种混合比例，各在一个周期内等分 1000 步、检查双腿。以腰部局部坐标原点为基准，向前为正，单位为逻辑像素。稳态步行的最大前踝位置从 31.97 收回到 25.47，奔跑从 36.03 收回到 27.67。双膝平均前移量分别从 14.22 和 14.23 收回到 7.03 和 8.34。五组大腿与小腿长度均维持 32.05，各相邻样本的膝盖位移小于 0.4。此处每步是周期的千分之一。
@@ -18,7 +37,7 @@
 
 ## 动作与互动回归 · 2026-12-16
 
-从 [38942ee](https://github.com/lichenyyy/The-Wind-and-Distant-Places/commit/38942ee9ee5f25c373e2980185a480886771a858) 导出同一游戏目录，和本轮运行提交 [78a4200](https://github.com/lichenyyy/The-Wind-and-Distant-Places/commit/78a4200294e6a19156dba1e6ac64198f19fa9ea6) 对照。见[动态实录与时间表](MOTION.md)、[逐次采样数据](motion/samples.json)。
+从 [38942ee](https://github.com/lichenyyy/The-Wind-and-Distant-Places/commit/38942ee9ee5f25c373e2980185a480886771a858) 导出同一游戏目录，和本轮运行提交 [78a4200](https://github.com/lichenyyy/The-Wind-and-Distant-Places/commit/78a4200294e6a19156dba1e6ac64198f19fa9ea6) 对照。见[上一版动态实录](https://github.com/lichenyyy/The-Wind-and-Distant-Places/blob/187e2ffcd1109c523d3f2fde684603707fec28c7/season-traveller/docs/MOTION.md)、[逐次采样数据](motion/samples.json)。
 
 ### 实际运行
 

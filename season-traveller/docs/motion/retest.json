@@ -1,0 +1,113 @@
+{
+  "browser": "Chromium 156.0.8078.79",
+  "environment": "Codex Cloud Linux, 2 vCPU quota, 8 GiB",
+  "command": "npm run measure",
+  "187e2ff": [
+    {
+      "height": 720,
+      "ready_ms": 1120,
+      "run": {
+        "seconds": 10.516,
+        "frames": 549,
+        "fps": 52.2,
+        "p50_ms": 16.7,
+        "p95_ms": 33.4,
+        "p99_ms": 50,
+        "over50ms": 4,
+        "from": 400,
+        "to": 3845
+      },
+      "still": {
+        "seconds": 3.017,
+        "frames": 158,
+        "fps": 52.4,
+        "p50_ms": 16.7,
+        "p95_ms": 33.4,
+        "p99_ms": 50,
+        "over50ms": 1,
+        "from": 3869,
+        "to": 3869
+      }
+    },
+    {
+      "height": 1080,
+      "ready_ms": 839,
+      "run": {
+        "seconds": 10.516,
+        "frames": 315,
+        "fps": 30,
+        "p50_ms": 33.3,
+        "p95_ms": 50,
+        "p99_ms": 100,
+        "over50ms": 13,
+        "from": 401,
+        "to": 3807
+      },
+      "still": {
+        "seconds": 3.016,
+        "frames": 93,
+        "fps": 30.8,
+        "p50_ms": 33.3,
+        "p95_ms": 33.4,
+        "p99_ms": 50,
+        "over50ms": 0,
+        "from": 3831,
+        "to": 3831
+      }
+    }
+  ],
+  "e6ee7c2": [
+    {
+      "height": 720,
+      "ready_ms": 1612,
+      "run": {
+        "seconds": 10.533,
+        "frames": 513,
+        "fps": 48.7,
+        "p50_ms": 16.7,
+        "p95_ms": 33.4,
+        "p99_ms": 100,
+        "over50ms": 18,
+        "from": 401,
+        "to": 3806
+      },
+      "still": {
+        "seconds": 3.017,
+        "frames": 156,
+        "fps": 51.7,
+        "p50_ms": 16.7,
+        "p95_ms": 33.3,
+        "p99_ms": 33.4,
+        "over50ms": 0,
+        "from": 3835,
+        "to": 3835
+      }
+    },
+    {
+      "height": 1080,
+      "ready_ms": 979,
+      "run": {
+        "seconds": 10.516,
+        "frames": 322,
+        "fps": 30.6,
+        "p50_ms": 33.3,
+        "p95_ms": 50,
+        "p99_ms": 50.1,
+        "over50ms": 7,
+        "from": 402,
+        "to": 3844
+      },
+      "still": {
+        "seconds": 3.033,
+        "frames": 79,
+        "fps": 26,
+        "p50_ms": 33.4,
+        "p95_ms": 50.1,
+        "p99_ms": 50.1,
+        "over50ms": 5,
+        "from": 3868,
+        "to": 3868
+      }
+    }
+  ]
+}
