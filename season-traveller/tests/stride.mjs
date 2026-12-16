@@ -82,3 +82,42 @@ assert.deepEqual(
   new Set(["start", "walk", "run", "stop", "turn", "idle"]),
 );
 assert.ok(m.state === "idle" && m.face === 1);
+
+// Sample both legs across a full cycle, including the intermediate gaits.
+// At full weight neither knee may snap straight because a target was out
+// of reach. Coordinates are in the mirrored, belt-relative drawing space.
+for (const run of [0, 0.25, 0.5, 0.75, 1]) {
+  const sample = (phase) =>
+    Traveller.pose({ ...Traveller.create(), run, amount: 1, phase }, 0);
+  let previous = sample(0),
+    sum = 0,
+    forward = 0,
+    delta = 0;
+  for (let i = 1; i <= 1000; i++) {
+    const p = sample(i / 1000);
+    for (const [index, leg] of p.legs.entries()) {
+      const old = previous.legs[index];
+      const thigh = Math.hypot(leg.kx - leg.origin, leg.ky + p.hip);
+      const shin = Math.hypot(leg.kx - leg.x, leg.ky - leg.y);
+      assert.ok(
+        Math.abs(thigh - 32.05) < 1e-6 && Math.abs(shin - 32.05) < 1e-6,
+      );
+      delta = Math.max(delta, Math.hypot(old.kx - leg.kx, old.ky - leg.ky));
+      forward = Math.max(forward, leg.x);
+      sum += leg.kx;
+    }
+    previous = p;
+  }
+  const mean = sum / 2000;
+  console.log(
+    "Run mix",
+    run,
+    "mean knee",
+    mean.toFixed(2),
+    "max leading ankle",
+    forward.toFixed(2),
+    "peak knee change",
+    delta.toFixed(3),
+  );
+  assert.ok(mean > 4 && mean < 10 && forward < 29 && delta < 0.4);
+}

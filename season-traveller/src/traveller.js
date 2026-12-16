@@ -101,20 +101,24 @@ const Traveller = (() => {
       3.6 * run * Math.sin(Math.PI * clamp((u - 0.61) / 0.39)) ** 2;
     const sole =
       weight *
-      (lift * mix(6.8, 18.4, run) * (1 + 0.52 * Math.sin(tau * u)) + clearance);
-    const origin = side ? 2.3 : -2.3;
+      (lift * mix(6.1, 19.6, run) * (1 + 0.52 * Math.sin(tau * u)) + clearance);
+    // The boot rotates about its ankle, behind the centre of the sole.
+    // Place the socket at the belt and carry the support farther through
+    // toe-off instead of casting the leading foot ahead of the jacket.
+    const origin = (side ? 1 : -1) * mix(2.3, 1.55, weight) - 1.5 * weight;
+    const setback = mix(4.2, 6.3, run);
     // Fold the trailing shin behind the knee before swinging past the hip.
-    const sweep = lift * mix(4, 21, run) * (1 + 0.52 * Math.sin(tau * u));
-    const anchor = origin + weight * (offset - sweep);
+    const sweep = lift * mix(5, 18.5, run) * (1 + 0.52 * Math.sin(tau * u));
+    const anchor = origin + weight * (offset - setback - sweep);
     const x = anchor + pivot * (1 - Math.cos(pitch)) + 6.1 * Math.sin(pitch);
     const y = -sole - 6.1 * Math.cos(pitch) - pivot * Math.sin(pitch);
     const dx = x - origin,
       dy = y + hip;
     const d = Math.hypot(dx, dy);
-    // Intersection of two equal 32.4 px segments; knee always bends forward.
+    // Intersection of two equal 32.05 px segments; knee always bends forward.
     const bend =
       ((0.18 + 0.82 * weight) *
-        Math.sqrt(Math.max(0, 32.4 ** 2 - (d * d) / 4))) /
+        Math.sqrt(Math.max(0, 32.05 ** 2 - (d * d) / 4))) /
       Math.max(d, 0.01);
     return {
       origin,
@@ -134,7 +138,7 @@ const Traveller = (() => {
     const cycle = Math.cos(2 * tau * phase);
     const hip = mix(
       65.5,
-      mix(64 + 1.8 * cycle, 61.3 - 3.4 * cycle, run),
+      mix(66.2 + 1.25 * cycle, 63.3 - 2.65 * cycle, run),
       weight,
     );
     const legs = [
@@ -177,29 +181,40 @@ const Traveller = (() => {
   function skirt(g, p) {
     // Continuous folds, with the front supported by the advancing knee.
     const { legs, weight, run, phase, t, hip } = p;
-    const leading = legs[0].kx > legs[1].kx ? legs[0] : legs[1];
-    const knee = leading.kx,
-      bendY = leading.ky + hip;
+    const [a, b] = legs;
+    const lead = ease(0.5 + (a.kx - b.kx) / 11);
+    const knee = Math.max(a.kx, b.kx),
+      bendY = mix(b.ky, a.ky, lead) + hip;
     const hem = Math.max(...legs.map((l) => l.x));
     const swish = Math.sin(phase * tau * 2 - 1.15) * weight;
     const back =
-      -18 - weight * (8 + run * 8 + 2.3 * swish) - 0.7 * Math.sin(t * 2.7);
-    const front = 16 + weight * (Math.max(0, hem) * 0.49 + run * 3.6);
-    const bulge = Math.max(knee + 5, front - 3);
-    const y = 42 - weight * (3 + run * 10 + 2 * swish),
-      trail = y - weight * (1 + 7 * run + 2.4 * swish);
+      -18 - weight * (10 + run * 7 + 2 * swish) - 0.7 * Math.sin(t * 2.7);
+    // Let the fabric drape past the knee. The front fold follows the
+    // supporting thigh, without tracing each change of the swinging boot.
+    const front = 16 + weight * (Math.max(0, hem) * 0.24 + 1.2 * run);
+    const bulge = Math.max(knee + 4, front - 1.5);
+    const y = 42 - weight * (2 + run * 6 + 1.6 * swish),
+      trail = y - weight * (1.5 + 7 * run + 2.2 * swish);
     const lip = y - 3 - run * weight * 2;
-    const ridge = Math.min(lip - 3, bendY);
+    const ridge = Math.min(lip - 4, bendY - 2);
+    const edge = Math.max(front, bulge - weight * (1.5 + run));
     g.save();
     g.translate(0, -hip);
     const cloth = new Path2D();
     cloth.moveTo(-8, -13);
     cloth.bezierCurveTo(-12, 7, back + 7, trail - 9, back, trail);
     cloth.bezierCurveTo(back + 6, trail + 6, -14, y - 3, -5, y + 1);
-    cloth.bezierCurveTo(4, y + 5, 8, y - 1, front * 0.56, y + 0.3);
-    cloth.quadraticCurveTo(front * 0.87, y + 1, front, lip);
-    cloth.quadraticCurveTo(bulge + 1, ridge + 3, bulge, ridge - 2);
-    cloth.bezierCurveTo(bulge - 1, ridge - 11, 13, 2, 9, -13);
+    cloth.bezierCurveTo(4, y + 5, 8, y - 1, edge * 0.56, y + 0.3);
+    cloth.quadraticCurveTo(edge * 0.92, y, edge, lip);
+    cloth.bezierCurveTo(
+      edge + 0.6,
+      lip - 2,
+      bulge + 1,
+      ridge + 5,
+      bulge,
+      ridge,
+    );
+    cloth.bezierCurveTo(bulge - 2, ridge - 10, 11, 6, 9, -13);
     cloth.closePath();
     const paint = g.createLinearGradient(back, 0, front, 6);
     for (const [n, c] of [
@@ -216,17 +231,17 @@ const Traveller = (() => {
     for (let i = 0; i < 6; i++) {
       const q = i / 5,
         top = -9 + 18 * q;
-      const end = mix(back, front, q) - weight * (1 - q) * 3;
+      const end = mix(back, edge, q) - weight * (1 - q) * 3;
       g.beginPath();
       g.moveTo(top, -11);
       g.quadraticCurveTo(
-        end * 0.55 + weight * (6 + 6 * run),
+        end * 0.55 + weight * (2 + 4 * run),
         12,
         end - 1,
         y + 4,
       );
       g.lineTo(end + (i % 2 ? 5 : 2.7), y + 5);
-      g.quadraticCurveTo(end * 0.65 + 3 + weight * (5 + 6 * run), 15, top, -11);
+      g.quadraticCurveTo(end * 0.65 + 3 + weight * (1 + 4 * run), 15, top, -11);
       g.fillStyle = i % 2 ? "#89574547" : "#fff5dca6";
       g.fill();
     }
@@ -278,7 +293,7 @@ const Traveller = (() => {
       Math.sin(t * 3.8) + weight * 1.25 * Math.sin(2 * phase * tau - 0.45);
     const lean = weight * (0.062 + run * 0.169) + reach * 0.055;
     const body = () => {
-      g.translate(0, -hip);
+      g.translate(weight * 1.4, -hip);
       g.rotate(lean);
       g.scale(0.182, 0.182 + 0.002 * (1 - weight) * Math.sin(t * 2.5));
       g.translate(-260, -339);
