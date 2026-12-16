@@ -4,7 +4,7 @@ const $ = (id) => document.getElementById(id),
   g = c.getContext("2d", { alpha: false }),
   W = 1280,
   H = 720,
-  L = 4000,
+  L = Spring.length,
   K = "wind.seasons.dev.v2",
   places = [
     { x: 400, name: "樱花道路", line: "想把这阵花雨寄给你。" },
@@ -79,6 +79,14 @@ function quality(v) {
 }
 let visit = null,
   reading = false;
+function nearby() {
+  const spot = Journey.nearest(s.x);
+  if (!spot) return;
+  if (spot.id === "platform" || spot.kind === "mail" || spot.kind === "rail") {
+    if (!art.stop || (spot.kind === "rail" && !art.railcar)) return;
+  } else if (spot.kind === "seat" && !art.seat) return;
+  return spot;
+}
 function remember(key) {
   if (key === "mail") {
     if (visit?.card && !s.posted.includes(visit.card)) {
@@ -198,7 +206,7 @@ function interact() {
     }
     return;
   }
-  const spot = Journey.nearest(s.x);
+  const spot = nearby();
   const p = places.find((p) => Math.abs(p.x - s.x) < 110);
   // Keep every historical postcard location. The shop and platform
   // have slightly wider interaction zones than the old card hotspots.
@@ -362,7 +370,7 @@ function tick(now) {
     s.visits.push(near.name);
     save();
   }
-  const spot = Journey.nearest(s.x);
+  const spot = nearby();
   const label = spot?.label ?? "记录明信片";
   if ($("action").textContent !== label) $("action").textContent = label;
   const recorded = !spot && (!near || s.cards.includes(near.name));
@@ -470,7 +478,7 @@ window.__windDebug = () => ({
   visits: [...s.visits],
   moments: [...s.moments],
   reading,
-  near: Journey.nearest(s.x)?.id ?? null,
+  near: nearby()?.id ?? null,
   visit: visit
     ? {
         id: visit.spot.id,
@@ -496,6 +504,9 @@ window.__windDebug = () => ({
 });
 if (window.springBundle && location.protocol.startsWith("http"))
   $("download").hidden = false;
+c.addEventListener("contextrestored", () => {
+  if (ready) draw();
+});
 quality(s.quality);
 Promise.all(
   ASSETS.map(

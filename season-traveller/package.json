@@ -7,7 +7,7 @@
     "start": "node tools/serve.mjs",
     "build": "node tools/build.mjs",
     "preview": "node tools/serve.mjs --bundle",
-    "test": "node tests/stride.mjs && python tests/check.py",
+    "test": "node tests/stride.mjs && python tests/check.py && python tests/scenery.py",
     "measure": "python tests/measure.py"
   },
   "engines": { "node": ">=18" }

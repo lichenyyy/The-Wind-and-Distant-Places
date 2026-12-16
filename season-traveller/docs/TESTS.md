@@ -1,5 +1,11 @@
 # 春日山谷 · 运行与验收
 
+## 街景缺失的回归条件 · 2026-12-16
+
+在旧提交 `187e2ff` 的实际游戏中，保留脚本缓存索引，重新设置脱离页面的缓存画布宽度，使其像素清空。在 x=2627 清空中间一块，花店与脚下道路同时缺失。在 x=3460 和 x=3836 清空三块，分别露出列车的矩形截断边和悬空坐姿。这是可重复的故障注入，未确认原设备清空画布的原因。
+
+`python tests/scenery.py` 从街巷向右跑到站台，沿途读取主画布 y=602 的路面，在 720p、1080p、打开和关闭手账后检查座板两侧的木色像素。另一次关闭 OffscreenCanvas，验证直接绘制的回退路径。取样使用受控动画时钟，仅验证画面。
+
 ## 动作与互动回归 · 2026-12-16
 
 从 [38942ee](https://github.com/lichenyyy/The-Wind-and-Distant-Places/commit/38942ee9ee5f25c373e2980185a480886771a858) 导出同一游戏目录，和本轮运行提交 [78a4200](https://github.com/lichenyyy/The-Wind-and-Distant-Places/commit/78a4200294e6a19156dba1e6ac64198f19fa9ea6) 对照。见[动态实录与时间表](MOTION.md)、[逐次采样数据](motion/samples.json)。

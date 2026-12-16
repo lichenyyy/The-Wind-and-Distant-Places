@@ -81,12 +81,15 @@ const Spring = (() => {
     y: 410 + ((i * 73.9) % 132),
     p: i * 2.8,
   }));
-  const W = 1280,
+  const length = 4000,
+    W = 1280,
     H = 720;
-  let g, art;
+  let g,
+    art,
+    rightEdge = W;
   function stamp(name, x, base, w, h, flip = false) {
     const im = art[name];
-    if (!im || x + w / 2 < 0 || x - w / 2 > W) return;
+    if (!im || x + w / 2 < 0 || x - w / 2 > rightEdge) return;
     if (flip) {
       g.save();
       g.translate(x, base);
@@ -96,7 +99,7 @@ const Spring = (() => {
     } else g.drawImage(im, x - w / 2, base - h, w, h);
   }
   function shadow(x, y, rx, ry, alpha = 0.35) {
-    if (x + rx < 0 || x - rx > W) return;
+    if (x + rx < 0 || x - rx > rightEdge) return;
     g.save();
     g.translate(x, y);
     g.scale(rx, ry);
@@ -176,12 +179,12 @@ const Spring = (() => {
   // Precompute a softly shaded silhouette from the same cherry canopy, once.
   let cast;
   function dapple(x, y, w, h, opacity, flip = false) {
-    if (!art.bough || x + w / 2 + 0.62 * h < 0 || x - w / 2 > W) return;
+    if (!art.bough || x + w / 2 + 0.62 * h < 0 || x - w / 2 > rightEdge) return;
     if (!cast) {
       cast = document.createElement("canvas");
       cast.width = 560;
       cast.height = 328;
-      const ctx = cast.getContext("2d");
+      const ctx = cast.getContext("2d", { willReadFrequently: true });
       ctx.filter = "blur(2px)";
       ctx.drawImage(art.bough, 0, 0, 560, 328);
       ctx.filter = "none";
@@ -190,7 +193,7 @@ const Spring = (() => {
       ctx.fillRect(0, 0, 560, 328);
     }
     g.save();
-    g.globalAlpha = opacity;
+    g.globalAlpha *= opacity;
     g.translate(x, y);
     g.transform(flip ? -1 : 1, 0, -0.62, -1, 0, 0);
     g.drawImage(cast, -w / 2, -h, w, h);
@@ -203,16 +206,19 @@ const Spring = (() => {
     stamp("grove", 3080 - cam * 0.82, 559, 880, 316);
     stamp("grove", 3513 - cam * 0.82, 548, 834, 347, true);
   }
-  function path(cam) {
+  function road(cam) {
     // Two ends of the ground tile are blended offline.
     const startY = 540,
       period = 1000;
     g.fillStyle = "#e9c490";
-    g.fillRect(0, startY, W, H - startY);
+    g.fillRect(0, startY, rightEdge, H - startY);
     if (art.lane)
-      for (let x = -(cam % period); x < W; x += period) {
+      for (let x = -(cam % period); x < rightEdge; x += period) {
         g.drawImage(art.lane, x, startY, period + 0.7, 193);
       }
+  }
+  function path(cam) {
+    road(cam);
     dapple(250 - cam, 550, 852, 147, 0.2);
     dapple(1090 - cam, 550, 704, 135, 0.23, true);
     dapple(2495 - cam, 550, 587, 137, 0.18);
@@ -230,67 +236,86 @@ const Spring = (() => {
     shadow(2760 - cam, 560, 550, 31, 0.64);
     shadow(3590 - cam, 565, 589, 33, 0.7);
     stamp("shops", 2781 - cam, 567, 782, 404);
-    stamp("stop", 3576 - cam, 569, 895, 364);
     stamp("rope", 631 - cam, 556, 390, 66, true);
     stamp("rope", 1968 - cam, 554, 395, 60);
-    for (const [name, x, base, w, h, flip] of bank) {
-      shadow(x - cam, base - 6, w * 0.51, 13, 0.44);
-      stamp(name, x - cam, base, w, h, flip);
-    }
     for (const x of [265, 1692]) {
       shadow(x + 9 - cam, 570, 103, 13, 0.42);
       shadow(x - 54 - cam, 571, 15, 5, 0.64);
       shadow(x + 55 - cam, 571, 15, 5, 0.64);
       stamp("seat", x - cam, 576, 152, 85);
     }
-    for (const x of [844, 2211, 3165]) {
+    decoration(cam, false);
+  }
+  function decoration(cam, station) {
+    for (const [name, x, base, w, h, flip] of bank) {
+      if (x > 3000 !== station) continue;
+      shadow(x - cam, base - 6, w * 0.51, 13, 0.44);
+      stamp(name, x - cam, base, w, h, flip);
+    }
+    for (const x of station ? [3165] : [844, 2211]) {
       shadow(x + 12 - cam, 577, 44, 8);
       stamp("lantern", x - 16 - cam, 577, 67, 202);
     }
-    for (const x of [2295, 3109, 3935]) {
+    for (const x of station ? [3109, 3935] : [2295]) {
       shadow(x - cam, 581, 54, 8, 0.55);
       stamp("box", x - cam, 582, 81, 55, x === 2295);
     }
-    // Irregular leaves at the base of the trees soften the back edge of the path.
-    for (const x of [96, 945, 1221, 1437, 2375, 3165, 4003]) {
+    for (const x of station ? [3165, 4003] : [96, 945, 1221, 1437, 2375]) {
       stamp("verge", x - cam, 580, 269, 35, true);
     }
   }
-  // Same-depth art is static in world coordinates. Cache only the visible
-  // 640-unit strips. Reusing three surfaces bounds memory even on a long walk.
-  const strips = [];
-  const span = 640;
-  function streetscape(cam, scale) {
+
+  // A canvas can be cleared independently of an old strip's index. Transfer
+  // one complete, software-rasterised road to an immutable bitmap instead.
+  // Never keep a second resolution alive or rebuild it for a postcard.
+  let panorama;
+  function compose(scale) {
+    if (typeof OffscreenCanvas === "undefined") return null;
     const main = g;
-    const width = span * scale,
-      height = H * scale;
-    const offset = Math.round(cam * scale);
-    main.save();
-    main.scale(1 / scale, 1 / scale);
-    for (
-      let i = Math.floor(offset / width);
-      i * width < offset + W * scale;
-      i++
-    ) {
-      const slot = i % 3;
-      let page = strips[slot];
-      if (!page)
-        page = strips[slot] = { canvas: document.createElement("canvas") };
-      if (page.index !== i || page.canvas.width !== width) {
-        if (page.canvas.width !== width) {
-          page.canvas.width = width;
-          page.canvas.height = height;
-        }
-        g = page.canvas.getContext("2d");
-        g.setTransform(scale, 0, 0, scale, 0, 0);
-        g.clearRect(0, 0, span, H);
-        path(i * span);
-        page.index = i;
-        g = main;
-      }
-      main.drawImage(page.canvas, i * width - offset, 0);
+    try {
+      const surface = new OffscreenCanvas(length * scale, H * scale);
+      if (!surface.transferToImageBitmap) return null;
+      g = surface.getContext("2d", { willReadFrequently: true });
+      if (!g) return null;
+      g.scale(scale, scale);
+      rightEdge = length;
+      path(0);
+      if (g.isContextLost?.()) return null;
+      return surface.transferToImageBitmap();
+    } catch (error) {
+      if (!(error instanceof DOMException)) throw error;
+      // Unsupported or out of canvas memory. Draw the visible road directly.
+      return null;
+    } finally {
+      g = main;
+      rightEdge = W;
     }
-    main.restore();
+  }
+  function streetscape(cam, scale) {
+    if (scale >= 1 && panorama?.scale !== scale) {
+      panorama?.image?.close();
+      panorama = { scale, image: compose(scale) };
+    }
+    const image = scale >= 1 && panorama?.image;
+    if (image) {
+      g.drawImage(
+        image,
+        Math.round(cam * scale),
+        0,
+        W * scale,
+        H * scale,
+        0,
+        0,
+        W,
+        H,
+      );
+    } else path(cam);
+    if (cam + W > 2910) {
+      // The platform bench and postbox are painted into the station. Always
+      // draw these interactive objects from source, independent of the road.
+      stamp("stop", 3576 - cam, 569, 895, 364);
+      decoration(cam, true);
+    }
   }
   function petals(cam, t, high) {
     for (let i = 0; i < (high ? 64 : 34); i++) {
@@ -495,5 +520,5 @@ const Spring = (() => {
     foreground(cam, t);
     petals(cam, t, high);
   }
-  return { draw, layers };
+  return { draw, layers, length };
 })();
