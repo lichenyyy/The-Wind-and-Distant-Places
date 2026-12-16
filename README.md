@@ -1,4 +1,14 @@
-# 风与远方 · 樱花山谷
+# 风与远方 · 四季旅人
+
+本分支 `develop/2.5d-rebuild` 的开发入口是 [season-traveller](season-traveller/README.md)。进入该目录后运行 `npm start`，打开 <http://127.0.0.1:3000/>。首区春日山谷正在进行阶段 B 验收。
+
+[五处实拍对比](season-traveller/docs/REVIEW.md) · [测试记录](season-traveller/docs/TESTS.md) · [接续进度](season-traveller/PROGRESS.md) · [许可清单](season-traveller/ASSET_LICENSES.md)
+
+![春日山谷 · 湖滨实拍](season-traveller/docs/views/after-03-lake.webp)
+
+---
+
+## 以下保留旧版 3D 分支的历史说明
 
 正式开发已转入 [Unreal Engine 5.5 源工程](UE5/README.md)。保留初始提交、网页版历史和独立的 UE5 目录。当前里程碑完成源场景制作与导入工具，**仍需在装有 UE 5.5 的 Windows 电脑上首次编译、生成地图并完成实机验收**。目前没有可直接运行的 UE 游戏包。
 

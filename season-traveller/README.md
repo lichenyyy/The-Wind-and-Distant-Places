@@ -1,12 +1,49 @@
-# 风与远方 · 四季旅人（春日山谷美术集成验证）
+# 风与远方 · 四季旅人
 
-这是原 UE5 项目的独立 2.5D WIP，当前仅供首区验证，非完整游戏。无运行时依赖、无需 API Key。正式美术和车站仍未完成。
+**春日山谷　｜　阶段 B · 首区验收候选**
 
-## Windows 启动
-解压保留 `assets/art/` 与 `index.html` 的相对位置，双击 `index.html` 用 Edge/Chrome 打开；若本地文件权限限制存档或载入，使用 Python 3：在当前目录打开 PowerShell，执行 `python -m http.server 8000`，浏览器访问 http://localhost:8000/ 。该本地启动方式未在当前受限容器中完成 HTTP 验证。
+![游戏中出生点的实拍，带中文界面](docs/views/hud.webp)
 
-操作：A/D 或左右方向键移动，Shift 奔跑，E 记录附近地点，P 摄影模式，空格导出 PNG，Esc 暂停/退出摄影；暂停内切换 720p/1080p 与返回起点。
+沿樱花小路走到能看见帆船的长椅，再经过街角的面包店，抵达挂着钟的乡间车站。当前版本只开放这一段步道。站房可以观赏和记录，列车与其他季节尚未开放。
 
-测试：安装 Python Playwright（`pip install playwright` 和 `playwright install chromium`），执行 `python tests/check.py`。可使用 `CHROMIUM_PATH` 指定 Chromium。`WIND_OFFLINE=1` 直接测试 file 协议，浏览器可能限制存档或 PNG 导出；详见 PROGRESS.md。
+[五处实拍对照](docs/REVIEW.md) · [运行测试和性能](docs/TESTS.md) · [美术规范](docs/ART_DIRECTION.md) · [进度与接续](PROGRESS.md) · [资源许可](ASSET_LICENSES.md)
 
-外部素材：ASSET_DOWNLOAD_LIST.md。生成素材来源与公开许可待办：ASSET_LICENSES.md。美术规范：docs/ART_DIRECTION.md。不得将概念图当实机截图，不得在首区验收前扩图。
+## 运行
+
+Windows 11 建议用近期 Edge 或 Chrome。克隆现有开发分支之后，在游戏目录执行以下命令。已在仓库内时从第二行开始。需要 Node.js 18 或以上。无第三方运行时依赖。
+
+```powershell
+git clone --branch develop/2.5d-rebuild --single-branch https://github.com/lichenyyy/The-Wind-and-Distant-Places.git
+cd The-Wind-and-Distant-Places/season-traveller
+npm start
+```
+
+打开 <http://127.0.0.1:3000/>。已有 Python 3 时也可在同一目录执行 `python -m http.server 3000 --bind 127.0.0.1`。仓库根目录的旧版命令仍指向以前的 3D 工程。
+
+## 随身副本
+
+```powershell
+npm run build
+npm run preview
+```
+
+先停掉同端口的开发服务器。打开同一地址，在暂停菜单选择「保存离线版」。也可直接复制构建生成的 `dist/index.html`。图像、两条声音轨道、脚本、许可说明均已内嵌，无需外部服务。浏览器对本地文件的存储、下载和打开权限不同，推荐 HTTP 运行。云端已验证单文件在断网拦截环境中的完整流程，受管浏览器禁止 file 导航，尚未在 Windows 双击验证。
+
+## 操作
+
+| 键位 | 作用 |
+| --- | --- |
+| A / D 或 ← / → | 左右漫步，按住 Shift 奔跑 |
+| E | 记录附近景点，在暂停菜单查看已收集的明信片名称 |
+| P | 冻结取景，空格导出当前分辨率的无界面 PNG |
+| Esc | 退出摄影或暂停，查看最近帧率，切换分辨率、调音、回到起点 |
+
+点击右上角相机和暂停图标也能操作。首次按键或点击才会播放声音。位置、画质、明信片和音量保存在当前浏览器的站点存储。地址、端口或浏览器改变时存档相互独立。回到起点保留已收集的记录。
+
+## 项目与权限
+
+- `src/game.js` 负责加载、镜头、移动、存档、互动与导出。沿用原来的存档键，兼容旧版车站名称。
+- `src/spring.js` 负责视差、布局、图层缓存、动作图集与粒子，`src/sound.js` 管理音频，`src/style.css` 管理界面。
+- `assets/art/spring/` 和 `assets/audio/` 是运行资源。旧 18 张图留在父目录供复查。当前构建不加载它们。
+- `tools/` 使用 Node 内置库。测试使用 Python Playwright，复测见 [TESTS](docs/TESTS.md)。
+- [来源与权利边界](ASSET_LICENSES.md)和[外部筛选过程](ASSET_DOWNLOAD_LIST.md)须一同检查。两项第三方声音为 CC0。私有开发版没有为生成插画或整体代码擅自授予新的公开许可。

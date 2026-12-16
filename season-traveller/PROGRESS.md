@@ -1,4 +1,28 @@
-# 四季旅人 · 开发检查点 02（WIP）
+# 四季旅人 · 春日山谷接续入口
+
+## 最新检查点 08 · 2026-12-16
+
+阶段 B，等待首区画面验收。运行版 `46412b7178e8b32cdac12fab626268abda68bfa0`，后续文档提交以 `git log -5 --oneline` 为准。只在私有仓库的 `develop/2.5d-rebuild` 分支开发。main、archive/3d-prototype 保留在 `304ec51ce0eeef2a50d9a28cdd0386a7e17a9437`。
+
+| 提交 | 可恢复内容 |
+|---|---|
+| 1595421 | 原 Canvas 技术页，只有 index.html |
+| 4feccad | 完整 ZIP 工程恢复和 HTTP 存档测试修正。先恢复再升级，保留所有 18 张旧 WebP |
+| d82c393 | 两轨 CC0 声音和独立音量，外部素材来源审查 |
+| 43e76c7 | 首轮分层春景、街屋、站房、角色图集 |
+| a378e74 | 二、三轮实拍修订、视窗缓存与界面、浏览器回归 |
+| 46412b7 | npm 本地服务器、单文件构建、可下载离线版 |
+
+- 接手先看 [AGENTS](AGENTS.md)、[运行和构建](README.md)、[五处实拍](docs/REVIEW.md)、[测试记录](docs/TESTS.md)、[美术规范](docs/ART_DIRECTION.md)、[授权](ASSET_LICENSES.md)和[候选清单](ASSET_DOWNLOAD_LIST.md)。
+- 在 `season-traveller/` 内执行 `npm start`。测试执行 `npm test`、`npm run measure`，单文件执行 `npm run build` 后 `npm run preview`。默认 720p。WIND_OFFLINE=1 现为关网拦截磁盘资源，WIND_FILE=1 才测试直接导航。下方历史记录反映各自当时的状态。
+- 截至本轮，23 张运行图全部载入，四种樱树、独立云山湖景、街巷与车站落地。18 帧角色、明信片、摄影 PNG、存档兼容、真实音频和音量测试通过。单文件版连续六趟走完全程并反复切档。云端分文件 / 单文件跑动均值 720p 为 57.5 / 59.4 FPS，1080p 为 31.1 / 40.2 FPS，有长帧。
+- **下一步**　在 Windows 11 的 i5-13420H、16 GB、Intel UHD 设备上按测试文档复走，优先看 1080p 长帧、人物腾空和落脚、道路纹理重复、音轨平衡以及双击离线副本。尚未实测该硬件。首区未通过前继续只磨这一段。正式公开前由所有者确认生成插画和代码的许可选择。本轮未发布、未合并、未部署。
+
+---
+
+## 历史记录
+
+## 四季旅人 · 开发检查点 02（WIP）
 
 日期：2026-12-16。父检查点 `15954219443c7b0b5215474473b4c583e2d8bcfd`。旧版基线 `304ec51ce0eeef2a50d9a28cdd0386a7e17a9437`，archive/3d-prototype 保留，main 不修改。新版仅在 develop/2.5d-rebuild 的 season-traveller 目录开发。
 

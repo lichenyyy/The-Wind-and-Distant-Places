@@ -1,3 +1,5 @@
+> 在 develop/2.5d-rebuild 上，当前接续点为 season-traveller/PROGRESS.md。先读 season-traveller/AGENTS.md，所有新版运行和测试命令在该目录执行。根目录旧版 3D 进度留档，不从 UE5 待办继续。
+
 # 《风与远方》续开发约定
 
 这是已经启动的游戏项目，项目根目录是本文件所在目录。每轮开始先查看目录、阅读 PROGRESS.md、运行 git status --short --branch 和 git log -5 --oneline，再从未完成的第一项继续。保留工作区中原有的变更。不要重新初始化仓库、重做已完成阶段、用模板覆盖源码或回退别人的工作。

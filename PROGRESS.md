@@ -1,3 +1,5 @@
+> **新版分支入口**　请先读 [四季旅人进度](season-traveller/PROGRESS.md) 与 [开发约定](season-traveller/AGENTS.md)。本文件下方为旧 3D 原型历史，仅供回查。当前继续春日山谷阶段 B。
+
 # 风与远方 · 樱风山谷
 
 本目录是项目根目录。首次开发环境中的位置为 /workspace/valley。恢复时先读 AGENTS.md 和本文件，检查 git status --short --branch 和 git log -5 --oneline。按下方进度往前做，保留未提交的工作。各阶段的版本号可用 git log --oneline -- PROGRESS.md 查询。
