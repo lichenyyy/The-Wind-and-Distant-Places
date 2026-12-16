@@ -27,3 +27,7 @@ HTTP 测试 `python tests/check.py` 在本容器因 net::ERR_BLOCKED_BY_ADMINIST
 ## 检查点 04 · 声音
 
 恢复提交 `4feccad` 已推送并复核。将原页面脚本提取到 src/game.js，src/sound.js 单独管理两轨 CC0 本地音频，首次按键或点击后渐入，暂停降低音量，支持独立音量和静音。HTTP Chromium 实测两轨时间推进、静音、音量与存档，原回归仍通过。WIND_OFFLINE=1 已改为直接打开 file URL。下一步接入多层插画，复拍同一路线。
+
+## 检查点 05 · 五处景别第一轮
+
+沿用原 4000 × 720 世界、互动、相机、存档、摄影和两档画质。恢复旧版暂定车站卡片的名称映射。云端 HTTP 20 张图加载，五处实走实拍，回归通过。新版角色 18 帧。初拍问题为船和树枝重叠、草簇底边平直、老灯与花箱偏糊、FPS 条影响构图。下一步按实拍复调。此处 Chromium 受管，直接导航 file URL 报 ERR_BLOCKED_BY_ADMINISTRATOR，当前验证入口为本地 HTTP。

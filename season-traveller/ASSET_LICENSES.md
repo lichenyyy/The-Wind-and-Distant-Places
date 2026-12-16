@@ -21,3 +21,24 @@
 |---|---|---|
 | `assets/audio/forest.ogg` 山谷环境 | TinyWorlds（MP3 标签为 Rick Hoppmann） · [Forest Ambience](https://opengameart.org/content/forest-ambience) · [MP3](https://opengameart.org/sites/default/files/Forest_Ambience.mp3) | 44.74 秒，原峰值 −28.2 dB，增益 24 dB，淡入 0.1 秒、淡出 0.25 秒，80 kb/s 目标。原件 `9850aa1d0d5d66bd9c5daf8bb77c6d852e01f2f4de22f283bd5621e8bed13b75` |
 | `assets/audio/first-light.ogg` 背景音乐 | Music by Yoiyami (CC0) · [First Light Particles](https://opengameart.org/node/182244) · [WAV](https://opengameart.org/sites/default/files/first_light_particles_0.wav) | 131.72 秒，淡入 1.5 秒、淡出 5.6 秒，88 kb/s 目标。原件 `f0538a1a67450cc1d5e305fad5bc0d5d422ad809f720d695ab356e55fbe40fc5` |
+
+## 2026-12-16 · 春谷插画与动作
+
+通过本次会话的 OpenAI 图像生成工具为该项目制作。依据[使用条款中 Content / Ownership of content](https://openai.com/policies/terms-of-use/)，在适用法律允许范围内用户拥有输出，OpenAI 转让其可能拥有的输出权利。由用户指示用于本私有项目，未输入其他游戏的角色或资产。站姿和跑姿参考本次生成的步行稿。条款不保证独创性、权利可登记性或排他性。可将本表用作公开前核对清单，未擅自为所有者选择面向第三人的开源许可证。下列文件均在 `assets/art/spring/`，使用 WebP 格式。生成编号取自会话文件名。版本库仅保存实际参加合成的处理稿。
+
+| 文件名（不含 .webp） | 生成编号 | 处理与用途 |
+|---|---|---|
+| sky | 40954749-7eb6-43a6-91ef-700bb249d678 | 宽幅天空，压缩高度 |
+| cloud | 59e0bf83-77ed-48ef-9723-7be08345968a | 裁切留空，慢移积云 |
+| peaks | 6b6f5f18-ef0d-48b4-8dd5-02fbf241b5fe | 雪山，压缩高度，透明山脊 |
+| shore | 365ceb95-b3b3-4efb-85cd-668a4c165f2d | 保留林带、拱桥和远村，另投影作水中倒影 |
+| lake | 8312748a-bf63-49bd-9643-f399cdddee50 | 湖面，以低幅视差叠加独立闪光 |
+| sail、rope、seat | 29b85aea-ba05-44e3-bc9d-877577798013 | 三件独立道具，按轮廓分切并清理 alpha |
+| bough | 9530a3c0-eb78-4216-9588-009debe9a8ab | 侧伸的老樱，修正低透明度残留 |
+| veil | ee80675d-3611-41e0-9366-bee25c9bd943 | 垂枝樱，保留花串空隙 |
+| crown | 57a1c415-fcad-4433-b2d0-3c59cd55ac99 | 高冠樱，树干与林下花丛分层 |
+| shops | 7271371a-e89d-4b6f-8078-ae80e7f7d961 | 街屋立面，独立定位 |
+| stop | b022eb34-3959-4cd8-ac88-2596c938ce50 | 车站与站台，门廊透景 |
+| verge、hydrangeas、cosmos | d7f48295-2913-4557-9408-552290bfa4d6 | 分切草岸、绣球、近景野花 |
+| lane | ee430754-f56f-4cdc-b105-dee88d17f24d | 双端 340 像素平滑融合，再缩小作连续道路 |
+| traveller | e23a0529-12a8-4323-b3eb-1cecf6891fba、f8f074ee-383f-4d47-9cc7-92a01941694f、82375a8d-a9da-4aee-a481-c25a17216780 | 去空边、按躯干与靴底配准，舍弃两张抬膝过高的步行帧，以另绘迈步补帧，合并 18 帧图集 |

@@ -21,7 +21,7 @@ with sync_playwright() as p:
     page.goto((root/'index.html').as_uri() if offline else url,wait_until='load',timeout=15000)
     page.wait_for_function('window.__windDebug && window.__windDebug().ready',timeout=15000)
     state=lambda:page.evaluate('window.__windDebug()')
-    assert state()['assets']==18 and not state()['errors'],state()
+    assert state()['assets']==20 and not state()['errors'],state()
     page.wait_for_timeout(700);page.screenshot(path=str(output/'01-birth.png')); print('loaded',state())
     page.keyboard.press('e');assert '樱花道路' in state()['cards'];print('discovery PASS')
     page.wait_for_function('Object.values(__windDebug().sound).every(m=>m.time>0 && !m.error)')
