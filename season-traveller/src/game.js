@@ -38,10 +38,7 @@ let cam = Math.max(0, Math.min(L - W, s.x - W / 2)),
   paused = false,
   photoMode = false,
   last = 0,
-  face = 1,
-  walk = 0,
-  running = false,
-  idleTime = 0,
+  motion = Traveller.create(),
   sim = 0,
   frames = 0,
   fps = 0,
@@ -98,7 +95,7 @@ function photo() {
   }
 }
 function draw() {
-  Spring.draw(g, art, cam, sim, s, face, walk, running, idleTime);
+  Spring.draw(g, art, cam, sim, s, motion);
   if (errors.length) {
     g.fillStyle = "#472828dc";
     g.fillRect(0, 0, W, 30);
@@ -120,18 +117,7 @@ function tick(now) {
   let d =
     Number(keys.has("d") || keys.has("arrowright")) -
     Number(keys.has("a") || keys.has("arrowleft"));
-  const prev = s.x;
-  running = keys.has("shift");
-  s.x = Math.max(80, Math.min(L - 80, s.x + d * (running ? 330 : 170) * dt));
-  const distance = Math.abs(s.x - prev);
-  if (distance > 0) {
-    face = d;
-    idleTime = 0;
-    walk = (walk + distance / (running ? 22 : 15)) % 8 || 0.001;
-  } else {
-    walk = 0;
-    idleTime += dt;
-  }
+  Traveller.move(motion, s, dt, d, keys.has("shift"), L - 80);
   let goal = Math.max(0, Math.min(L - W, s.x - W / 2));
   cam += (goal - cam) * Math.min(1, dt * 8);
   draw();
@@ -205,9 +191,7 @@ $("photo").onclick = photo;
 $("reset").onclick = () => {
   s.x = 400;
   cam = 0;
-  walk = 0;
-  face = 1;
-  idleTime = 0;
+  motion = Traveller.create();
   save();
   pause(false);
 };
@@ -223,10 +207,11 @@ window.__windDebug = () => ({
   quality: s.quality,
   cards: [...s.cards],
   fps,
-  face,
-  walk,
-  running,
-  idleTime,
+  face: motion.face,
+  walk: motion.phase * 8,
+  running: motion.run > 0.5,
+  idleTime: motion.idle,
+  motion: { ...motion, legs: Traveller.pose(motion, sim).legs },
   sim,
   sound: SpringSound.status(),
 });

@@ -1,0 +1,356 @@
+"use strict";
+// One set of proportions for all gaits. Time advances weight transfer,
+// distance advances the two legs. All coordinates are logical road pixels.
+const Traveller = (() => {
+  const tau = 2 * Math.PI;
+  const mix = (a, b, t) => a + (b - a) * t;
+  const clamp = (x) => Math.max(0, Math.min(x, 1));
+  const ease = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x));
+  const stride = (run) => mix(104, 168, run);
+  const towards = (a, b, n) =>
+    a + Math.sign(b - a) * Math.min(Math.abs(b - a), n);
+  function create() {
+    return {
+      face: 1,
+      speed: 0,
+      phase: 0,
+      amount: 0,
+      run: 0,
+      turn: 0,
+      idle: 0,
+      state: "idle",
+    };
+  }
+  // Small substeps keep braking and stride phase consistent at both resolutions.
+  function move(m, s, dt, dir, fast, limit) {
+    while (dt > 1e-8) {
+      const h = Math.min(1 / 120, dt);
+      dt -= h;
+      if (m.turn > 0 || (dir && dir !== m.face && !m.speed)) {
+        const before = m.turn;
+        m.turn += h / 0.19;
+        if (before < 0.5 && m.turn >= 0.5) m.face *= -1;
+        if (m.turn >= 1) m.turn = 0;
+        m.amount = towards(m.amount, 0, h * 11);
+        m.idle = 0;
+        m.state = "turn";
+        continue;
+      }
+      const target =
+        dir === m.face && (dir === 1 ? s.x < limit : s.x > 80)
+          ? fast
+            ? 330
+            : 170
+          : 0;
+      const prev = m.speed;
+      m.speed = towards(prev, target, h * (target ? 1550 : 2260));
+      const x0 = s.x;
+      s.x = Math.max(
+        80,
+        Math.min(limit, s.x + (prev + m.speed) * 0.5 * h * m.face),
+      );
+      const distance = Math.abs(s.x - x0);
+      const running = ease((m.speed - 165) / 165);
+      m.run = towards(m.run, running, h * 6.5);
+      m.phase = (m.phase + distance / stride(m.run)) % 1;
+      m.amount = towards(
+        m.amount,
+        clamp(m.speed / 130),
+        h * (target ? 7.5 : 6.25),
+      );
+      if (!m.speed && !m.amount) {
+        m.idle += h;
+        m.phase = 0;
+        m.state = "idle";
+      } else {
+        m.idle = 0;
+        m.state = !target
+          ? "stop"
+          : m.amount < 0.99
+            ? "start"
+            : m.run > 0.5
+              ? "run"
+              : "walk";
+      }
+    }
+  }
+  function leg(phase, side, run, weight, hip) {
+    // Strike and push-off are 58 px apart. The planted boot travels
+    // backwards exactly as far as the player advances in world space.
+    const length = stride(run),
+      half = 29 / length;
+    const p = (phase + side * 0.5) % 1;
+    const planted = p <= half || p >= 1 - half;
+    const u = clamp((p - half) / (1 - 2 * half));
+    const lift = Math.sin(Math.PI * u) ** 2;
+    const offset = planted
+      ? -(p > 0.5 ? p - 1 : p) * length
+      : mix(-29, 29, ease(u)) - (length - 58) * u * (1 - u) * (1 - 2 * u);
+    const roll = mix(0.57, 0.92, run),
+      landing = mix(-0.18, -0.09, run);
+    const pitch =
+      weight *
+      (planted
+        ? p > 0.5
+          ? landing * (1 - ease((p - 1 + half) / 0.087))
+          : roll * ease((p / half - 0.42) / 0.58)
+        : mix(roll, landing, ease(u)) + 0.33 * lift);
+    // Roll around the supporting toe or heel, including the boot thickness.
+    const pivot = pitch > 0 ? 11.7 : -4.6;
+    const clearance =
+      3.6 * run * Math.sin(Math.PI * clamp((u - 0.61) / 0.39)) ** 2;
+    const sole =
+      weight *
+      (lift * mix(6.8, 18.4, run) * (1 + 0.52 * Math.sin(tau * u)) + clearance);
+    const origin = side ? 2.3 : -2.3;
+    // Fold the trailing shin behind the knee before swinging past the hip.
+    const sweep = lift * mix(4, 21, run) * (1 + 0.52 * Math.sin(tau * u));
+    const anchor = origin + weight * (offset - sweep);
+    const x = anchor + pivot * (1 - Math.cos(pitch)) + 6.1 * Math.sin(pitch);
+    const y = -sole - 6.1 * Math.cos(pitch) - pivot * Math.sin(pitch);
+    const dx = x - origin,
+      dy = y + hip;
+    const d = Math.hypot(dx, dy);
+    // Intersection of two equal 32.4 px segments; knee always bends forward.
+    const bend =
+      ((0.18 + 0.82 * weight) *
+        Math.sqrt(Math.max(0, 32.4 ** 2 - (d * d) / 4))) /
+      Math.max(d, 0.01);
+    return {
+      origin,
+      x,
+      y,
+      kx: origin + 0.5 * dx + dy * bend,
+      ky: -hip + 0.5 * dy - dx * bend,
+      anchor,
+      sole,
+      pitch,
+      planted,
+    };
+  }
+  function pose(m, t) {
+    const { phase, run } = m,
+      weight = ease(m.amount);
+    const cycle = Math.cos(2 * tau * phase);
+    const hip = mix(
+      65.5,
+      mix(64 + 1.8 * cycle, 61.3 - 3.4 * cycle, run),
+      weight,
+    );
+    const legs = [
+      leg(phase, 0, run, weight, hip),
+      leg(phase, 1, run, weight, hip),
+    ];
+    return { phase, run, weight, hip, legs, t };
+  }
+  function line(g, path, colour, width) {
+    g.lineWidth = width;
+    g.strokeStyle = colour;
+    g.stroke(path);
+  }
+  function boot(g, image, l, hip, near) {
+    g.save();
+    g.lineJoin = g.lineCap = "round";
+    const limb = new Path2D();
+    limb.moveTo(l.origin, -hip);
+    limb.lineTo(l.kx, l.ky);
+    limb.lineTo(l.x, l.y);
+    line(g, limb, "#855644", 7.4);
+    line(g, limb, near ? "#d79d76" : "#bc8565", 6.4);
+    g.translate(1, 0);
+    line(g, limb, near ? "#f7c69f" : "#d8a280", 4.25);
+    g.translate(l.x - 1, l.y);
+    g.rotate(l.pitch);
+    g.scale(0.182, 0.182);
+    g.translate(-235, -671);
+    const shape = new Path2D(
+      "M210 632 L247 631 L249 649 Q251 670 283 677 Q305 680 302 704 L205 707 Z",
+    );
+    g.clip(shape);
+    g.drawImage(image, 100, 313, 54, 44, 200, 626, 108, 88);
+    if (!near) {
+      g.fillStyle = "#3a22274a";
+      g.fill(shape);
+    }
+    g.restore();
+  }
+  function skirt(g, p) {
+    // Continuous folds, with the front supported by the advancing knee.
+    const { legs, weight, run, phase, t, hip } = p;
+    const leading = legs[0].kx > legs[1].kx ? legs[0] : legs[1];
+    const knee = leading.kx,
+      bendY = leading.ky + hip;
+    const hem = Math.max(...legs.map((l) => l.x));
+    const swish = Math.sin(phase * tau * 2 - 1.15) * weight;
+    const back =
+      -18 - weight * (8 + run * 8 + 2.3 * swish) - 0.7 * Math.sin(t * 2.7);
+    const front = 16 + weight * (Math.max(0, hem) * 0.49 + run * 3.6);
+    const bulge = Math.max(knee + 5, front - 3);
+    const y = 42 - weight * (3 + run * 10 + 2 * swish),
+      trail = y - weight * (1 + 7 * run + 2.4 * swish);
+    const lip = y - 3 - run * weight * 2;
+    const ridge = Math.min(lip - 3, bendY);
+    g.save();
+    g.translate(0, -hip);
+    const cloth = new Path2D();
+    cloth.moveTo(-8, -13);
+    cloth.bezierCurveTo(-12, 7, back + 7, trail - 9, back, trail);
+    cloth.bezierCurveTo(back + 6, trail + 6, -14, y - 3, -5, y + 1);
+    cloth.bezierCurveTo(4, y + 5, 8, y - 1, front * 0.56, y + 0.3);
+    cloth.quadraticCurveTo(front * 0.87, y + 1, front, lip);
+    cloth.quadraticCurveTo(bulge + 1, ridge + 3, bulge, ridge - 2);
+    cloth.bezierCurveTo(bulge - 1, ridge - 11, 13, 2, 9, -13);
+    cloth.closePath();
+    const paint = g.createLinearGradient(back, 0, front, 6);
+    for (const [n, c] of [
+      [0, "#b59880"],
+      [0.35, "#dec5a8"],
+      [0.69, "#ffebcb"],
+      [1, "#e4c7a2"],
+    ])
+      paint.addColorStop(n, c);
+    g.fillStyle = paint;
+    g.fill(cloth);
+    line(g, cloth, "#855a47", 0.8);
+    g.clip(cloth);
+    for (let i = 0; i < 6; i++) {
+      const q = i / 5,
+        top = -9 + 18 * q;
+      const end = mix(back, front, q) - weight * (1 - q) * 3;
+      g.beginPath();
+      g.moveTo(top, -11);
+      g.quadraticCurveTo(
+        end * 0.55 + weight * (6 + 6 * run),
+        12,
+        end - 1,
+        y + 4,
+      );
+      g.lineTo(end + (i % 2 ? 5 : 2.7), y + 5);
+      g.quadraticCurveTo(end * 0.65 + 3 + weight * (5 + 6 * run), 15, top, -11);
+      g.fillStyle = i % 2 ? "#89574547" : "#fff5dca6";
+      g.fill();
+    }
+    g.translate(0, -1.5);
+    line(g, cloth, "#fff2cc96", 0.85);
+    g.restore();
+  }
+  // Atlas cutouts share the same hat, hair, pack, sleeves and boots even on
+  // intermediate poses. Local pivots follow the original 480 x 720 drawing.
+  const clips = {
+    pack: new Path2D("M151 207L224 182L253 217L227 316L146 316Z"),
+    torso: new Path2D(
+      "M230 143L333 142L330 284L301 284L294 315L224 312L218 230Z",
+    ),
+    arm: new Path2D(
+      "M231 199Q258 132 289 194L281 274L290 282L286 310L245 312L239 278Z",
+    ),
+    hand: new Path2D("M254 306L282 305L302 399L293 429L258 419Z"),
+    head: new Path2D(
+      "M185 10L368 10L368 144L286 139L281 152L215 146L173 139L196 109Z",
+    ),
+    ribbon: new Path2D("M80 55L206 62L215 97L178 121L83 144Z"),
+    scarf: new Path2D("M155 141L250 143L218 184L158 194Z"),
+  };
+  function cut(g, im, name, x, y, w, h) {
+    g.save();
+    g.clip(clips[name]);
+    g.drawImage(im, x / 2, y / 2, w / 2, h / 2, x, y, w, h);
+    g.restore();
+  }
+  function arm(g, im, near, swing, p, reach) {
+    const { weight, run } = p;
+    g.save();
+    g.translate(near ? 258 : 280, 191);
+    const back = weight * (0.13 + run * 0.31);
+    g.rotate(mix(back + swing, 0.09 - (near ? 0.33 : 0.6), reach));
+    g.translate(-263, -191);
+    cut(g, im, "arm", 224, 158, 74, 156);
+    g.translate(265, 300);
+    g.rotate(mix(-weight * (0.35 + run * 1.05) - 0.08, -1.13, reach));
+    g.translate(-265, -300);
+    cut(g, im, "hand", 246, 302, 60, 124);
+    g.restore();
+  }
+  function profile(g, im, p, reach = 0, look = 0) {
+    const { phase, run, weight, hip, t, legs } = p;
+    const sway = weight * Math.sin(phase * tau + 0.18) * (0.57 + 0.24 * run);
+    const wave =
+      Math.sin(t * 3.8) + weight * 1.25 * Math.sin(2 * phase * tau - 0.45);
+    const lean = weight * (0.062 + run * 0.169) + reach * 0.055;
+    const body = () => {
+      g.translate(0, -hip);
+      g.rotate(lean);
+      g.scale(0.182, 0.182 + 0.002 * (1 - weight) * Math.sin(t * 2.5));
+      g.translate(-260, -339);
+    };
+    g.save();
+    body();
+    arm(g, im, false, sway, p, reach);
+    g.restore();
+    boot(g, im, legs[1], hip, false);
+    boot(g, im, legs[0], hip, true);
+    skirt(g, p);
+    g.save();
+    body();
+    g.save();
+    g.translate(-weight * 7, wave * 3);
+    cut(g, im, "pack", 148, 176, 110, 146);
+    g.restore();
+    cut(g, im, "torso", 213, 139, 124, 182);
+    arm(g, im, true, -sway, p, reach);
+    g.save();
+    g.translate(246, 154);
+    g.rotate(0.08 * wave + weight * 0.22);
+    g.translate(-246, -154);
+    cut(g, im, "scarf", 150, 139, 104, 59);
+    g.restore();
+    g.translate(267, 139);
+    g.rotate(-lean * 0.55 - look * 0.16 + Math.sin(t * 1.82) * 0.016);
+    g.translate(-267, -139);
+    g.save();
+    g.translate(197, 93);
+    g.rotate(0.068 * wave + 0.12 * weight);
+    g.translate(-197, -93);
+    cut(g, im, "ribbon", 80, 51, 140, 95);
+    g.restore();
+    cut(g, im, "head", 168, 6, 208, 150);
+    g.restore();
+  }
+  function view(g, im, index, t) {
+    const anchor = [236, 190, 152][index];
+    const scale = 0.181 + 0.001 * Math.sin(t * 2.3);
+    g.drawImage(
+      im,
+      240 + 212 * index,
+      0,
+      212,
+      360,
+      -anchor * 0.181,
+      -710 * scale,
+      424 * 0.181,
+      720 * scale,
+    );
+  }
+  function draw(g, im, x, m, t, shadow) {
+    if (!im) return;
+    const p = pose(m, t),
+      ground = 616;
+    const air = Math.min(...p.legs.map((l) => l.sole));
+    shadow(x + 21, ground, 61, 9, 0.33);
+    shadow(x, ground, 31, 4, Math.max(0.13, 0.47 - air * 0.033));
+    g.save();
+    g.translate(x, ground);
+    g.scale(m.face, 1);
+    const front = ease(1 - Math.abs(m.turn * 2 - 1) * 1.4);
+    if (front < 1) {
+      g.globalAlpha = 1 - front;
+      profile(g, im, p);
+    }
+    if (front > 0) {
+      g.globalAlpha = front;
+      view(g, im, 0, t);
+    }
+    g.restore();
+  }
+  return { create, move, pose, draw };
+})();

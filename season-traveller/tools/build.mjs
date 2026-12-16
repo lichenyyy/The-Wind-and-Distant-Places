@@ -10,7 +10,7 @@ for (const [dir, mime] of [
 ]) {
   const ext = mime.split("/")[1];
   for (const file of (await readdir(new URL(dir, root))).sort()) {
-    if (!file.endsWith("." + ext)) continue;
+    if (file === "traveller.webp" || !file.endsWith("." + ext)) continue;
     const path = dir + "/" + file;
     bundle[path] = "data:" + mime + ";base64," + (await read(path, "base64"));
   }

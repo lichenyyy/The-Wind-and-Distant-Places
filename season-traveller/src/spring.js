@@ -19,7 +19,7 @@ const Spring = (() => {
     "lane",
     "shops",
     "stop",
-    "traveller",
+    "poses",
     "lantern",
     "box",
     "grove",
@@ -68,10 +68,6 @@ const Spring = (() => {
     ["hydrangeas", 4318, 770, 728, 155],
     ["cosmos", 4764, 768, 675, 154],
   ];
-  const stepBob = [0, -1, 1, 1],
-    runBob = [0, -2, 1, 2];
-  const steps = [4, 5, 6, 3, 7, 8, 9, 2],
-    sprint = [10, 11, 12, 13, 14, 15, 16, 17];
   const particles = Array.from({ length: 64 }, (_, i) => ({
     x: (i * 331.3) % 1540,
     y: (i * 73.9) % 750,
@@ -294,38 +290,6 @@ const Spring = (() => {
     }
     main.restore();
   }
-  function avatar(x, face, motion, running, t, idleTime) {
-    const im = art.traveller;
-    if (!im) return;
-    const step = Math.floor(motion) % 8;
-    const frame = motion
-      ? (running ? sprint : steps)[step]
-      : idleTime % 15 > 11.6
-        ? 1
-        : 0;
-    const size = 130,
-      feet = 616;
-    shadow(x + 21, feet, 61, 9, 0.33);
-    shadow(x, feet, 29, 5, running && step % 4 === 3 ? 0.2 : 0.58);
-    g.save();
-    g.translate(x, feet);
-    g.scale(face, 1);
-    const breath = motion
-      ? (running ? runBob : stepBob)[step % 4]
-      : Math.sin(t * 2.8) * 0.85;
-    g.drawImage(
-      im,
-      (frame % 6) * 240,
-      Math.floor(frame / 6) * 230,
-      240,
-      230,
-      (-size * 120) / 230,
-      (-size * 226) / 230 - breath,
-      (size * 240) / 230,
-      size + breath,
-    );
-    g.restore();
-  }
   function petals(cam, t, high) {
     for (let i = 0; i < (high ? 64 : 34); i++) {
       const p = particles[i],
@@ -388,7 +352,7 @@ const Spring = (() => {
     g.fillStyle = rim;
     g.fillRect(0, 594, W, 126);
   }
-  function draw(ctx, images, cam, t, s, face, motion, running, idleTime) {
+  function draw(ctx, images, cam, t, s, motion) {
     g = ctx;
     art = images;
     const scale = g.canvas.width / W;
@@ -399,7 +363,7 @@ const Spring = (() => {
     distant(cam, t, high);
     grove(cam);
     streetscape(cam, scale);
-    avatar(s.x - cam, face, motion, running, t, idleTime);
+    Traveller.draw(g, art.poses, s.x - cam, motion, t, shadow);
     for (const [name, x, base, w, h, flip] of garden)
       stamp(
         name,
