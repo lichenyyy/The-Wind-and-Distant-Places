@@ -124,6 +124,25 @@ const SpringSound = (() => {
       !settings.ambience
     )
       return;
+    if (kind === "post") {
+      // A light two-part clack as the card drops behind the flap.
+      for (const [i, hz] of [395, 225].entries()) {
+        const osc = context.createOscillator(),
+          gain = context.createGain();
+        const at = context.currentTime + i * 0.09;
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(hz, at);
+        osc.frequency.exponentialRampToValueAtTime(hz * 0.36, at + 0.095);
+        gain.gain.setValueAtTime(0.001, at);
+        gain.gain.linearRampToValueAtTime(0.2, at + 0.005);
+        gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.14);
+        osc.connect(gain).connect(bus);
+        osc.start(at);
+        osc.stop(at + 0.15);
+      }
+      notes++;
+      return;
+    }
     const frequencies =
       kind === "arrive" ? [659.25, 880, 987.77] : [880, 659.25];
     frequencies.forEach((hz, i) => {

@@ -416,6 +416,7 @@ const Traveller = (() => {
     if (change > 0) {
       g.globalAlpha = 1 - (1 - change) ** 2;
       if (sit) g.translate(0, -(1 - sit) * 8);
+      if (front && !sit && !look) g.scale(m.face, 1);
       view(g, im, sit ? 2 : look ? 1 : 0, t);
       if (sit === 1 && v.time > 1) {
         // A single petal settles on the skirt, then catches the wind again.
@@ -436,6 +437,27 @@ const Traveller = (() => {
       }
       if (keepsake && (look || sit))
         peony(g, sit ? -10 : -7, sit ? -65 : -84, 0.82);
+    }
+    if (v?.posting && v.post < 0.77) {
+      // Match the slot of the painted red postbox in the station façade.
+      const a = ease(v.post / 0.54),
+        b = ease((v.post - 0.49) / 0.28);
+      g.save();
+      g.globalAlpha = settle * ease(v.post * 8);
+      g.translate(9 + 26 * a + 3 * b, -60 - 24 * a);
+      g.rotate(-0.52 * (1 - a));
+      g.scale(1 - b * 0.15, 1 - b * 0.99);
+      g.fillStyle = "#fff4ce";
+      g.strokeStyle = "#885244";
+      g.lineWidth = 0.85;
+      g.fillRect(-8, -5, 16, 10);
+      g.strokeRect(-8, -5, 16, 10);
+      g.fillStyle = "#b75b3c";
+      g.fillRect(3, -4, 3, 3);
+      g.fillStyle = "#936555";
+      g.fillRect(-6, -1, 6, 0.75);
+      g.fillRect(-6, 1, 9, 0.75);
+      g.restore();
     }
     if (v?.accept && v.gift < 1 && v.gift > 0.19) {
       const hand = ease((v.gift - 0.19) / 0.34),

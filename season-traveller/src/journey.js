@@ -58,6 +58,29 @@ const Journey = (() => {
       focus: 1062,
       label: "等一班观光列车",
     },
+    {
+      id: "post",
+      kind: "mail",
+      x: 3655,
+      trigger: 3678,
+      radius: 80,
+      depth: 52,
+      cam: 2720,
+      zoom: 0.54,
+      focus: 975,
+      label: "寄一张明信片",
+    },
+    {
+      id: "platform",
+      kind: "seat",
+      x: 3836,
+      radius: 75,
+      depth: 53,
+      cam: 2720,
+      zoom: 0.13,
+      focus: 1150,
+      label: "在站台长椅歇脚",
+    },
   ];
   const memories = {
     seat: ["长椅小憩", "一片花瓣停在膝上。我坐了一会儿，等它自己飞走。"],
@@ -68,7 +91,7 @@ const Journey = (() => {
     train: ["湖光号", "车窗一格一格滑过，靠窗的乘客正在读书。"],
   };
   function nearest(x) {
-    return stops.find((p) => Math.abs(p.x - x) <= p.radius);
+    return stops.find((p) => Math.abs((p.trigger ?? p.x) - x) <= p.radius);
   }
   const ease = (x) => {
     x = Math.max(0, Math.min(1, x));
@@ -82,6 +105,9 @@ const Journey = (() => {
       time: 0,
       gift: 0,
       accept: false,
+      card: null,
+      posting: false,
+      post: 0,
       zoom: 0,
       depth: 0,
       pose: 0,
@@ -129,7 +155,7 @@ const Journey = (() => {
       v.progress = Math.min(1, v.progress + dt / 1.12);
       if (v.progress === 1) {
         v.stage = "stay";
-        remember(spot.kind);
+        if (spot.kind !== "mail") remember(spot.kind);
         if (spot.kind === "rail" && world.train < 0) {
           world.train = 0;
           SpringSound.cue("depart");
@@ -146,12 +172,23 @@ const Journey = (() => {
       v.gift = Math.min(1, v.gift + dt / 1.8);
       if (v.gift === 1) remember("peony");
     }
+    if (v.posting && v.stage === "stay" && v.post < 1) {
+      const last = v.post;
+      v.post = Math.min(1, last + dt / 1.35);
+      if (last < 0.77 && v.post >= 0.77 && !s.posted.includes(v.card)) {
+        SpringSound.cue("post");
+        // Commit the record at the instant the card passes the slot.
+        remember("mail");
+      }
+    }
     v.depth = ease(v.progress / 0.51);
     v.pose = ease((v.progress - 0.42) / 0.58);
     v.zoom = ease(v.progress);
     return true;
   }
   function giftMotion(v) {
+    if (v?.posting)
+      return ease(v.post * 2.1) * (1 - ease((v.post - 0.74) / 0.26)) * v.pose;
     return v?.spot.kind === "flower" && v.accept
       ? ease(v.gift * 3.8) * (1 - ease((v.gift - 0.59) * 2.5)) * v.pose
       : 0;

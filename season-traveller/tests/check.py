@@ -233,10 +233,36 @@ with session() as (browser, url):
     revisit('station')
     page.wait_for_timeout(400)
     assert state()['visits']==NAMES
+    move(3640)
+    visit('post')
+    keys.press('e')
+    page.wait_for_function('__windDebug().visit.post>.18')
+    leave()
+    assert not state()['posted'], 'cancelled before insertion'
+    visit('post', True)
+    keys.press('q')
+    assert state()['visit']['card']==NAMES[1]
+    page.screenshot(path=str(output/'pick.png'))
+    keys.press('e')
+    page.wait_for_function('__windDebug().visit.post>.36')
+    keys.press('q')
+    keys.press('e')
+    page.screenshot(path=str(output/'posting.png'))
+    page.wait_for_function('__windDebug().visit.post===1')
+    assert state()['posted']==NAMES[1:2]
+    keys.press('e')
+    keys.press('j')
+    assert '已寄 · 湖滨观景点' in page.locator('#notes').inner_text()
+    keys.press('Escape')
+    leave()
+    assert state()['posted']==NAMES[1:2]
+    move(3800)
+    visit('platform')
+    leave()
     before_reload=state()
     page.reload()
     page.wait_for_function(READY)
-    for field in ('cards','visits','moments'):
+    for field in ('cards','visits','moments','posted'):
         assert state()[field]==before_reload[field]
     assert not state()['visit'] and not state()['reading']
     assert state()['moments']==['seat','look','flower','peony','rail','train']
@@ -275,7 +301,18 @@ with session() as (browser, url):
         page.reload()
         page.wait_for_function(READY)
         assert state()['x']==expected and state()['quality']=='low' and state()['cards']==cards
-        assert state()['moments']==[]
+        assert state()['moments']==[] and state()['posted']==[]
+    # An empty mailbox must not create a card. A legacy station name may
+    # be restored, but injected or duplicate entries cannot create notes.
+    page.evaluate("""()=>sessionStorage.fixture=JSON.stringify({x:3685,posted:['x'],moments:['unknown']})""")
+    page.reload()
+    page.wait_for_function(READY)
+    visit('post',True)
+    assert state()['visit']['card'] is None and page.locator('#send').is_hidden()
+    keys.press('e')
+    assert not state()['posted'] and not state()['moments']
+    leave()
+    print('Mailbox cancellation, posting, persistence, empty state and platform PASS')
     assert not cancelled_media - completed_media, cancelled_media - completed_media
     assert not errors, errors
     print('PASS: 5 views, both boundaries, persistence, migration, malformed save, network, console',output)

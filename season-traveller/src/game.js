@@ -7,10 +7,10 @@ const $ = (id) => document.getElementById(id),
   L = 4000,
   K = "wind.seasons.dev.v2",
   places = [
-    { x: 400, name: "樱花道路" },
-    { x: 1900, name: "湖滨观景点" },
-    { x: 2730, name: "湖畔街巷" },
-    { x: 3460, name: "乡间车站" },
+    { x: 400, name: "樱花道路", line: "想把这阵花雨寄给你。" },
+    { x: 1900, name: "湖滨观景点", line: "白帆很慢，今天也慢慢过吧。" },
+    { x: 2730, name: "湖畔街巷", line: "这条小街有面包和花的香气。" },
+    { x: 3460, name: "乡间车站", line: "下一声铃响时，我会想起这里。" },
   ];
 const ASSETS = Spring.layers;
 const art = {};
@@ -21,6 +21,7 @@ const fallback = () => ({
   cards: [],
   visits: [],
   moments: [],
+  posted: [],
 });
 let s = fallback();
 function cleanList(list, names) {
@@ -47,6 +48,7 @@ try {
           ),
         ]
       : [];
+    s.posted = cleanList(a.posted, s.cards);
   }
 } catch {}
 const keys = new Set();
@@ -78,6 +80,13 @@ function quality(v) {
 let visit = null,
   reading = false;
 function remember(key) {
+  if (key === "mail") {
+    if (visit?.card && !s.posted.includes(visit.card)) {
+      s.posted.push(visit.card);
+      save();
+    }
+    return;
+  }
   if (!s.moments.includes(key)) {
     s.moments.push(key);
     save();
@@ -105,6 +114,30 @@ function setPhoto(v) {
   photoMode = v;
   panels();
 }
+function paintCard(name, id) {
+  const place = places.find((p) => p.name === name) ?? places[0];
+  const frame = $(id).getContext("2d");
+  // Redraw a postcard only when a page is opened, never every frame.
+  const photo = { ...s, x: place.x, quality: "low" };
+  Spring.draw(
+    frame,
+    art,
+    Math.max(0, Math.min(L - W, photo.x - W / 2)),
+    sim,
+    photo,
+    Traveller.create(),
+  );
+}
+function nextCard() {
+  if (visit?.spot.kind !== "mail" || (visit.posting && visit.post < 1)) return;
+  const unsent = s.cards.filter((name) => !s.posted.includes(name));
+  visit.card = unsent.length
+    ? unsent[(unsent.indexOf(visit.card) + 1) % unsent.length]
+    : null;
+  visit.posting = false;
+  visit.post = 0;
+  if (visit.card) paintCard(visit.card, "stamp");
+}
 function journal(v) {
   reading = v;
   panels();
@@ -121,23 +154,19 @@ function journal(v) {
     p.append(b, text);
     notes.append(p);
   }
+  for (const card of s.posted) {
+    const p = document.createElement("p"),
+      b = document.createElement("b");
+    b.textContent = "已寄 · " + card;
+    p.append(b, places.find((a) => a.name === card).line);
+    notes.append(p);
+  }
   if (!notes.childElementCount)
     notes.textContent = "春风正好。今天想在哪儿多坐一会儿呢？";
   const collection = $("collection");
   collection.replaceChildren();
   function printCard(name) {
-    const place = places.find((p) => p.name === name) ?? places[0];
-    const frame = $("print").getContext("2d");
-    // Redraw a postcard only when a page is opened, never every frame.
-    const photo = { ...s, x: place.x, quality: "low" };
-    Spring.draw(
-      frame,
-      art,
-      Math.max(0, Math.min(L - W, photo.x - W / 2)),
-      sim,
-      photo,
-      Traveller.create(),
-    );
+    paintCard(name, "print");
     $("caption").textContent = name || "旅程的第一页";
     for (const button of collection.children)
       button.setAttribute("aria-pressed", String(button.textContent === name));
@@ -158,6 +187,15 @@ function interact() {
       !s.moments.includes("peony")
     )
       visit.accept = true;
+    if (
+      visit.stage === "stay" &&
+      visit.spot.kind === "mail" &&
+      visit.card &&
+      !visit.posting
+    ) {
+      SpringSound.prepare();
+      visit.posting = true;
+    }
     return;
   }
   const spot = Journey.nearest(s.x);
@@ -180,6 +218,7 @@ function interact() {
   if (!spot) return;
   if (spot.kind === "rail") SpringSound.prepare();
   visit = Journey.begin(spot);
+  if (spot.kind === "mail") nextCard();
   panels();
   story();
 }
@@ -196,7 +235,32 @@ function story() {
   const flower = kind === "flower",
     rail = kind === "rail",
     given = s.moments.includes("peony");
-  $("visit").classList.toggle("quiet", stay && time > 4 && !rail && !flower);
+  const postal = kind === "mail";
+  $("visit").classList.toggle(
+    "quiet",
+    stay && time > 4 && !rail && !flower && !postal,
+  );
+  $("postcard").hidden = !postal || !stay;
+  if (postal && stay) {
+    const { card, post, posting } = visit,
+      sent = post === 1;
+    $("stamp").hidden = !card;
+    $("send").hidden = !card || posting;
+    $("switchCard").hidden =
+      (posting && !sent) || s.cards.length - s.posted.length < (sent ? 1 : 2);
+    label(
+      "address",
+      card ? (sent ? "已寄出 · " : "寄给远方 · ") + card : "春谷邮筒",
+    );
+    label(
+      "wish",
+      card
+        ? places.find((p) => p.name === card).line
+        : s.cards.length
+          ? "带来的明信片都寄出去了。"
+          : "在喜欢的景点按 E 留一张明信片吧。",
+    );
+  }
   $("story").hidden = !stay || (!flower && !rail);
   $("accept").hidden = !flower || given || accept;
   $("story").classList.toggle("rail", rail);
@@ -348,6 +412,10 @@ addEventListener("keydown", (e) => {
     pause(true);
     return;
   }
+  if (k === "q" && visit?.stage === "stay") {
+    nextCard();
+    return;
+  }
   if (k === "e") {
     interact();
     return;
@@ -369,6 +437,8 @@ $("shoot").onclick = () => setPhoto(true);
 $("hold").onclick = () => pause(true);
 $("leave").onclick = leave;
 $("accept").onclick = interact;
+$("send").onclick = interact;
+$("switchCard").onclick = nextCard;
 $("pause").onclick = () => pause(true);
 $("camera").onclick = () => setPhoto(true);
 $("back").onclick = () => setPhoto(false);
@@ -396,6 +466,7 @@ window.__windDebug = () => ({
   photoMode,
   quality: s.quality,
   cards: [...s.cards],
+  posted: [...s.posted],
   visits: [...s.visits],
   moments: [...s.moments],
   reading,
@@ -407,6 +478,8 @@ window.__windDebug = () => ({
         pose: visit.pose,
         depth: visit.depth,
         gift: visit.gift,
+        card: visit.card,
+        post: visit.post,
         time: visit.time,
       }
     : null,
