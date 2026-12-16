@@ -120,3 +120,7 @@ HTTP 测试 `python tests/check.py` 在本容器因 net::ERR_BLOCKED_BY_ADMINIST
 ## 检查点 07 · 可携带版本
 
 `a378e74` 已同步。增加无运行依赖的 Node 启动、构建与预览。单文件内嵌 23 个 WebP、两段 Opus 及来源说明。以 `WIND_ROOT=dist WIND_OFFLINE=1` 完成回归，并验证“保存离线版”下载与构建产物一致。系统不允许直接打开 file URL，本机双击行为仍需确认。开发服务器实测 HTTP 206 音频字节范围请求。Chromium 读取时会取消首个范围并改取尾段，回归需同一资源有完成请求且实际解码播放，无其他错误才通过。环境声与音乐连续循环测试通过。下一步归档对照实拍、同路线测帧数据、给 Windows 验收入口。
+
+## 检查点 17 · 第一章设计
+
+从开发分支 9d3fa77 的干净工作树开始。先在 Chromium 156 执行原版 npm test，步态、全程 HTTP 和实际像素检查通过。四岸方位、十二年前的时间证据、新路段与本章触发顺序见 docs/WORLD_MAP.md、docs/STORY_BIBLE.md、docs/SPRING_CHAPTER.md。本节点只保存设计，下一步接入春谷分段与演出。
