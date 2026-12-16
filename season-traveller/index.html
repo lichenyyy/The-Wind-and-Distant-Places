@@ -1,48 +1,201 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>风与远方 · 四季旅人</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#122b36;color:#f8f4e8;font:16px system-ui,sans-serif;display:grid;place-items:center;min-height:100vh}main{width:min(100vw,177.7778vh);position:relative;overflow:hidden}canvas{width:100%;display:block}#hud{position:absolute;inset:0;pointer-events:none;padding:2.2%;display:flex;flex-direction:column;justify-content:space-between;text-shadow:0 1px 4px #172c44}h1{font:600 clamp(16px,3vw,34px) Georgia,'Microsoft YaHei',serif;letter-spacing:.14em;margin:0}#region{font-size:clamp(10px,1.3vw,15px);letter-spacing:.15em;margin:6px 0}#status{font-size:12px;position:absolute;right:2%;top:2%;background:#162e45b8;padding:8px 12px;border-radius:5px}#hint{font-size:clamp(10px,1.3vw,15px);background:#172e40b9;padding:9px 14px;align-self:flex-start;border-radius:6px;max-width:96%;margin:0}#toast{position:absolute;top:18%;left:50%;transform:translateX(-50%);background:#213344d9;border:1px solid #fff4;border-radius:9px;padding:12px 20px;white-space:nowrap}#panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#163443ee;border:1px solid #ffffff55;padding:24px;border-radius:12px;min-width:min(360px,90%);box-shadow:0 12px 80px #091e4270}button,select{font:inherit;padding:8px 12px;background:#e7e5d7;border:0;border-radius:5px;color:#25404e;cursor:pointer}button:focus-visible,select:focus-visible{outline:3px solid #efbd8c}#loading{position:absolute;inset:0;display:grid;place-items:center;background:#122b36}#photoHint{position:absolute;bottom:3%;left:50%;transform:translateX(-50%);font-size:13px;padding:8px 16px;background:#173344c9;border-radius:6px}[hidden]{display:none!important}
-</style></head><body>
-<main><canvas id="view" width="1280" height="720" aria-label="春日山谷"></canvas><div id="hud"><div><h1>风与远方</h1><p id="region">四季旅人 · 春日山谷</p><span id="status"></span></div><p id="hint"></p></div><div id="toast" hidden></div><div id="photoHint" hidden>空格 保存照片 · P 或 Esc 返回</div><section id="panel" hidden><h2>旅途暂停</h2><p>美术集成验证 · 非正式版本</p><p><label>画质 <select id="quality"><option value="low">低 · 720p</option><option value="high">高 · 1080p</option></select></label></p><p id="cards"></p><p><button id="resume">继续旅行</button> <button id="photo">保存 PNG</button></p><button id="reset">返回起点</button></section><div id="loading">正在准备春日风景…</div></main>
-<script>
-'use strict';
-const $=id=>document.getElementById(id),c=$('view'),g=c.getContext('2d',{alpha:false}),W=1280,H=720,L=4000,K='wind.seasons.dev.v2',GROUND=566,places=[{x:400,name:'樱花道路'},{x:1900,name:'湖滨观景点'},{x:3400,name:'乡间车站（暂定）'}];
-const ASSETS=['valley','path','wall','bank','cherry','bench','lamp','planter','grass','hydrangea','flowers','shrub','idle','walk-0','walk-1','walk-2','walk-3','walk-4']; const art={}; let errors=[];
-const fallback=()=>({x:400,quality:'low',cards:[]});let s=fallback();
-try{const a=JSON.parse(localStorage.getItem(K));if(a&&typeof a==='object'){s.x=Number.isFinite(a.x)?Math.max(80,Math.min(L-80,a.x)):400;s.quality=a.quality==='high'?'high':'low';s.cards=Array.isArray(a.cards)?[...new Set(a.cards.filter(v=>places.some(p=>p.name===v)))]:[]}}catch{}
-const keys=new Set();let cam=Math.max(0,Math.min(L-W,s.x-W/2)),paused=false,photoMode=false,last=0,face=1,walk=0,sim=0,frames=0,fps=0,fpsClock=0,toastTimer=0,ready=false;
-function save(){try{localStorage.setItem(K,JSON.stringify(s))}catch{}}
-function quality(v){s.quality=v==='high'?'high':'low';c.width=s.quality==='high'?1920:1280;c.height=s.quality==='high'?1080:720;$('quality').value=s.quality;save()}
-function pause(v){paused=v;keys.clear();$('panel').hidden=!v;$('cards').textContent='旅途明信片：'+(s.cards.join('、')||'暂无')}
-function setPhoto(v){photoMode=v;keys.clear();$('hud').hidden=v;$('photoHint').hidden=!v;$('toast').hidden=true}
-function photo(){if(!ready)return;c.toBlob(b=>{if(!b)return;const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='wind-traveller.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),1500)},'image/png')}
-function sprite(name,x,base,h,flip=false){const im=art[name];if(!im)return;let w=h*im.naturalWidth/im.naturalHeight;if(x+w/2<0||x-w/2>W)return;g.save();g.translate(x,base);if(flip)g.scale(-1,1);g.drawImage(im,-w/2,-h,w,h);g.restore()}
-function tile(name,y,h,offset){const im=art[name];if(!im)return;let w=h*im.naturalWidth/im.naturalHeight;for(let x=-((offset%w+w)%w);x<W;x+=w)g.drawImage(im,x,y,w+.6,h)}
-// Stable placement, no per-frame random sampling. Layers: backdrop, shrubs, trees/props, path, avatar, foreground wall/flowers.
-const trees=[[-90,400],[190,330],[1130,300],[1520,290],[2250,300],[2800,345],[3150,320],[3850,380],[4220,320]];
-const bushes=Array.from({length:35},(_,i)=>({x:i*128-100,n:['shrub','flowers','hydrangea','grass'][i%4],h:35+(i*37%35)}));
-const front=Array.from({length:25},(_,i)=>({x:i*182-170,n:['hydrangea','flowers','grass','shrub'][i%4],h:60+i*23%65}));
-const particles=Array.from({length:40},(_,i)=>({x:(i*331.3)%1500,y:(i*73.9)%720,r:2+i%4,p:i*1.7}));
-function draw(){g.setTransform(c.width/W,0,0,c.height/H,0,0);g.fillStyle='#a9d5e3';g.fillRect(0,0,W,H);const bg=art.valley;
-// Background image is wider than viewport at the chosen scale. Pan inside it; never wrap or reveal a seam.
-if(bg){const height=960,width=height*bg.naturalWidth/bg.naturalHeight,pan=(cam/(L-W))*(width-W);g.drawImage(bg,-pan,-175,width,height)}
-// Painted bank creates a continuous grounding edge before the main path.
-g.fillStyle='#83975b';g.fillRect(0,GROUND-47,W,49);tile('bank',GROUND-47,49,cam*.76);
-for(const p of bushes)sprite(p.n,p.x-cam*.76,GROUND-1,p.h);
-for(const [x,h] of trees)sprite('cherry',x-cam,GROUND-1,h);
-for(const x of [400,1900,3400]){sprite('bench',x-cam-115,GROUND+2,86);sprite('lamp',x-cam+90,GROUND+2,200);sprite('planter',x-cam+185,GROUND+2,68)}
-// Foreground road has a real sampled painted texture, repeated with mirrored seam edges.
-g.fillStyle='#d5bda8';g.fillRect(0,GROUND-2,W,100);tile('path',GROUND-2,80,cam);g.fillStyle='#aa9791';g.fillRect(0,GROUND+78,W,H-GROUND-93);tile('wall',GROUND+78,118,cam*1.12);
-// Character feet align to walking plane; sprite frames and direction change independently of scenery.
-const px=s.x-cam,base=GROUND+64;g.fillStyle='#393b4a30';g.beginPath();g.ellipse(px,base-2,24,5,0,0,Math.PI*2);g.fill();sprite(walk>0?'walk-'+Math.floor(walk%5):'idle',px,base,122,face<0);
-for(const p of front)sprite(p.n,p.x-cam*1.16,H+9,p.h);
-// Small bounded drifting petals, low grade renders half the count.
-for(let i=0;i<(s.quality==='high'?40:20);i++){const p=particles[i],x=((p.x+sim*13+Math.sin(sim*.55+p.p)*45-cam*.08)%1500+1500)%1500-110,y=(p.y+sim*(13+i%5))%H;g.save();g.translate(x,y);g.rotate(sim*.5+p.p);g.fillStyle=i%3===0?'#fff1f6bf':'#f5b9c5bc';g.beginPath();g.ellipse(0,0,p.r*1.25,p.r*.6,0,0,Math.PI*2);g.fill();g.restore()}
-if(errors.length){g.fillStyle='#472828dc';g.fillRect(0,0,W,30);g.fillStyle='#fff';g.font='16px sans-serif';g.textAlign='left';g.fillText('素材缺失：'+errors.join(', '),15,21)} }
-function tick(now){let dt=last?Math.min(.05,(now-last)/1000):0;last=now;if(!paused&&!photoMode){sim+=dt;let d=Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft'));if(d){face=d;walk=(walk+dt*(keys.has('shift')?12:8))||.001}else walk=0;s.x=Math.max(80,Math.min(L-80,s.x+d*(keys.has('shift')?330:170)*dt));let goal=Math.max(0,Math.min(L-W,s.x-W/2));cam+=(goal-cam)*Math.min(1,dt*8)}draw();frames++;fpsClock+=dt;if(fpsClock>=.6){fps=Math.round(frames/fpsClock);frames=0;fpsClock=0;$('status').textContent=`${fps} FPS · ${c.width}×${c.height} · 美术验证`;}const near=places.find(p=>Math.abs(p.x-s.x)<110);$('hint').textContent=near?'E 记录 · '+near.name+'　 A/D 漫步　P 摄影':'A/D 或 ←/→ 漫步 · Shift 奔跑 · P 摄影 · Esc 暂停';$('region').textContent='四季旅人 · '+(s.x<1150?'樱花道路':s.x<2650?'湖滨观景点':'车站方向（未完成）');if(toastTimer&&now>toastTimer){$('toast').hidden=true;toastTimer=0}requestAnimationFrame(tick)}
-addEventListener('keydown',e=>{if(e.target instanceof HTMLSelectElement)return;let k=e.key.toLowerCase();if(['arrowleft','arrowright',' '].includes(k))e.preventDefault();keys.add(k);if(e.repeat||!ready)return;if(k==='escape'){if(photoMode)setPhoto(false);else pause(!paused);return}if(paused)return;if(k==='e'&&!photoMode){let p=places.find(p=>Math.abs(p.x-s.x)<110);if(p&&!s.cards.includes(p.name)){s.cards.push(p.name);save();$('toast').textContent='已记录 · '+p.name;$('toast').hidden=false;toastTimer=performance.now()+2000}}if(k==='p')setPhoto(!photoMode);if(k===' '&&photoMode)photo()});
-addEventListener('keyup',e=>{keys.delete(e.key.toLowerCase());save()});addEventListener('blur',()=>{keys.clear();save()});addEventListener('pagehide',save);$('resume').onclick=()=>pause(false);$('quality').onchange=e=>quality(e.target.value);$('photo').onclick=photo;$('reset').onclick=()=>{s.x=400;cam=0;save();pause(false)};
-// Useful test surface: read-only snapshots. Do not bypass gameplay to exercise input.
-window.__windDebug=()=>({ready,assets:Object.keys(art).length,errors:[...errors],x:s.x,cam,paused,photoMode,quality:s.quality,cards:[...s.cards],fps,face});
-quality(s.quality);Promise.all(ASSETS.map(n=>new Promise(resolve=>{let im=new Image();im.onload=()=>{art[n]=im;resolve()};im.onerror=()=>{errors.push(n);resolve()};im.src='assets/art/'+n+'.webp'}))).then(()=>{ready=true;$('loading').hidden=true;requestAnimationFrame(tick)});
-</script></body></html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>风与远方 · 四季旅人</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #122b36;
+        color: #f8f4e8;
+        font:
+          16px system-ui,
+          sans-serif;
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+      }
+      main {
+        width: min(100vw, 177.7778vh);
+        position: relative;
+        overflow: hidden;
+      }
+      canvas {
+        width: 100%;
+        display: block;
+      }
+      #hud {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        padding: 2.2%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        text-shadow: 0 1px 4px #172c44;
+      }
+      h1 {
+        font:
+          600 clamp(16px, 3vw, 34px) Georgia,
+          "Microsoft YaHei",
+          serif;
+        letter-spacing: 0.14em;
+        margin: 0;
+      }
+      #region {
+        font-size: clamp(10px, 1.3vw, 15px);
+        letter-spacing: 0.15em;
+        margin: 6px 0;
+      }
+      #status {
+        font-size: 12px;
+        position: absolute;
+        right: 2%;
+        top: 2%;
+        background: #162e45b8;
+        padding: 8px 12px;
+        border-radius: 5px;
+      }
+      #hint {
+        font-size: clamp(10px, 1.3vw, 15px);
+        background: #172e40b9;
+        padding: 9px 14px;
+        align-self: flex-start;
+        border-radius: 6px;
+        max-width: 96%;
+        margin: 0;
+      }
+      #toast {
+        position: absolute;
+        top: 18%;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #213344d9;
+        border: 1px solid #fff4;
+        border-radius: 9px;
+        padding: 12px 20px;
+        white-space: nowrap;
+      }
+      #panel {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        background: #163443ee;
+        border: 1px solid #ffffff55;
+        padding: 24px;
+        border-radius: 12px;
+        min-width: min(360px, 90%);
+        box-shadow: 0 12px 80px #091e4270;
+      }
+      button,
+      select {
+        font: inherit;
+        padding: 8px 12px;
+        background: #e7e5d7;
+        border: 0;
+        border-radius: 5px;
+        color: #25404e;
+        cursor: pointer;
+      }
+      button:focus-visible,
+      select:focus-visible {
+        outline: 3px solid #efbd8c;
+      }
+      #loading {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: #122b36;
+      }
+      #photoHint {
+        position: absolute;
+        bottom: 3%;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 13px;
+        padding: 8px 16px;
+        background: #173344c9;
+        border-radius: 6px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .audio {
+        display: grid;
+        gap: 0.5rem;
+      }
+      .audio label {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+      }
+      .audio input {
+        accent-color: #e0af80;
+      }
+      #panel {
+        max-height: 95%;
+        overflow: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <canvas
+        id="view"
+        width="1280"
+        height="720"
+        aria-label="春日山谷"
+      ></canvas>
+      <div id="hud">
+        <div>
+          <h1>风与远方</h1>
+          <p id="region">四季旅人 · 春日山谷</p>
+          <span id="status"></span>
+        </div>
+        <p id="hint"></p>
+      </div>
+      <div id="toast" hidden></div>
+      <div id="photoHint" hidden>空格 保存照片 · P 或 Esc 返回</div>
+      <section id="panel" hidden>
+        <h2>旅途暂停</h2>
+        <p>美术集成验证 · 非正式版本</p>
+        <p>
+          <label
+            >画质
+            <select id="quality">
+              <option value="low">低 · 720p</option>
+              <option value="high">高 · 1080p</option>
+            </select></label
+          >
+        </p>
+        <div class="audio">
+          <label
+            >山谷环境
+            <input id="ambience" type="range" min="0" max="100" step="1"
+          /></label>
+          <label
+            >背景音乐 <input id="music" type="range" min="0" max="100" step="1"
+          /></label>
+          <label><input type="checkbox" id="mute" /> 静音</label>
+          <small id="soundStatus" role="status"></small>
+        </div>
+        <p id="cards"></p>
+        <p>
+          <button id="resume">继续旅行</button>
+          <button id="photo">保存 PNG</button>
+        </p>
+        <button id="reset">返回起点</button>
+      </section>
+      <div id="loading">正在准备春日风景…</div>
+    </main>
+    <script src="src/sound.js"></script>
+    <script src="src/game.js"></script>
+  </body>
+</html>

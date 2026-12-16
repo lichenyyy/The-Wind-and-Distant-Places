@@ -7,6 +7,6 @@
 
 操作：A/D 或左右方向键移动，Shift 奔跑，E 记录附近地点，P 摄影模式，空格导出 PNG，Esc 暂停/退出摄影；暂停内切换 720p/1080p 与返回起点。
 
-测试：安装 Python Playwright（`pip install playwright` 和 `playwright install chromium`），执行 `python tests/check.py`。可使用 `CHROMIUM_PATH` 指定 Chromium。`WIND_OFFLINE=1` 是不导航的内嵌资源测试，存档仅模拟；详见 PROGRESS.md。
+测试：安装 Python Playwright（`pip install playwright` 和 `playwright install chromium`），执行 `python tests/check.py`。可使用 `CHROMIUM_PATH` 指定 Chromium。`WIND_OFFLINE=1` 直接测试 file 协议，浏览器可能限制存档或 PNG 导出；详见 PROGRESS.md。
 
 外部素材：ASSET_DOWNLOAD_LIST.md。生成素材来源与公开许可待办：ASSET_LICENSES.md。美术规范：docs/ART_DIRECTION.md。不得将概念图当实机截图，不得在首区验收前扩图。

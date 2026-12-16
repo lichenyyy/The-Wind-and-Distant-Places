@@ -23,3 +23,7 @@ HTTP 测试 `python tests/check.py` 在本容器因 net::ERR_BLOCKED_BY_ADMINIST
 开发分支基线 1595421。上传 ZIP 的 SHA-256 为 `f19f2cdff88f5dab2296e5d2ad2b3221eda02d5f181d96f8692c9e76f2de06b2`。29 项 CRC 正常，25 个工程文件已对照恢复，4 张旧测试图单留作对比。初始对比仅 index.html 与远端同名。旧工程不动。沿用生成记录，仅私有开发，未给生成输出另授开源许可。
 
 使用系统 Chromium 156 和 Python Playwright 执行 `CHROMIUM_PATH=/usr/bin/chromium python tests/check.py`，本轮本地 HTTP 已通。18/18 WebP 解码、跑动、道路和湖滨明信片、暂停、两档画质、摄影导出 PNG（3,324,184 字节）、真实 localStorage 重载及坏档回退均通过，无页面异常和失败请求。原测试在 pagehide 自动保存之前写入坏档，重载时被覆盖。改为在新文档初始化时注入，游戏逻辑未变。npm 可下载。下一步在此版本上复拍五处、审查外部授权并升级首区美术。此记录之后以最新段落为准。
+
+## 检查点 04 · 声音
+
+恢复提交 `4feccad` 已推送并复核。将原页面脚本提取到 src/game.js，src/sound.js 单独管理两轨 CC0 本地音频，首次按键或点击后渐入，暂停降低音量，支持独立音量和静音。HTTP Chromium 实测两轨时间推进、静音、音量与存档，原回归仍通过。WIND_OFFLINE=1 已改为直接打开 file URL。下一步接入多层插画，复拍同一路线。
