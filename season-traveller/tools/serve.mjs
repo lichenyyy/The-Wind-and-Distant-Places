@@ -11,11 +11,19 @@ const types = {
   html: "text/html",
   ogg: "audio/ogg",
   webp: "image/webp",
+  mp4: "video/mp4",
 };
 const files = new Map([
   ["/", "index.html"],
   ["/index.html", "index.html"],
 ]);
+// Only these two review recordings and the single HTML are downloadable
+// from the bundle preview. Never use a request path for filesystem traversal.
+if (built) {
+  files.set("/offline.html", "index.html");
+  for (const name of ["stride", "visits"])
+    files.set("/" + name + ".mp4", "../docs/motion/" + name + ".mp4");
+}
 if (!built) {
   for (const dir of ["src", "assets/art/spring", "assets/audio"]) {
     for (const file of await readdir(new URL(dir, root))) {
@@ -26,7 +34,8 @@ if (!built) {
 }
 await readFile(new URL("index.html", root));
 createServer(async (req, res) => {
-  const path = files.get(req.url.split("?")[0]);
+  const route = req.url.split("?")[0];
+  const path = files.get(route);
   if (!path || !["GET", "HEAD"].includes(req.method))
     return res.writeHead(404).end();
   try {
@@ -36,6 +45,9 @@ createServer(async (req, res) => {
       "Cache-Control": "no-cache",
       "Accept-Ranges": "bytes",
     };
+    if (route === "/offline.html")
+      headers["Content-Disposition"] =
+        'attachment; filename="spring-valley.html"';
     const range = req.headers.range?.match(/^bytes=(\d+)-(\d*)$/);
     const start = range ? Number(range[1]) : 0;
     const end = range?.[2]

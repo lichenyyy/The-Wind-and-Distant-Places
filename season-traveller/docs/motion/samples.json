@@ -1,0 +1,344 @@
+[
+  {
+    "version": "38942ee · 源码 A",
+    "samples": [
+      {
+        "height": 720,
+        "ready_ms": 1013,
+        "run": {
+          "seconds": 10.516,
+          "frames": 610,
+          "fps": 58,
+          "p50_ms": 16.7,
+          "p95_ms": 16.8,
+          "p99_ms": 33.3,
+          "over50ms": 3,
+          "from": 417,
+          "to": 3884
+        },
+        "still": {
+          "seconds": 3.017,
+          "frames": 174,
+          "fps": 57.7,
+          "p50_ms": 16.7,
+          "p95_ms": 16.8,
+          "p99_ms": 33.3,
+          "over50ms": 1,
+          "from": 3884,
+          "to": 3884
+        }
+      },
+      {
+        "height": 1080,
+        "ready_ms": 1041,
+        "run": {
+          "seconds": 10.516,
+          "frames": 346,
+          "fps": 32.9,
+          "p50_ms": 33.3,
+          "p95_ms": 49.9,
+          "p99_ms": 66.7,
+          "over50ms": 8,
+          "from": 411,
+          "to": 3878
+        },
+        "still": {
+          "seconds": 3.033,
+          "frames": 87,
+          "fps": 28.7,
+          "p50_ms": 33.3,
+          "p95_ms": 50,
+          "p99_ms": 66.6,
+          "over50ms": 2,
+          "from": 3878,
+          "to": 3878
+        }
+      }
+    ]
+  },
+  {
+    "version": "78a4200 · 源码 A",
+    "samples": [
+      {
+        "height": 720,
+        "ready_ms": 1011,
+        "run": {
+          "seconds": 10.516,
+          "frames": 581,
+          "fps": 55.2,
+          "p50_ms": 16.7,
+          "p95_ms": 16.8,
+          "p99_ms": 66.7,
+          "over50ms": 7,
+          "from": 401,
+          "to": 3831
+        },
+        "still": {
+          "seconds": 3.017,
+          "frames": 173,
+          "fps": 57.3,
+          "p50_ms": 16.7,
+          "p95_ms": 16.8,
+          "p99_ms": 33.4,
+          "over50ms": 1,
+          "from": 3855,
+          "to": 3855
+        }
+      },
+      {
+        "height": 1080,
+        "ready_ms": 949,
+        "run": {
+          "seconds": 10.533,
+          "frames": 286,
+          "fps": 27.2,
+          "p50_ms": 33.3,
+          "p95_ms": 66.6,
+          "p99_ms": 83.4,
+          "over50ms": 21,
+          "from": 402,
+          "to": 3844
+        },
+        "still": {
+          "seconds": 3.017,
+          "frames": 79,
+          "fps": 26.2,
+          "p50_ms": 33.4,
+          "p95_ms": 50.1,
+          "p99_ms": 116.7,
+          "over50ms": 4,
+          "from": 3885,
+          "to": 3885
+        }
+      }
+    ]
+  },
+  {
+    "version": "38942ee · 源码 B",
+    "samples": [
+      {
+        "height": 720,
+        "ready_ms": 886,
+        "run": {
+          "seconds": 10.516,
+          "frames": 590,
+          "fps": 56.1,
+          "p50_ms": 16.7,
+          "p95_ms": 33.3,
+          "p99_ms": 33.4,
+          "over50ms": 2,
+          "from": 405,
+          "to": 3875
+        },
+        "still": {
+          "seconds": 3.017,
+          "frames": 157,
+          "fps": 52,
+          "p50_ms": 16.7,
+          "p95_ms": 33.4,
+          "p99_ms": 33.4,
+          "over50ms": 0,
+          "from": 3875,
+          "to": 3875
+        }
+      },
+      {
+        "height": 1080,
+        "ready_ms": 1895,
+        "run": {
+          "seconds": 10.516,
+          "frames": 298,
+          "fps": 28.3,
+          "p50_ms": 33.3,
+          "p95_ms": 50.1,
+          "p99_ms": 133.4,
+          "over50ms": 14,
+          "from": 417,
+          "to": 3786
+        },
+        "still": {
+          "seconds": 3.017,
+          "frames": 87,
+          "fps": 28.8,
+          "p50_ms": 33.3,
+          "p95_ms": 50,
+          "p99_ms": 50,
+          "over50ms": 0,
+          "from": 3786,
+          "to": 3786
+        }
+      }
+    ]
+  },
+  {
+    "version": "78a4200 · 源码 B",
+    "samples": [
+      {
+        "height": 720,
+        "ready_ms": 983,
+        "run": {
+          "seconds": 10.516,
+          "frames": 499,
+          "fps": 47.5,
+          "p50_ms": 16.7,
+          "p95_ms": 33.4,
+          "p99_ms": 50,
+          "over50ms": 3,
+          "from": 401,
+          "to": 3810
+        },
+        "still": {
+          "seconds": 3.033,
+          "frames": 138,
+          "fps": 45.5,
+          "p50_ms": 16.7,
+          "p95_ms": 33.4,
+          "p99_ms": 50,
+          "over50ms": 1,
+          "from": 3834,
+          "to": 3834
+        }
+      },
+      {
+        "height": 1080,
+        "ready_ms": 863,
+        "run": {
+          "seconds": 10.55,
+          "frames": 285,
+          "fps": 27,
+          "p50_ms": 33.3,
+          "p95_ms": 50,
+          "p99_ms": 66.8,
+          "over50ms": 12,
+          "from": 402,
+          "to": 3855
+        },
+        "still": {
+          "seconds": 3.017,
+          "frames": 89,
+          "fps": 29.5,
+          "p50_ms": 33.3,
+          "p95_ms": 50,
+          "p99_ms": 50.1,
+          "over50ms": 2,
+          "from": 3890,
+          "to": 3890
+        }
+      }
+    ]
+  },
+  {
+    "version": "78a4200 · 单文件 A",
+    "samples": [
+      {
+        "height": 720,
+        "ready_ms": 1684,
+        "run": {
+          "seconds": 10.516,
+          "frames": 536,
+          "fps": 51,
+          "p50_ms": 16.7,
+          "p95_ms": 33.4,
+          "p99_ms": 50.1,
+          "over50ms": 6,
+          "from": 405,
+          "to": 3852
+        },
+        "still": {
+          "seconds": 3.05,
+          "frames": 160,
+          "fps": 52.5,
+          "p50_ms": 16.7,
+          "p95_ms": 33.4,
+          "p99_ms": 33.4,
+          "over50ms": 0,
+          "from": 3876,
+          "to": 3876
+        }
+      },
+      {
+        "height": 1080,
+        "ready_ms": 1361,
+        "run": {
+          "seconds": 10.583,
+          "frames": 169,
+          "fps": 16,
+          "p50_ms": 50.1,
+          "p95_ms": 133.3,
+          "p99_ms": 233.3,
+          "over50ms": 79,
+          "from": 405,
+          "to": 3469
+        },
+        "still": {
+          "seconds": 3.033,
+          "frames": 60,
+          "fps": 19.8,
+          "p50_ms": 50,
+          "p95_ms": 83.3,
+          "p99_ms": 116.8,
+          "over50ms": 16,
+          "from": 3520,
+          "to": 3520
+        }
+      }
+    ]
+  },
+  {
+    "version": "78a4200 · 单文件 B",
+    "samples": [
+      {
+        "height": 720,
+        "ready_ms": 1841,
+        "run": {
+          "seconds": 10.516,
+          "frames": 587,
+          "fps": 55.8,
+          "p50_ms": 16.7,
+          "p95_ms": 16.8,
+          "p99_ms": 50,
+          "over50ms": 3,
+          "from": 405,
+          "to": 3843
+        },
+        "still": {
+          "seconds": 3.033,
+          "frames": 174,
+          "fps": 57.4,
+          "p50_ms": 16.7,
+          "p95_ms": 16.8,
+          "p99_ms": 33.3,
+          "over50ms": 1,
+          "from": 3867,
+          "to": 3867
+        }
+      },
+      {
+        "height": 1080,
+        "ready_ms": 1033,
+        "run": {
+          "seconds": 10.533,
+          "frames": 298,
+          "fps": 28.3,
+          "p50_ms": 33.3,
+          "p95_ms": 50,
+          "p99_ms": 100,
+          "over50ms": 11,
+          "from": 405,
+          "to": 3840
+        },
+        "still": {
+          "seconds": 3.033,
+          "frames": 84,
+          "fps": 27.7,
+          "p50_ms": 33.3,
+          "p95_ms": 50,
+          "p99_ms": 183.3,
+          "over50ms": 3,
+          "from": 3864,
+          "to": 3864
+        }
+      }
+    ]
+  }
+]
