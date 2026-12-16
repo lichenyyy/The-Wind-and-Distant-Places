@@ -25,7 +25,8 @@ const SpringSound = (() => {
     media.preload = "none";
     media.loop = true;
     media.volume = 0;
-    media.src = "assets/audio/" + filename + ".ogg";
+    const url = "assets/audio/" + filename + ".ogg";
+    media.src = window.springBundle?.[url] ?? url;
     channels.set(id, media);
     byId(id).value = settings[id];
     byId(id).oninput = (e) => {

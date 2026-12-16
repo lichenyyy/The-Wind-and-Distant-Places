@@ -307,3 +307,7 @@ select {
     gap: 12px;
   }
 }
+#download {
+  color: var(--ink);
+  text-underline-offset: 0.3em;
+}

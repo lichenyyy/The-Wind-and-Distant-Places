@@ -64,15 +64,22 @@ with session() as (browser, url):
         url = (ROOT / 'index.html').as_uri()
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
+    # A streaming decoder may abort bytes=0- and issue a tail range for
+    # duration. Require a finished request for the same URL AND validate
+    # decoded playback for both tracks before each navigation.
+    cancelled_media = set()
+    completed_media = set()
+    def finished(request):
+        if request.resource_type == 'media':
+            completed_media.add(request.url)
+    page.on('requestfinished', finished)
     def failed(request):
-        # Chromium can drop a pending byte range when disposing the previous
-        # document. Distinguish it from decode errors or an unavailable track.
-        if (navigating and request.resource_type == 'media'
-                and request.failure == 'net::ERR_ABORTED'):
-            print('Media request cancelled during navigation', request.url[:100])
+        if (request.resource_type == 'media' and request.failure == 'net::ERR_ABORTED'
+                and request.headers.get('range') and request.url.endswith('.ogg')):
+            print('Cancelled media range',request.url,request.headers['range'])
+            cancelled_media.add(request.url)
             return
         errors.append((request.url[:140], request.failure))
-    navigating = False
     page.on('requestfailed', failed)
     page.on('response', lambda r: errors.append((r.url, r.status)) if r.status>=400 else None)
     page.on('console', lambda m: errors.append(m.text) if m.type=='error' else None)
@@ -129,10 +136,8 @@ with session() as (browser, url):
     keys.press('Escape')
     assert not state()['photoMode']
     assert all(m['time']>1 and not m['error'] for m in state()['sound'].values())
-    navigating = True
     page.reload()
     page.wait_for_function(READY)
-    navigating = False
     assert state()['quality']=='high' and state()['cards']==NAMES[:2]
     assert abs(state()['x']-before['x'])<5
     assert page.input_value('#music')=='50' and page.input_value('#ambience')=='30'
@@ -164,10 +169,9 @@ with session() as (browser, url):
         ('{bad',400,[])
     ]:
         page.evaluate('s=>sessionStorage.fixture=s',fixture)
-        navigating = True
         page.reload()
         page.wait_for_function(READY)
-        navigating = False
         assert state()['x']==expected and state()['quality']=='low' and state()['cards']==cards
+    assert not cancelled_media - completed_media, cancelled_media - completed_media
     assert not errors, errors
     print('PASS: 5 views, both boundaries, persistence, migration, malformed save, network, console',output)

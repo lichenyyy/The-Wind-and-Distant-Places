@@ -27,7 +27,7 @@ def session():
             browser = p.chromium.launch(headless=True, executable_path=os.getenv("CHROMIUM_PATH"))
             url = f'http://127.0.0.1:{server.server_port}/index.html'
             print("Chromium", browser.version)
-            yield browser, url
+            yield browser, os.getenv('WIND_URL', url)
             browser.close()
         finally:
             server.shutdown()

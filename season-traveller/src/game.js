@@ -58,6 +58,7 @@ function quality(v) {
   c.width = s.quality === "high" ? 1920 : 1280;
   c.height = s.quality === "high" ? 1080 : 720;
   $("quality").value = s.quality;
+  $("status").textContent = c.height + "p";
   if (ready) draw();
   save();
 }
@@ -115,26 +116,24 @@ function tick(now) {
     requestAnimationFrame(tick);
     return;
   }
-  {
-    sim += dt;
-    let d =
-      Number(keys.has("d") || keys.has("arrowright")) -
-      Number(keys.has("a") || keys.has("arrowleft"));
-    const prev = s.x;
-    running = keys.has("shift");
-    s.x = Math.max(80, Math.min(L - 80, s.x + d * (running ? 330 : 170) * dt));
-    const distance = Math.abs(s.x - prev);
-    if (distance > 0) {
-      face = d;
-      idleTime = 0;
-      walk = (walk + distance / (running ? 22 : 15)) % 8 || 0.001;
-    } else {
-      walk = 0;
-      idleTime += dt;
-    }
-    let goal = Math.max(0, Math.min(L - W, s.x - W / 2));
-    cam += (goal - cam) * Math.min(1, dt * 8);
+  sim += dt;
+  let d =
+    Number(keys.has("d") || keys.has("arrowright")) -
+    Number(keys.has("a") || keys.has("arrowleft"));
+  const prev = s.x;
+  running = keys.has("shift");
+  s.x = Math.max(80, Math.min(L - 80, s.x + d * (running ? 330 : 170) * dt));
+  const distance = Math.abs(s.x - prev);
+  if (distance > 0) {
+    face = d;
+    idleTime = 0;
+    walk = (walk + distance / (running ? 22 : 15)) % 8 || 0.001;
+  } else {
+    walk = 0;
+    idleTime += dt;
   }
+  let goal = Math.max(0, Math.min(L - W, s.x - W / 2));
+  cam += (goal - cam) * Math.min(1, dt * 8);
   draw();
   frames++;
   fpsClock += elapsed;
@@ -145,7 +144,8 @@ function tick(now) {
     $("status").textContent = `${fps} FPS · ${c.height}p`;
   }
   const near = places.find((p) => Math.abs(p.x - s.x) < 110);
-  $("discovery").hidden = !near || s.cards.includes(near.name);
+  const recorded = !near || s.cards.includes(near.name);
+  if ($("discovery").hidden !== recorded) $("discovery").hidden = recorded;
   const region =
     s.x < 1500
       ? "樱花道路"
@@ -230,6 +230,8 @@ window.__windDebug = () => ({
   sim,
   sound: SpringSound.status(),
 });
+if (window.springBundle && location.protocol.startsWith("http"))
+  $("download").hidden = false;
 quality(s.quality);
 Promise.all(
   ASSETS.map(
@@ -244,7 +246,8 @@ Promise.all(
           errors.push(n);
           resolve();
         };
-        im.src = "assets/art/spring/" + n + ".webp";
+        const url = "assets/art/spring/" + n + ".webp";
+        im.src = window.springBundle?.[url] ?? url;
       }),
   ),
 ).then(() => {
