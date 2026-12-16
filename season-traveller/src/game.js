@@ -12,7 +12,7 @@ const $ = (id) => document.getElementById(id),
     { x: 2730, name: "湖畔街巷" },
     { x: 3460, name: "乡间车站" },
   ];
-const ASSETS = [...Spring.layers,"lamp","planter"];
+const ASSETS = Spring.layers;
 const art = {};
 let errors = [];
 const fallback = () => ({ x: 400, quality: "low", cards: [] });
@@ -23,7 +23,13 @@ try {
     s.x = Number.isFinite(a.x) ? Math.max(80, Math.min(L - 80, a.x)) : 400;
     s.quality = a.quality === "high" ? "high" : "low";
     s.cards = Array.isArray(a.cards)
-      ? [...new Set(a.cards.map(name=>name==="乡间车站（暂定）"?"乡间车站":name).filter((v) => places.some((p) => p.name === v)))]
+      ? [
+          ...new Set(
+            a.cards
+              .map((name) => (name === "乡间车站（暂定）" ? "乡间车站" : name))
+              .filter((v) => places.some((p) => p.name === v)),
+          ),
+        ]
       : [];
   }
 } catch {}
@@ -33,7 +39,9 @@ let cam = Math.max(0, Math.min(L - W, s.x - W / 2)),
   photoMode = false,
   last = 0,
   face = 1,
-  walk = 0, running=false, idleTime=0,
+  walk = 0,
+  running = false,
+  idleTime = 0,
   sim = 0,
   frames = 0,
   fps = 0,
@@ -50,6 +58,7 @@ function quality(v) {
   c.width = s.quality === "high" ? 1920 : 1280;
   c.height = s.quality === "high" ? 1080 : 720;
   $("quality").value = s.quality;
+  if (ready) draw();
   save();
 }
 function pause(v) {
@@ -57,6 +66,9 @@ function pause(v) {
   SpringSound.pause(v);
   keys.clear();
   $("panel").hidden = !v;
+  $("hud").hidden = v;
+  $("toast").hidden = true;
+  if (v) $("resume").focus({ preventScroll: true });
   $("cards").textContent = "旅途明信片：" + (s.cards.join("、") || "暂无");
 }
 function setPhoto(v) {
@@ -68,18 +80,24 @@ function setPhoto(v) {
 }
 function photo() {
   if (!ready) return;
-  c.toBlob((b) => {
-    if (!b) return;
-    const u = URL.createObjectURL(b),
-      a = document.createElement("a");
-    a.href = u;
-    a.download = "wind-traveller.png";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(u), 1500);
-  }, "image/png");
+  try {
+    c.toBlob((b) => {
+      if (!b) return;
+      const u = URL.createObjectURL(b),
+        a = document.createElement("a");
+      a.href = u;
+      a.download = "wind-traveller.png";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(u), 1500);
+    }, "image/png");
+  } catch {
+    $("toast").textContent = "无法导出照片，请使用本地 HTTP 启动";
+    $("toast").hidden = false;
+    toastTimer = performance.now() + 3500;
+  }
 }
 function draw() {
-  Spring.draw(g,art,cam,sim,s,face,walk,running,idleTime);
+  Spring.draw(g, art, cam, sim, s, face, walk, running, idleTime);
   if (errors.length) {
     g.fillStyle = "#472828dc";
     g.fillRect(0, 0, W, 30);
@@ -90,22 +108,30 @@ function draw() {
   }
 }
 function tick(now) {
-  const elapsed=last?(now-last)/1000:0;const dt=Math.min(.08,elapsed);
+  const elapsed = last ? (now - last) / 1000 : 0;
+  const dt = Math.min(0.08, elapsed);
   last = now;
-  if (!paused && !photoMode) {
+  if (paused || photoMode) {
+    requestAnimationFrame(tick);
+    return;
+  }
+  {
     sim += dt;
     let d =
       Number(keys.has("d") || keys.has("arrowright")) -
       Number(keys.has("a") || keys.has("arrowleft"));
-    const prev=s.x;
-    running=keys.has("shift");
-    s.x=Math.max(80,Math.min(L-80,s.x+d*(running?330:170)*dt));
-    const distance=Math.abs(s.x-prev);
-    if(distance>0){
-      face=d;
-      idleTime=0;
-      walk=(walk+distance/(running?22:15))%8 || .001;
-    }else{walk=0;idleTime+=dt}
+    const prev = s.x;
+    running = keys.has("shift");
+    s.x = Math.max(80, Math.min(L - 80, s.x + d * (running ? 330 : 170) * dt));
+    const distance = Math.abs(s.x - prev);
+    if (distance > 0) {
+      face = d;
+      idleTime = 0;
+      walk = (walk + distance / (running ? 22 : 15)) % 8 || 0.001;
+    } else {
+      walk = 0;
+      idleTime += dt;
+    }
     let goal = Math.max(0, Math.min(L - W, s.x - W / 2));
     cam += (goal - cam) * Math.min(1, dt * 8);
   }
@@ -116,19 +142,19 @@ function tick(now) {
     fps = Math.round(frames / fpsClock);
     frames = 0;
     fpsClock = 0;
-    $("status").textContent = `${fps} FPS · ${c.width}×${c.height} · 美术验证`;
+    $("status").textContent = `${fps} FPS · ${c.height}p`;
   }
   const near = places.find((p) => Math.abs(p.x - s.x) < 110);
-  $("hint").textContent = near
-    ? "E 记录 · " + near.name + "　 A/D 漫步　P 摄影"
-    : "A/D 或 ←/→ 漫步 · Shift 奔跑 · P 摄影 · Esc 暂停";
-  $("region").textContent =
-    "四季旅人 · " +
-    (s.x < 1500
+  $("discovery").hidden = !near || s.cards.includes(near.name);
+  const region =
+    s.x < 1500
       ? "樱花道路"
       : s.x < 2350
         ? "湖滨观景点"
-        : s.x<3150?"湖畔街巷":"乡间车站");
+        : s.x < 3150
+          ? "湖畔街巷"
+          : "乡间车站";
+  if ($("region").textContent !== region) $("region").textContent = region;
   if (toastTimer && now > toastTimer) {
     $("toast").hidden = true;
     toastTimer = 0;
@@ -136,10 +162,7 @@ function tick(now) {
   requestAnimationFrame(tick);
 }
 addEventListener("keydown", (e) => {
-  if (e.target instanceof HTMLSelectElement) return;
   let k = e.key.toLowerCase();
-  if (["arrowleft", "arrowright", " "].includes(k)) e.preventDefault();
-  keys.add(k);
   if (e.repeat || !ready) return;
   if (k === "escape") {
     if (photoMode) setPhoto(false);
@@ -147,6 +170,9 @@ addEventListener("keydown", (e) => {
     return;
   }
   if (paused) return;
+  if (k === " " && e.target instanceof HTMLButtonElement) return;
+  if (["arrowleft", "arrowright", " "].includes(k)) e.preventDefault();
+  if (!photoMode) keys.add(k);
   if (k === "e" && !photoMode) {
     let p = places.find((p) => Math.abs(p.x - s.x) < 110);
     if (p && !s.cards.includes(p.name)) {
@@ -169,12 +195,19 @@ addEventListener("blur", () => {
   save();
 });
 addEventListener("pagehide", save);
+$("pause").onclick = () => pause(true);
+$("camera").onclick = () => setPhoto(true);
+$("back").onclick = () => setPhoto(false);
+$("capture").onclick = photo;
 $("resume").onclick = () => pause(false);
 $("quality").onchange = (e) => quality(e.target.value);
 $("photo").onclick = photo;
 $("reset").onclick = () => {
   s.x = 400;
   cam = 0;
+  walk = 0;
+  face = 1;
+  idleTime = 0;
   save();
   pause(false);
 };
@@ -190,7 +223,11 @@ window.__windDebug = () => ({
   quality: s.quality,
   cards: [...s.cards],
   fps,
-  face,walk,running,idleTime,sim,
+  face,
+  walk,
+  running,
+  idleTime,
+  sim,
   sound: SpringSound.status(),
 });
 quality(s.quality);
@@ -207,11 +244,13 @@ Promise.all(
           errors.push(n);
           resolve();
         };
-        im.src = "assets/art/" + (Spring.layers.includes(n)?"spring/":"")+n+".webp";
+        im.src = "assets/art/spring/" + n + ".webp";
       }),
   ),
 ).then(() => {
   ready = true;
+  draw();
+  performance.mark("spring-ready");
   $("loading").hidden = true;
   requestAnimationFrame(tick);
 });

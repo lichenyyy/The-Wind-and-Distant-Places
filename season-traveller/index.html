@@ -5,145 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <link rel="icon" href="data:," />
     <title>风与远方 · 四季旅人</title>
-    <style>
-      * {
-        box-sizing: border-box;
-      }
-      body {
-        margin: 0;
-        background: #122b36;
-        color: #f8f4e8;
-        font:
-          16px system-ui,
-          sans-serif;
-        display: grid;
-        place-items: center;
-        min-height: 100vh;
-      }
-      main {
-        width: min(100vw, 177.7778vh);
-        position: relative;
-        overflow: hidden;
-      }
-      canvas {
-        width: 100%;
-        display: block;
-      }
-      #hud {
-        position: absolute;
-        inset: 0;
-        pointer-events: none;
-        padding: 2.2%;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        text-shadow: 0 1px 4px #172c44;
-      }
-      h1 {
-        font:
-          600 clamp(16px, 3vw, 34px) Georgia,
-          "Microsoft YaHei",
-          serif;
-        letter-spacing: 0.14em;
-        margin: 0;
-      }
-      #region {
-        font-size: clamp(10px, 1.3vw, 15px);
-        letter-spacing: 0.15em;
-        margin: 6px 0;
-      }
-      #status {
-        font-size: 12px;
-        position: absolute;
-        right: 2%;
-        top: 2%;
-        background: #162e45b8;
-        padding: 8px 12px;
-        border-radius: 5px;
-      }
-      #hint {
-        font-size: clamp(10px, 1.3vw, 15px);
-        background: #172e40b9;
-        padding: 9px 14px;
-        align-self: flex-start;
-        border-radius: 6px;
-        max-width: 96%;
-        margin: 0;
-      }
-      #toast {
-        position: absolute;
-        top: 18%;
-        left: 50%;
-        transform: translateX(-50%);
-        background: #213344d9;
-        border: 1px solid #fff4;
-        border-radius: 9px;
-        padding: 12px 20px;
-        white-space: nowrap;
-      }
-      #panel {
-        position: absolute;
-        left: 50%;
-        top: 50%;
-        transform: translate(-50%, -50%);
-        background: #163443ee;
-        border: 1px solid #ffffff55;
-        padding: 24px;
-        border-radius: 12px;
-        min-width: min(360px, 90%);
-        box-shadow: 0 12px 80px #091e4270;
-      }
-      button,
-      select {
-        font: inherit;
-        padding: 8px 12px;
-        background: #e7e5d7;
-        border: 0;
-        border-radius: 5px;
-        color: #25404e;
-        cursor: pointer;
-      }
-      button:focus-visible,
-      select:focus-visible {
-        outline: 3px solid #efbd8c;
-      }
-      #loading {
-        position: absolute;
-        inset: 0;
-        display: grid;
-        place-items: center;
-        background: #122b36;
-      }
-      #photoHint {
-        position: absolute;
-        bottom: 3%;
-        left: 50%;
-        transform: translateX(-50%);
-        font-size: 13px;
-        padding: 8px 16px;
-        background: #173344c9;
-        border-radius: 6px;
-      }
-      [hidden] {
-        display: none !important;
-      }
-      .audio {
-        display: grid;
-        gap: 0.5rem;
-      }
-      .audio label {
-        display: flex;
-        align-items: center;
-        gap: 1rem;
-      }
-      .audio input {
-        accent-color: #e0af80;
-      }
-      #panel {
-        max-height: 95%;
-        overflow: auto;
-      }
-    </style>
+    <link rel="stylesheet" href="src/style.css" />
   </head>
   <body>
     <main>
@@ -154,44 +16,98 @@
         aria-label="春日山谷"
       ></canvas>
       <div id="hud">
-        <div>
-          <h1>风与远方</h1>
-          <p id="region">四季旅人 · 春日山谷</p>
-          <span id="status"></span>
+        <header>
+          <div class="eyebrow">
+            <svg viewBox="0 0 32 32" aria-hidden="true">
+              <defs>
+                <path
+                  id="petal"
+                  d="M16 15C11 11 10 5 14 2L16 4 18 2C22 5 21 11 16 15Z"
+                />
+              </defs>
+              <use href="#petal" />
+              <use href="#petal" transform="rotate(72 16 16)" />
+              <use href="#petal" transform="rotate(144 16 16)" />
+              <use href="#petal" transform="rotate(216 16 16)" />
+              <use href="#petal" transform="rotate(288 16 16)" /></svg
+            >春日山谷
+          </div>
+          <h1 id="region">樱花道路</h1>
+        </header>
+        <nav aria-label="旅行工具">
+          <button id="camera" title="摄影模式 (P)" aria-label="摄影模式">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M3 7h4l2-3h6l2 3h4q1 0 1 1v11q0 1-1 1H3q-1 0-1-1V8q0-1 1-1Z"
+              />
+              <circle cx="12" cy="13" r="4" />
+            </svg>
+            <span>P</span>
+          </button>
+          <button id="pause" title="暂停 (Esc)" aria-label="暂停">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-width="3.5" d="M8 5v14M16 5v14" />
+            </svg>
+            <span>Esc</span>
+          </button>
+        </nav>
+        <div id="hint">
+          <span><kbd>A</kbd><kbd>D</kbd> 漫步</span
+          ><span><kbd>Shift</kbd> 奔跑</span>
+          <span id="discovery"><kbd>E</kbd> 记录明信片</span>
         </div>
-        <p id="hint"></p>
       </div>
-      <div id="toast" hidden></div>
-      <div id="photoHint" hidden>空格 保存照片 · P 或 Esc 返回</div>
-      <section id="panel" hidden>
-        <h2>旅途暂停</h2>
-        <p>美术集成验证 · 非正式版本</p>
-        <p>
-          <label
-            >画质
-            <select id="quality">
-              <option value="low">低 · 720p</option>
-              <option value="high">高 · 1080p</option>
-            </select></label
-          >
-        </p>
-        <div class="audio">
-          <label
-            >山谷环境
-            <input id="ambience" type="range" min="0" max="100" step="1"
-          /></label>
-          <label
-            >背景音乐 <input id="music" type="range" min="0" max="100" step="1"
-          /></label>
-          <label><input type="checkbox" id="mute" /> 静音</label>
-          <small id="soundStatus" role="status"></small>
-        </div>
-        <p id="cards"></p>
-        <p>
+      <div id="toast" role="status" hidden></div>
+      <div id="photoHint" hidden>
+        <button id="capture">空格　保存照片</button
+        ><button id="back">Esc　返回</button>
+      </div>
+      <section
+        id="panel"
+        aria-labelledby="pauseTitle"
+        role="dialog"
+        aria-modal="true"
+        hidden
+      >
+        <div class="paper">
+          <div class="kicker">风与远方　·　四季旅人</div>
+          <h2 id="pauseTitle">旅途暂停</h2>
+          <div class="settings">
+            <label
+              >画面分辨率<select id="quality">
+                <option value="low">1280 × 720</option>
+                <option value="high">1920 × 1080</option>
+              </select></label
+            >
+            <label
+              >山谷环境<input
+                id="ambience"
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+            /></label>
+            <label
+              >背景音乐<input
+                id="music"
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+            /></label>
+            <div class="row">
+              <label><input type="checkbox" id="mute" /> 静音</label
+              ><span id="status"></span>
+            </div>
+            <small id="soundStatus" role="status"></small>
+          </div>
+          <p id="cards"></p>
           <button id="resume">继续旅行</button>
-          <button id="photo">保存 PNG</button>
-        </p>
-        <button id="reset">返回起点</button>
+          <div class="links">
+            <button id="photo">保存 PNG</button
+            ><button id="reset">返回起点</button>
+          </div>
+        </div>
       </section>
       <div id="loading">正在准备春日风景…</div>
     </main>
