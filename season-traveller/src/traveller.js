@@ -22,7 +22,7 @@ const Traveller = (() => {
     };
   }
   // Small substeps keep braking and stride phase consistent at both resolutions.
-  function move(m, s, dt, dir, fast, limit) {
+  function move(m, s, dt, dir, fast, limit, first = 80) {
     while (dt > 1e-8) {
       const h = Math.min(1 / 120, dt);
       dt -= h;
@@ -37,7 +37,7 @@ const Traveller = (() => {
         continue;
       }
       const target =
-        dir === m.face && (dir === 1 ? s.x < limit : s.x > 80)
+        dir === m.face && (dir === 1 ? s.x < limit : s.x > first)
           ? fast
             ? 330
             : 170
@@ -46,7 +46,7 @@ const Traveller = (() => {
       m.speed = towards(prev, target, h * (target ? 1550 : 2260));
       const x0 = s.x;
       s.x = Math.max(
-        80,
+        first,
         Math.min(limit, s.x + (prev + m.speed) * 0.5 * h * m.face),
       );
       const distance = Math.abs(s.x - x0);
@@ -384,7 +384,12 @@ const Traveller = (() => {
     const kind = v?.spot.kind,
       settle = v?.pose || 0;
     const sit = kind === "seat" ? settle : 0;
-    const look = kind === "look" || kind === "rail" ? settle : 0;
+    const look =
+      kind === "look" ||
+      ["summit", "echo", "bell"].includes(kind) ||
+      (kind === "rail" && !v.spot.reunion)
+        ? settle
+        : 0;
     const stepIn = Math.sin(depth * Math.PI);
     const p = pose(
       stepIn > 0.001 ? { ...m, amount: stepIn * 0.43, phase: depth * 0.88 } : m,
@@ -453,6 +458,36 @@ const Traveller = (() => {
       if (keepsake && (look || sit))
         peony(g, sit ? -10 : -7, sit ? -65 : -84, 0.82);
     }
+    if (v?.spot.id === "letter" && settle) {
+      g.save();
+      g.globalAlpha = settle;
+      g.translate(30, -81);
+      g.rotate(-0.35 + 0.08 * Math.sin(t * 2));
+      g.fillStyle = "#fff5d5";
+      g.strokeStyle = "#723924";
+      g.lineWidth = 0.9;
+      g.fillRect(-8, -10, 17, 12);
+      g.strokeRect(-8, -10, 17, 12);
+      g.fillStyle = "#b85b47";
+      g.fillRect(3, -9, 4, 4);
+      g.fillStyle = "#806248";
+      g.fillRect(-6, -6, 7, 0.8);
+      g.fillRect(-6, -4, 5, 0.8);
+      g.restore();
+    }
+    if (v?.spot.id === "tea" && settle) {
+      g.save();
+      g.globalAlpha = settle;
+      g.fillStyle = "#fff5e3";
+      g.strokeStyle = "#7d664b";
+      g.beginPath();
+      g.roundRect(22, -83, 13, 11, 3);
+      g.fill();
+      g.stroke();
+      g.fillStyle = "#ad5b29";
+      g.fillRect(23, -82, 11, 2);
+      g.restore();
+    }
     if (v?.posting && v.post < 0.77) {
       // Match the slot of the painted red postbox in the station façade.
       const a = ease(v.post / 0.54),
@@ -486,5 +521,5 @@ const Traveller = (() => {
     }
     g.restore();
   }
-  return { create, move, pose, draw };
+  return { create, move, pose, draw, peony };
 })();

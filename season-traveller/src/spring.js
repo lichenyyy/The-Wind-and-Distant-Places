@@ -27,6 +27,7 @@ const Spring = (() => {
     "grove",
     "blossoms",
     "orchard",
+    "crew",
   ];
   const trees = [
     // tree, trunk x, height, mirrored, root plane, fraction of width to trunk
@@ -437,7 +438,7 @@ const Spring = (() => {
     shadow(1157, 563, 436, 29, 0.72);
     stamp("stop", 1276, 569, 895, 364);
     stamp("verge", 873, 574, 197, 33);
-    stamp("box", 826, 578, 84, 57);
+    stamp("box", 940, 578, 84, 57);
     stamp("lantern", 71, 573, 68, 208);
     dapple(133, 540, 680, 155, 0.18);
     stamp("hydrangeas", 28, 589, 284, 54);
@@ -446,7 +447,15 @@ const Spring = (() => {
   function street(cam, scale, t, s, v) {
     const inside =
       v?.spot.kind === "rail" ? Journey.ease((v.progress - 0.3) / 0.44) : 0;
-    if (inside > 0) platform(inside);
+    if (inside > 0) {
+      platform(inside);
+      if (v.spot.reunion) {
+        g.save();
+        g.globalAlpha = inside;
+        stamp("seat", 853, 577, 140, 79);
+        g.restore();
+      }
+    }
     if (inside === 1) return;
     g.save();
     g.globalAlpha = 1 - inside;
@@ -458,18 +467,20 @@ const Spring = (() => {
     }
     streetscape(cam, scale);
     florist(cam, t, v);
+    if (!s.print) Company.master(g, art, 3271 - cam, 590, t, v, s, shadow);
     butterflies(cam, t, s.x);
     g.restore();
   }
-  function florist(cam, t, v) {
+  function florist(cam, t, v, home = 2805, y = 585, flip = false, hand = 0) {
     const im = art.florist,
-      x = 2805 - cam;
+      x = home - cam;
     if (!im || x > W + 70 || x < -70) return;
-    const reach = Journey.giftMotion(v);
+    const reach = hand || (v?.spot.id === "shop" ? Journey.giftMotion(v) : 0);
     const h = 123 + Math.sin(t * 2.72) * 0.55;
-    shadow(x + 4, 581, 42, 6, 0.52);
+    shadow(x + 4, y - 4, 42, 6, 0.52);
     g.save();
-    g.translate(x, 585);
+    g.translate(x, y);
+    if (flip) g.scale(-1, 1);
     g.rotate(-0.012 * Math.sin(t * 1.37) - reach * 0.031);
     const opacity = g.globalAlpha;
     if (reach < 1) {
@@ -551,16 +562,39 @@ const Spring = (() => {
     const scale = g.canvas.width / W;
     g.setTransform(scale, 0, 0, scale, 0, 0);
     if (v && v.zoom) {
-      const k = v.zoom * v.spot.zoom;
-      g.translate(-v.spot.focus * k, -(v.spot.kind === "look" ? 383 : 471) * k);
+      const k =
+        v.zoom *
+        (v.spot.reunion
+          ? 0.08 + 0.77 * Journey.ease(((v.clock || 0) - 3.9) / 4.6)
+          : v.spot.zoom);
+      g.translate(
+        -(v.spot.reunion ? 865 : v.spot.focus) * k,
+        -(v.spot.kind === "look" ? 383 : v.spot.reunion ? 491 : 471) * k,
+      );
       g.scale(1 + k, 1 + k);
     }
     const high = s.quality === "high";
     g.fillStyle = "#bde3f4";
     g.fillRect(0, 0, W, H);
-    distant(cam, t, high);
-    lakeLife(cam, t);
-    street(cam, scale, t, s, v);
+    const main = s.area === "road";
+    if (main) {
+      distant(cam, t, high);
+      lakeLife(cam, t);
+      street(cam, scale, t, s, v);
+    } else
+      Paths.background(g, art, cam, t, s, v, {
+        stamp,
+        shadow,
+        road,
+        dapple,
+        florist,
+      });
+    g.save();
+    g.globalAlpha = 1 - (v?.zoom || 0);
+    Paths.signs(g, cam, s, v?.spot.kind === "rail");
+    g.restore();
+    Company.draw(g, art, cam, t, s, v, shadow);
+    if (s.area === "quay") Paths.launch(g, cam, t, v);
     Traveller.draw(
       g,
       art.poses,
@@ -571,16 +605,18 @@ const Spring = (() => {
       v,
       s.moments?.includes("peony"),
     );
-    for (const [name, x, base, w, h, flip] of garden)
-      stamp(
-        name,
-        x - cam * 1.23 + Math.sin(t * 1.31 + x) * 1.6,
-        base,
-        w,
-        h,
-        flip,
-      );
-    foreground(cam, t);
+    if (main)
+      for (const [name, x, base, w, h, flip] of garden)
+        stamp(
+          name,
+          x - cam * 1.23 + Math.sin(t * 1.31 + x) * 1.6,
+          base,
+          w,
+          h,
+          flip,
+        );
+    if (main) foreground(cam, t);
+    else Paths.rim(g, cam, t, s.area, stamp);
     petals(cam, t, high);
   }
   return { draw, layers, length };

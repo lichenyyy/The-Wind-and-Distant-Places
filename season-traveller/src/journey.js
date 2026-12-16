@@ -152,7 +152,8 @@ const Journey = (() => {
           Math.abs(dx) > m.speed ** 2 / 4520 + 1.5 ? Math.sign(dx) : 0;
         Traveller.move(m, s, Math.min(1 / 120, left), dir, false, 3920);
         if (!dir && m.state === "idle" && Math.abs(dx) < 2.5) {
-          if (m.face !== 1) Traveller.move(m, s, 1 / 120, 1, false, 3920);
+          const face = spot.id === "boat" ? -1 : 1;
+          if (m.face !== face) Traveller.move(m, s, 1 / 120, face, false, 3920);
           else {
             v.stage = "enter";
             break;
@@ -163,7 +164,7 @@ const Journey = (() => {
       v.progress = Math.min(1, v.progress + dt / 1.12);
       if (v.progress === 1) {
         v.stage = "stay";
-        if (spot.kind !== "mail") remember(spot.kind);
+        if (Object.hasOwn(memories, spot.kind)) remember(spot.kind);
         if (spot.kind === "rail" && world.train < 0) {
           world.train = 0;
           SpringSound.cue("depart");
@@ -195,6 +196,9 @@ const Journey = (() => {
     return true;
   }
   function giftMotion(v) {
+    if (v?.spot.id === "letter" || v?.spot.id === "tea") return v.pose;
+    if (v?.seq === "deliver")
+      return ease(v.clock * 1.1) * (1 - ease(v.clock - 1.7)) * v.pose;
     if (v?.posting)
       return ease(v.post * 2.1) * (1 - ease((v.post - 0.74) / 0.26)) * v.pose;
     return v?.spot.kind === "flower" && v.accept

@@ -30,11 +30,16 @@
               <use href="#petal" transform="rotate(144 16 16)" />
               <use href="#petal" transform="rotate(216 16 16)" />
               <use href="#petal" transform="rotate(288 16 16)" /></svg
-            >春日山谷
+            >春谷 · 第一章
           </div>
           <h1 id="region">樱花道路</h1>
         </header>
         <nav aria-label="旅行工具">
+          <button id="mapButton" title="旅行地图 (M)" aria-label="旅行地图">
+            <svg viewBox="0 0 24 24">
+              <path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17m6-14v17" /></svg
+            ><span>M</span>
+          </button>
           <button id="book" title="旅行手账 (J)" aria-label="旅行手账">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -59,15 +64,24 @@
             <span>Esc</span>
           </button>
         </nav>
+        <div id="overheard" hidden></div>
+        <button id="company" hidden></button>
         <div id="hint">
           <span><kbd>A</kbd><kbd>D</kbd> 漫步</span
           ><span><kbd>Shift</kbd> 奔跑</span>
-          <span id="discovery"><kbd>E</kbd> <b id="action">记录明信片</b></span>
+          <span id="discovery" role="button"
+            ><kbd>E</kbd> <b id="action">记录明信片</b></span
+          >
         </div>
       </div>
       <div id="visit" hidden>
         <aside id="story" hidden role="status">
           <strong id="speaker"></strong><span id="line"></span>
+          <div id="dialogKeys">
+            <button id="advance"><kbd>E</kbd> 继续</button
+            ><button id="skip"><kbd>F</kbd> 跳过</button>
+          </div>
+          <button id="offer" hidden><kbd>Q</kbd> 替铃姨捎花</button>
           <button id="accept" hidden><kbd>E</kbd> 收下芍药</button>
         </aside>
         <aside id="postcard" hidden>
@@ -103,15 +117,32 @@
               <figcaption id="caption"></figcaption>
             </figure>
             <div id="collection"></div>
+            <div id="snapshots"></div>
           </div>
           <div id="diary">
             <div class="kicker">沿途小记</div>
             <p id="route"></p>
+            <p id="goal"></p>
+            <button id="openAtlas">M　展开地图</button>
+            <div id="chapters"></div>
             <div id="notes"></div>
           </div>
           <button id="closeBook" aria-label="合上手账">×</button>
         </article>
       </section>
+      <section id="atlas" role="dialog" aria-label="旅行地图" hidden>
+        <div>
+          <canvas width="1536" height="1024" id="mapPage"></canvas>
+          <aside>
+            <h2>行路图</h2>
+            <button id="localMap">春谷步道</button
+            ><button id="worldMap">四季湖</button>
+            <p id="mapInfo"></p>
+            <button id="closeMap">Esc　收起</button>
+          </aside>
+        </div>
+      </section>
+      <div id="fade" hidden></div>
       <div id="toast" role="status" hidden></div>
       <div id="photoHint" hidden>
         <button id="capture">空格　保存照片</button
@@ -176,6 +207,10 @@
     <script src="src/sound.js"></script>
     <script src="src/journey.js"></script>
     <script src="src/traveller.js"></script>
+    <script src="src/chapter.js"></script>
+    <script src="src/atlas.js"></script>
+    <script src="src/company.js"></script>
+    <script src="src/paths.js"></script>
     <script src="src/spring.js"></script>
     <script src="src/game.js"></script>
   </body>

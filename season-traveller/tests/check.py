@@ -126,7 +126,7 @@ with session() as (browser, url):
     page.on('console', lambda m: errors.append(m.text) if m.type=='error' else None)
     page.goto(url)
     page.wait_for_function(READY)
-    assert state()['assets'] == 25 and not state()['errors'], state()
+    assert state()['assets'] == 26 and not state()['errors'], state()
     assert all(m['paused'] for m in state()['sound'].values())
     page.wait_for_timeout(800)
     page.screenshot(path=str(output/'hud.png'))

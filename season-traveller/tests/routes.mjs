@@ -1,0 +1,87 @@
+// Geometry, migrations and following are deterministic and have no DOM requirements.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+
+const sources = ["traveller", "journey", "chapter", "company", "atlas"].map(
+  (name) =>
+    readFileSync(new URL("../src/" + name + ".js", import.meta.url), "utf8"),
+);
+const { Traveller, Chapter, Company, Atlas } = runInNewContext(
+  sources.join("\n") + "\n;({Traveller,Chapter,Company,Atlas})",
+  { Path2D: class {} },
+);
+
+const regions = Object.keys(Chapter.areas);
+assert.equal(regions.length, 5);
+let total = 0;
+for (const area of regions) {
+  const [lo, hi] = Chapter.bounds(area);
+  total += hi - lo;
+  const seen = new Set([area]);
+  for (const current of seen) {
+    for (const gate of Chapter.gates.filter((p) => p.area === current)) {
+      seen.add(gate.to);
+      assert.equal(Chapter.nearest({ area: current, x: gate.x }).to, gate.to);
+      assert.deepEqual(
+        Atlas.position(current, gate.x),
+        Atlas.position(gate.to, gate.y),
+      );
+    }
+  }
+  assert.equal(seen.size, regions.length);
+}
+assert.equal(total, 8440);
+const bad = { x: 301, moments: [] };
+Chapter.restore(bad, {
+  story: ["meet", "echo", "summit", "__proto__"],
+  together: true,
+  area: "toString",
+  wait: { area: "quay", x: "500" },
+  pictures: [null, { area: "road", data: "invalid" }],
+});
+assert.equal(bad.together, false);
+assert.equal(bad.area, "road");
+assert.equal(bad.story.length + bad.pictures.length, 0);
+const migrated = { x: 3120, moments: ["peony"] };
+Chapter.restore(migrated, {});
+assert.ok(migrated.story.includes("flower"));
+assert.equal(migrated.x, 3120);
+for (const hz of [20, 30, 60, 120]) {
+  const s = {
+      x: 1450,
+      area: "road",
+      wait: { area: "road", x: 1370 },
+      together: true,
+    },
+    m = Traveller.create();
+  Company.join(s);
+  assert.equal(s.wait.x, 1370);
+  let peak = 0;
+  for (const [direction, run, seconds] of [
+    [1, false, 3],
+    [1, true, 3],
+    [-1, true, 4],
+    [0, false, 2],
+    [1, false, 1],
+    [-1, true, 1],
+    [0, false, 2],
+  ]) {
+    for (let i = 0; i < seconds * hz; i++) {
+      Traveller.move(m, s, 1 / hz, direction, run, 3920);
+      const before = s.wait.x;
+      Company.update(s, null, 1 / hz);
+      peak = Math.max(peak, Math.abs(s.wait.x - s.x));
+      assert.ok(Math.abs(s.wait.x - before) <= 330 / hz + 0.001);
+    }
+    if (!direction)
+      assert.ok(
+        Math.abs(s.x - s.wait.x) >= 55 && Math.abs(s.x - s.wait.x) < 90,
+      );
+  }
+  assert.ok(peak < 190);
+  console.log("Companion", hz, "Hz, max separation", peak.toFixed(2));
+}
+console.log(
+  "PASS routes, map alignment, migration, story dependencies, reversals",
+);

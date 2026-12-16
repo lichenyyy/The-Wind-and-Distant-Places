@@ -12,16 +12,19 @@ const types = {
   ogg: "audio/ogg",
   webp: "image/webp",
   mp4: "video/mp4",
+  bundle: "application/octet-stream",
 };
 const files = new Map([
   ["/", "index.html"],
   ["/index.html", "index.html"],
 ]);
-// Only these two review recordings and the single HTML are downloadable
+// Only explicitly named files are downloadable
 // from the bundle preview. Never use a request path for filesystem traversal.
 if (built) {
   files.set("/offline.html", "index.html");
-  for (const name of ["stride", "visits"])
+  if (process.argv.includes("--history"))
+    files.set("/spring.bundle", "spring.bundle");
+  for (const name of ["stride", "visits", "chapter"])
     files.set("/" + name + ".mp4", "../docs/motion/" + name + ".mp4");
 }
 if (!built) {
@@ -45,6 +48,8 @@ createServer(async (req, res) => {
       "Cache-Control": "no-cache",
       "Accept-Ranges": "bytes",
     };
+    if (route === "/spring.bundle")
+      headers["Content-Disposition"] = 'attachment; filename="spring.bundle"';
     if (route === "/offline.html")
       headers["Content-Disposition"] =
         'attachment; filename="spring-valley.html"';

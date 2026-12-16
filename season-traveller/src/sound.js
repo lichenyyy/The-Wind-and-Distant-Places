@@ -92,9 +92,15 @@ const SpringSound = (() => {
   // Short, original station chimes. No samples, downloads or free-running timer.
   let context,
     bus,
+    musicBus,
     notes = 0;
   function effectsGain() {
     if (!bus) return;
+    musicBus.gain.setTargetAtTime(
+      settings.mute || document.hidden || paused ? 0 : settings.music / 100,
+      context.currentTime,
+      0.018,
+    );
     bus.gain.setTargetAtTime(
       settings.mute || document.hidden || paused ? 0 : settings.ambience / 100,
       context.currentTime,
@@ -108,12 +114,36 @@ const SpringSound = (() => {
         context = new AudioContext();
         bus = context.createGain();
         bus.connect(context.destination);
+        musicBus = context.createGain();
+        musicBus.connect(context.destination);
         effectsGain();
       }
       if (context.state === "suspended") context.resume().catch(() => {});
     } catch {
       /* Keep visual interactions available without Web Audio. */
     }
+  }
+  // The three phrases share their opening interval. Pause and mute use the music bus.
+  function phrase(kind) {
+    const tune = {
+      meet: [293.66, 440, 493.88, 369.99],
+      echo: [587.33, 880, 659.25, 493.88, 440],
+      summit: [293.66, 440, 493.88, 587.33, 659.25, 880],
+      bell: [1318.51, 987.77, 1174.66],
+    }[kind];
+    if (!tune || !musicBus || settings.mute || !settings.music) return;
+    tune.forEach((hz, i) => {
+      const at = context.currentTime + i * 0.43,
+        osc = context.createOscillator(),
+        gain = context.createGain();
+      osc.frequency.value = hz;
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.linearRampToValueAtTime(0.14, at + 0.048);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 2.4);
+      osc.connect(gain).connect(musicBus);
+      osc.start(at);
+      osc.stop(at + 2.41);
+    });
   }
   function cue(kind) {
     if (
@@ -166,6 +196,7 @@ const SpringSound = (() => {
   }
   return {
     prepare,
+    phrase,
     cue,
     effects: () => ({ notes, state: context?.state ?? "unused" }),
     pause(value) {
