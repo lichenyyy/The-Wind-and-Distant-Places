@@ -18,7 +18,7 @@ const SpringSound = (() => {
   const voice = new Audio();
   const voiceURL = "assets/audio/xunzhi.mp3";
   voice.preload = "auto";
-  const track = window.springVoiceTrack ?? window.springBundle?.[voiceURL] ?? voiceURL;
+  const track = window.springVoiceTrack ?? window.springBundle?.[voiceURL] ?? voiceURL + "?v=053";
   // Some static hosts ignore Range. Seek inside a fully local copy instead of
   // restarting the stream at zero on every jump or pause.
   const voiceReady = (async () => {
@@ -227,6 +227,12 @@ const SpringSound = (() => {
     filmBus = null;
   }
   function filmCue(kind) {
+    // The performance now contains the two-note call at the interactive cue.
+    // Keep the live effect for muted, missing or external narration only.
+    if (kind === "whistle" && audible() && !window.springVoiceTrack) {
+      counts.whistle++;
+      return;
+    }
     if (!bus || settings.mute || !settings.effects || paused || document.hidden) return;
     if (!filmBus) {
       filmBus = context.createGain();
