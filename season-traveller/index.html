@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <link rel="icon" href="data:," />
-    <title>四季旅人 · 春谷｜车票的风</title>
+    <title>四季旅人 · 序章｜今天，去往远方</title>
     <link rel="stylesheet" href="src/style.css" />
   </head>
   <body>
@@ -15,6 +15,23 @@
         height="720"
         aria-label="春日山谷"
       ></canvas>
+      <section id="intro" aria-label="序章 · 今天，去往远方" hidden>
+        <div id="curtain">
+          <div class="eyebrow">序章</div>
+          <h1>今天，去往远方</h1>
+          <button id="startIntro">开始旅程　<span>▷</span></button>
+          <small>按任意键或轻触画面</small>
+        </div>
+        <div id="filmKeys" hidden>
+          <button id="pauseIntro"><kbd>空格</kbd><span>暂停</span></button>
+          <button id="nextIntro"><kbd>E</kbd> 下一句</button>
+          <button id="skipIntro"><kbd>F</kbd> <span>跳过</span></button>
+        </div>
+        <div id="night" hidden>昨 夜</div>
+        <button id="callWind" hidden><kbd>E</kbd> 吹口哨 · 唤风</button>
+        <p id="voice" aria-live="polite" hidden></p>
+        <div id="filmTitle" hidden>风与远方<small>四季旅人</small></div>
+      </section>
       <div id="hud">
         <header>
           <div class="eyebrow">
@@ -130,6 +147,7 @@
             <p id="route"></p>
             <p id="goal"></p>
             <button id="openAtlas">M　展开地图</button>
+            <button id="replayOpening">重看序章</button>
             <div id="chapters"></div>
             <div id="notes"></div>
           </div>
@@ -208,8 +226,8 @@
           </div>
         </div>
       </section>
-      <div id="loading"><div><p>春谷 · 车票的风</p>
-  <progress id="sceneProgress" max="26" value="0" aria-label="加载进度"></progress>
+      <div id="loading"><div><p>风与远方 · 四季旅人</p>
+  <progress id="sceneProgress" max="29" value="0" aria-label="加载进度"></progress>
   <div id="bootText" role="status">正在准备春日风景…</div>
   <a id="reloadLink" hidden href="./">重新加载</a>
   <noscript>请在浏览器中启用 JavaScript 后刷新。</noscript>
@@ -245,6 +263,8 @@
     <script src="src/company.js"></script>
     <script src="src/paths.js"></script>
     <script src="src/spring.js"></script>
+    <script src="src/opening-art.js"></script>
+    <script src="src/prologue.js"></script>
     <script src="src/game.js"></script>
   </body>
 </html>

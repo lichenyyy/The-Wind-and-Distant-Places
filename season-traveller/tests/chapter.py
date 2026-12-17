@@ -76,6 +76,11 @@ def run(browser,url):
         key('f')
         step(55)
     ready()
+    assert not state()['opening']['started']
+    key('Enter')
+    step(15)
+    skip()
+    assert state()['day']==1 and state()['wind']=='human' and not state()['opening']
     shot('start')
     visit('letter',True)
     step(84,True)

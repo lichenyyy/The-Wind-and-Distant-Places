@@ -592,6 +592,7 @@ select {
 }
 #atlas button,
 #openAtlas,
+#replayOpening,
 #offer,
 #dialogKeys button {
   padding: 0.42em 0.75em;
@@ -603,6 +604,7 @@ select {
 #atlas button[aria-pressed="true"],
 #atlas button:hover,
 #openAtlas:hover,
+#replayOpening:hover,
 #offer:hover,
 #dialogKeys button:hover {
   background: #285955;
@@ -862,4 +864,104 @@ main { width:min(100vw,177.77777vh); width:min(100vw,177.77777dvh); }
 
 @media (pointer:coarse) {
   #story.chapter.cafe {max-width:43%; padding:0.85em 1em}
+}
+
+/* The prologue lives on the same 16:9 stage as the walkable road. */
+#intro, #curtain {
+  position: absolute;
+  inset: 0;
+  touch-action: manipulation;
+  font-family: var(--serif);
+}
+#curtain {
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 0 8%;
+  background: linear-gradient(90deg, #102e39bc, #102e3944 47%, transparent 70%);
+  text-shadow: 0 .11em .4em #183036aa;
+}
+#curtain .eyebrow { font-size: 1.6cqw; letter-spacing: .48em; color: #ffedc7; }
+#curtain .eyebrow::before {
+  content:"";
+  width: .46em;
+  height: .46em;
+  transform: rotate(45deg);
+  background: #ffdad0;
+}
+#curtain h1 { font-size: 5.15cqw; margin: .26em 0 1em; letter-spacing: .06em; }
+#startIntro, #callWind {
+  background: #fff5dd;
+  color: #1d4b4a;
+  font: 700 clamp(13px,1.75cqw,36px) var(--serif);
+  letter-spacing: .15em;
+  padding: .64em 1.5em .7em;
+  border-radius: 2em;
+  box-shadow: inset 0 0 0 3px #fff5dd, inset 0 0 0 4px #b3884d96, 0 2px 14px #1d303950;
+}
+#startIntro span { color: #a55134; font: 500 .87em sans-serif; }
+#curtain small { margin: 1.1em 0 0 .35em; font-size: clamp(10px,1.2cqw,25px); letter-spacing: .15em; }
+#filmKeys {
+  display: flex;
+  gap: .45em;
+  position: absolute;
+  top: 4%;
+  right: 2.7%;
+  font: 500 clamp(11px,1.16cqw,20px) system-ui,sans-serif;
+  z-index: 2;
+}
+#filmKeys button {
+  background: #102d37b8;
+  border-radius: 1.7em;
+  min-height: 34px;
+  padding: .6em 1em;
+  display:flex;
+  gap:.5em;
+  align-items:center;
+}
+#filmKeys button:hover { background: #0f424a; }
+#filmKeys kbd, #callWind kbd { font-size: .9em; padding: .05em .35em; border: 1px solid currentColor; }
+#intro.held { background: #081f304d; }
+#night {
+  position: absolute;
+  top: 6%;
+  left: 5%;
+  font-size: 2.1cqw;
+  letter-spacing: .35em;
+  border-bottom: 1px solid #ffdfab;
+  padding-bottom: .32em;
+}
+#callWind { position:absolute; bottom:12%; left:50%; transform:translateX(-50%); }
+#voice {
+  position: absolute;
+  bottom: 0;
+  padding: 7% 4% 5%;
+  margin: 0;
+  width: 100%;
+  font: 600 clamp(12px,2.24cqw,54px)/1.55 var(--serif);
+  letter-spacing: .055em;
+  text-shadow: 0 .07em .17em #101e26, 0 0 .5em #10202d;
+  text-align: center;
+  text-wrap: balance;
+  background: linear-gradient(transparent, #0f212eae 62%, #0f212ec7);
+}
+#filmTitle {
+  position: absolute;
+  inset: 4% 0 23%;
+  background: radial-gradient(ellipse 38% 43%,#1b3c4bc7,transparent);
+  display: grid;
+  align-content: center;
+  text-align: center;
+  text-shadow: 0 .06em .2em #18333999;
+  font-size: 6.3cqw;
+  font-weight: 700;
+  letter-spacing: .22em;
+  text-indent: .22em;
+}
+#filmTitle small {font-size:.54em; letter-spacing:.46em; text-indent:.46em; color:#ffedcd; margin-top:.14em}
+@media (pointer:coarse), (max-width: 680px) {
+  #filmKeys kbd, #callWind kbd {display:none}
+  #toast {font-size:1.85cqw}
 }

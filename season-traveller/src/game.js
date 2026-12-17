@@ -12,7 +12,7 @@ const $ = (id) => document.getElementById(id),
     { x: 2730, name: "湖畔街巷", line: "这条小街有面包和花的香气。" },
     { x: 3460, name: "乡间车站", line: "下一声铃响时，我会想起这里。" },
   ];
-const ASSETS = Spring.layers;
+const ASSETS = [...Spring.layers, "packing", "dawn", "atlas"];
 const art = {};
 let errors = [];
 const fallback = () => ({
@@ -54,7 +54,13 @@ try {
   }
 } catch {}
 Chapter.restore(s, previous);
+// A saved graphics preference (or a reload on the start screen) is not a journey.
+s.introSeen = previous.introSeen === true || s.thread.day >= 1 ||
+  !!(s.cards.length || s.moments.length || s.pictures.length || s.poems.length ||
+    s.found.some(area => area !== "road") || s.visits.some(place => place !== places[0].name));
+if (s.introSeen) Tale.depart(s.thread);
 previous = null;
+let opening = null;
 Company.join(s);
 const keys = new Set();
 let cam = Chapter.cam(s.area, s.x),
@@ -196,7 +202,6 @@ function finishSequence(v) {
   if (!id || v.finished) return;
   v.finished = true;
   const first = !s.story.includes(id);
-  if (id === "letter" && !v.spot.replay) Tale.depart(s.thread);
   if (id === "meet" && first) {
     Tale.depart(s.thread);
     s.thread.partner = "waiting";
@@ -226,8 +231,7 @@ function advance(skip) {
   // A name can only be confirmed once the train has physically arrived.
   if (v.seq === "meet" && !v.parked) return;
   // A deliberate skip remains possible. Rapid E taps cannot cut the fan in half.
-  if (!skip && ((v.seq === "letter" && v.clock >= 8 && v.clock < 9.9) ||
-      (v.seq === "meet" && v.clock >= 13 && v.clock < 20.1))) return;
+  if (!skip && v.seq === "meet" && v.clock >= 13 && v.clock < 20.1) return;
   const lines = Chapter.scenes[v.seq].slice(1);
   const next = lines.find(([at]) => at > v.clock + 0.02);
   if (next && !skip) v.clock = next[0];
@@ -253,7 +257,6 @@ function showPoem(v) {
 function beats(v) {
   const prev = v.lastBeat ?? -1;
   const crossed = (at) => prev < at && v.clock >= at;
-  if (v.seq === "letter" && crossed(8)) SpringSound.foley("whistle");
   if (v.seq === "meet") {
     for (const at of Tale.ticket.whistles)
       if (crossed(at)) SpringSound.foley("whistle");
@@ -280,15 +283,8 @@ function play(v, dt) {
   }
   if (v.verse || !v.seq || v.finished) return;
   if (v.seq === "meet" && Journey.trainState() === "stopped") v.parked = true;
-  const advanceBy = dt * dialogueRate;
-  if (v.seq === "letter" && v.clock < 8)
-    v.clock = Math.min(7.95, v.clock + advanceBy);
-  else v.clock += advanceBy;
+  v.clock += dt * dialogueRate;
   beats(v);
-  if (v.seq === "letter" && v.clock >= 14 && !s.thread.day) {
-    Tale.depart(s.thread);
-    save();
-  }
   if (v.seq === "meet" && !v.parked) v.clock = Math.min(v.clock, 3.78);
   if (
     !v.note &&
@@ -323,11 +319,10 @@ function caption(v) {
     return;
   }
   if (!id || !active) return;
-  const next = id === "letter" && v.clock >= 4 && v.clock < 8 ? "唤风" :
+  const next =
     id === "meet" && v.clock >= 11 && v.clock < 13 ? "吹口哨" : "继续";
   if ($("nextBeat").textContent !== next) $("nextBeat").textContent = next;
-  $("advance").hidden = (id === "meet" && v.clock >= 13 && v.clock < 20.1) ||
-    (id === "letter" && v.clock >= 8 && v.clock < 9.9);
+  $("advance").hidden = id === "meet" && v.clock >= 13 && v.clock < 20.1;
   $("visit").classList.remove("quiet");
   const waiting = id === "meet" && !v.parked;
   const [, who, words] = Chapter.scenes[id]
@@ -610,8 +605,6 @@ function interact(replay = false) {
   let spot = nearby();
   if (replay === true && spot?.id === "station" && Tale.canJoin(s))
     spot = { ...spot, reunion: true, replay: true };
-  if (spot?.id === "letter" && s.thread.day)
-    spot = { ...spot, replay: true };
   if (spot?.kind === "path") {
     travel(spot);
     return;
@@ -638,9 +631,6 @@ function interact(replay = false) {
   visit = Journey.begin(spot);
   visit.clock = 0;
   if (spot.kind === "mail") nextCard();
-  if (spot.id === "letter") {
-    visit.answer = Tale.respond(spot.replay ? Tale.start() : s.thread);
-  }
   panels();
   story();
 }
@@ -708,7 +698,7 @@ function story() {
             : "背包上的芍药还精神着呢。"
         : accept
           ? "慢一点，别碰掉了花瓣。"
-          : "寻枝，今天出门这么早？来，先收下这枝芍药吧。",
+          : "寻枝，赶湖光号呀？来，先收下这枝芍药吧。",
     );
   }
   if (rail && !visit.seq) {
@@ -744,7 +734,36 @@ function photo() {
     toastTimer = performance.now() + 3500;
   }
 }
+// Replays own their actors, camera and clock. Never seek or re-load the live world.
+function beginOpening(replay) {
+  keys.clear();
+  pointer = null;
+  reading = false;
+  document.activeElement?.blur();
+  $("journal").hidden = $("hud").hidden = $("visit").hidden = $("toast").hidden = true;
+  opening = Prologue.create(g, art, s.quality, replay, () => {
+    opening = null;
+    if (!replay) {
+      Tale.depart(s.thread);
+      s.introSeen = true;
+      sim = Prologue.landingTime;
+      save();
+      $("action").textContent = nearby()?.label ?? "记录明信片";
+    }
+    last = 0;
+    SpringSound.scene(visit?.spot.id === "lake" && visit.stage === "stay",
+      visit?.seq === "meet" && visit.clock > 11 && visit.clock < 21);
+    panels();
+    draw();
+    if (!replay) notify("沿樱花路向右，去钟楼下的临湖站台搭乘湖光号");
+  });
+}
+$("replayOpening").onclick = () => { if (reading && !opening) beginOpening(true); };
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) opening?.pause();
+});
 function draw() {
+  if (opening) return opening.paint();
   Spring.draw(
     g,
     art,
@@ -767,6 +786,11 @@ function tick(now) {
   const elapsed = last ? (now - last) / 1000 : 0;
   const dt = Math.min(0.08, elapsed);
   last = now;
+  if (opening) {
+    opening.step(Math.max(0, elapsed));
+    requestAnimationFrame(tick);
+    return;
+  }
   if (paused || photoMode || reading || mapping) {
     requestAnimationFrame(tick);
     return;
@@ -798,14 +822,8 @@ function tick(now) {
       Chapter.bounds(s.area)[0],
     );
   }
-  if (!s.thread.day && (s.area !== "road" || Math.abs(400 - s.x) > 47)) {
-    Tale.depart(s.thread);
-    notify("十八岁啦！去车站问路，出岛找时屿。");
-    save();
-  }
   SpringSound.scene(visit?.spot.id === "lake" && visit.stage === "stay",
-    !!visit && ((visit.seq === "letter" && visit.clock > 6 && visit.clock < 10) ||
-    (visit.seq === "meet" && visit.clock > 11 && visit.clock < 21)));
+    visit?.seq === "meet" && visit.clock > 11 && visit.clock < 21);
   if (!visit?.spot.replay) Company.update(s, visit, dt, motion);
   ambient(dt);
   let goal = Chapter.cam(
@@ -840,8 +858,7 @@ function tick(now) {
     save();
   }
   const spot = nearby();
-  const label = spot?.id === "letter" && s.thread.day ? "回看生日前夜" :
-    spot?.label ?? "记录明信片";
+  const label = spot?.label ?? "记录明信片";
   if ($("action").textContent !== label) $("action").textContent = label;
   const recorded = !spot && (!near || s.cards.includes(near.name));
   if ($("discovery").hidden !== recorded) $("discovery").hidden = recorded;
@@ -865,7 +882,14 @@ function tick(now) {
 }
 addEventListener("keydown", (e) => {
   let k = e.key.toLowerCase();
-  if (e.repeat || !ready || transition) return;
+  if (!ready || transition) return;
+  if (opening) {
+    if (e.metaKey || e.ctrlKey || e.altKey || k === "tab") return;
+    e.preventDefault();
+    if (!e.repeat) opening.key(k);
+    return;
+  }
+  if (e.repeat) return;
   if (mapping) {
     if (["m", "escape"].includes(k)) mapOpen(false);
     if (["arrowleft", "arrowright", "q"].includes(k)) mapPage(!worldMap);
@@ -933,6 +957,7 @@ let pointer = null;
 c.addEventListener("pointerdown", (e) => {
   if (
     !ready ||
+    opening ||
     paused ||
     photoMode ||
     mapping ||
@@ -1007,6 +1032,8 @@ $("reset").onclick = () => {
 // Useful test surface: read-only snapshots. Do not bypass gameplay to exercise input.
 window.__windDebug = () => ({
   ready,
+  introSeen: s.introSeen,
+  opening: opening?.state() ?? null,
   assets: Object.keys(art).length,
   area: s.area,
   story: [...s.story],
@@ -1139,7 +1166,8 @@ Promise.all([...ASSETS.map(loadArt), loadArea(s.area)]).then(() => {
   }
   ready = true;
   track(s);
-  draw();
+  if (!s.introSeen) beginOpening(false);
+  else draw();
   performance.mark("spring-ready");
   $("loading").hidden = true;
   requestAnimationFrame(tick);

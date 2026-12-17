@@ -20,6 +20,9 @@ def record():
         page.add_init_script(CLOCK)
         page.goto(url)
         page.wait_for_function("window.__windDebug?.().ready", polling=40)
+        if page.evaluate("__windDebug().opening"):
+            page.keyboard.press("Enter")
+            page.keyboard.press("f")
         page.evaluate("stepFrames(10)")
         keys = page.keyboard
         capture = page.context.new_cdp_session(page)

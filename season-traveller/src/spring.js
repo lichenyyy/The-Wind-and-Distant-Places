@@ -562,12 +562,16 @@ const Spring = (() => {
       }
     }
   }
-  function draw(ctx, images, cam, t, s, motion, v = null) {
+  function draw(ctx, images, cam, t, s, motion, v = null, lens = null) {
     g = ctx;
     art = images;
     const scale = g.canvas.width / W;
     g.setTransform(scale, 0, 0, scale, 0, 0);
-    if (v && v.zoom) {
+    if (lens) {
+      g.translate(640, 360);
+      g.scale(lens.zoom, lens.zoom);
+      g.translate(-lens.x, -lens.y);
+    } else if (v && v.zoom) {
       // Stay in the original wide shot through the railcar pass.
       const close = v.spot.reunion ? Journey.ease(((v.clock || 0) - 12) / 3.5) : 0;
       const k = v.zoom * (v.spot.zoom + 1.24 * close);
@@ -598,7 +602,7 @@ const Spring = (() => {
     g.globalAlpha = 1 - (v?.zoom || 0);
     Paths.signs(g, cam, s, v?.spot.kind === "rail");
     g.restore();
-    if (v?.spot.id === "letter") {
+    if (v?.lastNight) {
       const night = v.zoom * (1 - Journey.ease((v.clock - 11.9) / 2.1));
       g.save();
       g.setTransform(scale, 0, 0, scale, 0, 0);
@@ -621,7 +625,7 @@ const Spring = (() => {
     }
     Company.draw(g, art, cam, t, s, v, shadow);
     if (s.area === "quay") Paths.launch(g, cam, t, v);
-    Traveller.draw(
+    if (motion) Traveller.draw(
       g,
       art.poses,
       s.x - cam,

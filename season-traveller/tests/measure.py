@@ -36,6 +36,9 @@ with session() as (browser, url):
         assert page.evaluate('document.querySelector("canvas").height') == h
         result = {'height':h, 'ready_ms':page.evaluate(
             "Math.round(performance.getEntriesByName('spring-ready')[0]?.startTime ?? performance.now())")}
+        page.keyboard.press('Enter')
+        result['prologue'] = page.evaluate(MEASURE, 7100)
+        page.keyboard.press('f')
         page.wait_for_timeout(900)
         page.keyboard.down('Shift')
         page.keyboard.down('d')

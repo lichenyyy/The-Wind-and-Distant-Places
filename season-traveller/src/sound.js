@@ -94,7 +94,8 @@ const SpringSound = (() => {
     fade = requestAnimationFrame(ramp);
   }
   function unlock(e) {
-    if (e.repeat || (active && !message.textContent)) return;
+    if (!byId("loading").hidden || !byId("intro").hidden ||
+        e.repeat || (active && !message.textContent)) return;
     active = true;
     message.textContent = "";
     mix();
@@ -157,12 +158,46 @@ const SpringSound = (() => {
       osc.stop(at + 2.41);
     });
   }
-  const counts = { whistle: 0, paper: 0 };
-  function foley(kind) {
+  const counts = { whistle: 0, paper: 0, horn: 0, latch: 0 };
+  // This bus lives only as long as one continuous stretch of the prologue.
+  // Disconnecting it cancels every scheduled harmonic, even the distant tail.
+  let filmBus = null;
+  function cut() {
+    filmBus?.disconnect();
+    filmBus = null;
+  }
+  function filmCue(kind) {
+    if (!bus || settings.mute || !settings.effects || paused || document.hidden) return;
+    if (!filmBus) {
+      filmBus = context.createGain();
+      filmBus.connect(bus);
+    }
+    if (kind === "whistle" || kind === "paper") return foley(kind, filmBus);
+    const horn = kind === "horn";
+    const chord = horn ? [246.94, 311.13, 369.99, 493.88, 622.26] : [680, 370];
+    chord.forEach((hz, i) => {
+      const t = context.currentTime + i * (horn ? 0.006 : 0.065);
+      const osc = context.createOscillator(), amp = context.createGain();
+      osc.type = horn ? "sine" : "triangle";
+      osc.frequency.setValueAtTime(hz * (horn ? 0.96 : 1), t);
+      osc.frequency.exponentialRampToValueAtTime(hz, t + (horn ? 0.12 : 0.01));
+      osc.frequency.exponentialRampToValueAtTime(hz * (horn ? 0.982 : 0.4), t + (horn ? 1.15 : 0.08));
+      const level = horn ? [0.094, 0.063, 0.083, 0.035, 0.015][i] : 0.28;
+      amp.gain.setValueAtTime(0, t);
+      amp.gain.linearRampToValueAtTime(level, t + (horn ? 0.16 : 0.004));
+      if (horn) amp.gain.linearRampToValueAtTime(level * 0.82, t + 0.72);
+      amp.gain.exponentialRampToValueAtTime(0.0001, t + (horn ? 1.42 : 0.09));
+      osc.connect(amp).connect(filmBus);
+      osc.start(t);
+      osc.stop(t + (horn ? 1.43 : 0.10));
+    });
+    counts[kind]++;
+  }
+  function foley(kind, output = bus) {
     if (!bus || settings.mute || !settings.effects || paused || document.hidden) return;
     const at = context.currentTime;
     const gain = context.createGain();
-    gain.connect(bus);
+    gain.connect(output);
     gain.gain.setValueAtTime(0, at);
     if (kind === "whistle") {
       const osc = context.createOscillator();
@@ -243,6 +278,22 @@ const SpringSound = (() => {
   }
   return {
     prepare,
+    startFilm() {
+      cut();
+      prepare();
+      active = true;
+      paused = duck = false;
+      lake = true;
+      blend = 1;
+      mix();
+    },
+    filmCue, cut,
+    holdFilm(hold) {
+      paused = hold;
+      mix();
+      if (context) (hold ? context.suspend() : context.resume()).catch(() => {});
+    },
+    voiceVolume: () => settings.mute ? 0 : settings.effects / 100,
     phrase,
     cue,
     foley,
