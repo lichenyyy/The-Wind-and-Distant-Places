@@ -49,6 +49,11 @@ def step(n=1):
     assert not errors, errors
 
 
+def film_step(n):
+    # The test marks are scene seconds. Gameplay and pause checks keep real time.
+    step(round(n * page.evaluate('Prologue.secondsPerSceneSecond')))
+
+
 def shot(name):
     page.screenshot(path=str(out / (name + '.jpg')), quality=91)
 
@@ -87,7 +92,7 @@ def run_film(high):
               40.42,44,46.84,48.1,49.28,50.96,52.6,54.4,55.9,57.3,60.5,62.24,64,66.95,68.82,70.5,72.56,73.75]
     observed = set()
     for n,t in enumerate(frames, 1):
-        step(round((t-opening()['clock'])*20))
+        step(round((t-opening()['clock'])*20*page.evaluate('Prologue.secondsPerSceneSecond')))
         o = opening()
         assert abs(o['clock']-t)<.04 and not state()['poems'] and state()['train']=='away', (t,o)
         if o['line']:
@@ -116,7 +121,7 @@ def run_film(high):
     assert observed == set(range(1,25)),observed
     assert page.locator('#filmTitle').is_visible()
     page.keyboard.down('d')
-    step(9)
+    film_step(8)
     end = state()
     assert not opening() and end['introSeen'] and end['day']==1 and end['wind']=='human'
     assert end['x']==400 and end['face']==1 and end['train']=='away'
@@ -168,7 +173,7 @@ with session() as (browser, url):
         page.keyboard.press("Enter")
         if frames:
             jump_to(20)
-            step(frames)
+            film_step(frames)
         sound=state()['effects']
         assert sound['horn']==int(frames>=66)
         if frames==66: page.keyboard.press('Space')
@@ -222,7 +227,7 @@ with session() as (browser, url):
         if exit_early: page.keyboard.press('Escape')
         else:
             jump_to(24)
-            step(93)  # 69.46 + 4.65 reaches the very first frame of the handoff.
+            film_step(93)  # 69.46 + 4.65 reaches the handoff.
         assert not opening() and not state()['reading']
         for field in ('story','poems','area','pictures','together','partner','wait','cards','posted','x','sim','cam','train','quality'):
             assert state()[field]==before[field], (field,state()[field],before[field])

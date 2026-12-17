@@ -132,7 +132,8 @@ with session() as (browser, url):
     keys.press('Enter')
     page.wait_for_function('__windDebug().narration.time > 0.7',timeout=8000)
     vo=state()['narration']
-    assert 74 < vo['duration'] < 74.3 and not (vo['error'] or vo['muted'] or vo['paused'])
+    assert abs(vo['duration'] - page.evaluate('Prologue.audioDuration')) < .13
+    assert not (vo['error'] or vo['muted'] or vo['paused'])
     keys.press('Space')
     held = state()['narration']
     page.wait_for_timeout(180)
@@ -144,7 +145,8 @@ with session() as (browser, url):
     keys.press('e')
     page.wait_for_function("__windDebug().narration.time > 4")
     assert not state()['narration']['muted']
-    assert abs(state()['narration']['time']-state()['opening']['clock'])<.35
+    scene_time = state()['opening']['clock'] * page.evaluate('Prologue.secondsPerSceneSecond')
+    assert abs(state()['narration']['time'] - scene_time) < .35
     keys.press('f')
     page.wait_for_timeout(800)
     assert state()['narration']['paused'] and state()['narration']['time']==0

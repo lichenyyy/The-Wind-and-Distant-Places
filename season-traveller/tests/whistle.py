@@ -25,7 +25,7 @@ with session() as (browser, url):
         page.wait_for_function("window.__windDebug?.().ready", polling=50)
         page.evaluate("stepFrames(2)")
         page.keyboard.press("Enter")
-        page.wait_for_function("__windDebug().narration.duration > 74", polling=50)
+        page.wait_for_function("__windDebug().narration.duration >= Prologue.audioDuration - .1", polling=50)
         if not narration:
             page.locator("#voiceToggle").dispatch_event("click")
         for _ in range(15):

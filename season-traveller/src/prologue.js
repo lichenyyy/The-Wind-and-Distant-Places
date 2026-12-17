@@ -27,6 +27,9 @@ const Prologue = (() => {
     [67.95, 69.40, "时屿，等着我。"],
     [69.46, 71.14, "我要来找你啦！"],
   ];
+  // Keep the choreography in scene seconds and give the recorded performance
+  // more room. Sound playback uses elapsed seconds, including on seeks.
+  const secondsPerSceneSecond = 1.30;
   const duration = 74.1, prompt = script[12][0];
   const cues = [
     [6.24, "paper"], [17.5, "paper"], [37.25, "paper"],
@@ -85,7 +88,7 @@ const Prologue = (() => {
         target = prompt;
       }
       clock = target;
-      SpringSound.syncVoice(clock, waiting, jump);
+      SpringSound.syncVoice(clock * secondsPerSceneSecond, waiting, jump);
       SpringSound.scene(clock < 5.38, (clock >= 60.5 && clock < 65.92) || waiting);
       if (!waiting) for (const [at, sound] of cues)
         if (prev < at && at <= clock) SpringSound.filmCue(sound);
@@ -114,7 +117,7 @@ const Prologue = (() => {
       if (!started || waiting) {
         drift += dt;
         view.draw(clock, drift, !started, waiting);
-      } else seek(clock + dt);
+      } else seek(clock + dt / secondsPerSceneSecond);
     }
     intro.hidden = node("curtain").hidden = false;
     node("filmKeys").hidden = true;
@@ -130,5 +133,10 @@ const Prologue = (() => {
     else paint();
     return { step, key, pause, state, paint };
   }
-  return { create, landingTime: duration - 66.28 };
+  return {
+    create,
+    secondsPerSceneSecond,
+    audioDuration: duration * secondsPerSceneSecond,
+    landingTime: duration - 66.28,
+  };
 })();

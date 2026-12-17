@@ -18,7 +18,7 @@ const SpringSound = (() => {
   const voice = new Audio();
   const voiceURL = "assets/audio/xunzhi.mp3";
   voice.preload = "auto";
-  const track = window.springVoiceTrack ?? window.springBundle?.[voiceURL] ?? voiceURL + "?v=053";
+  const track = window.springVoiceTrack ?? window.springBundle?.[voiceURL] ?? voiceURL + "?v=054";
   // Some static hosts ignore Range. Seek inside a fully local copy instead of
   // restarting the stream at zero on every jump or pause.
   const voiceReady = (async () => {
