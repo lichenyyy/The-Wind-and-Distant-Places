@@ -109,3 +109,9 @@
 - `assets/art/spring/dawn.webp` 使用项目原有寻枝人物设定作参考，OpenAI 图像生成工具输出 fff3e4ee-2899-453e-b74f-adfddf4f9522。转为 WebP，按肩、前臂和手掌分层，供提带、比身高、抬头使用。
 - `assets/art/spring/packing.webp` 使用同一工具生成手部与敞口背包，输出 f33e49d2-7b3d-440c-bed0-b8ddd41e4071。转为 WebP，运行时按轮廓与袋沿遮挡。地图、雪山和明信片插画沿用项目现有分层美术。
 - 车票、卡片、手写收件人、纸页与搭扣的运动由代码绘制。汽笛与搭扣声由 Web Audio 合成，其他音轨沿用春谷及四季湖已登记资源。台词来自项目方的《今天，去往远方》。本版未引入人声录音或外部新增素材。
+
+## 0.5.1 · 寻枝中文配音 · 2026-12-17
+
+- `assets/audio/xunzhi.mp3` 为项目方独白的普通话合成录音。使用 [Kokoro-82M-v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) 与 [ONNX 转换版](https://huggingface.co/onnx-community/Kokoro-82M-v1.1-zh-ONNX/tree/6cc0f0d2ebe369a68b0df87c2b65c1af8c0ac3e3)，两份模型卡均列为 Apache-2.0。模型作者说明中文训练数据由 LongMaoData 授权提供。
+- 在本地将 zf_001、zf_004、zf_017 三个模型音色混合，使用 Misaki 中文转音素，按台词分别调节读法、停顿、重音与音量。合并为 24 kHz 单声道、96 kbps MP3。游戏仅分发新生成的演绎音轨，不包含原始样本、模型权重、语音库或推理依赖。未使用真人仿声或外部语音服务。
+- 本版人物沿用已登记的 poses、crew、dawn 图集，在本机生成带透明边界的动作部件。

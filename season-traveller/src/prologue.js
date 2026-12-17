@@ -9,22 +9,22 @@ const Prologue = (() => {
     [12.19, 17.42, "六岁那年，他跟随父母离开了四季岛，去了一个很远很远的地方。"],
     [17.50, 19.77, "小时候，我们总是形影不离。"],
     [19.85, 23.70, "春谷的花海、夏屿的沙洲、秋穗原的麦田，"],
-    [23.78, 26.04, "到处都留下过我们的脚印。"],
+    [23.78, 26.06, "到处都留下过我们的脚印。"],
     [26.12, 30.16, "唯独那座高高的冬灯岭，我们始终没能一起爬上去。"],
-    [30.24, 33.50, "所以呀，我们拉过钩，说好等长大以后，就一起走遍四季岛，"],
-    [33.58, 37.17, "去看看冬灯岭山顶的那座灯塔。"],
+    [30.24, 34.12, "所以呀，我们拉过钩，说好等长大以后，就一起走遍四季岛，"],
+    [34.20, 37.17, "去看看冬灯岭山顶的那座灯塔。"],
     [37.25, 39.37, "一转眼，已经过去十二年啦。"],
     [39.45, 42.90, "这些年，每到秋天，我都会给他写一张明信片。"],
     [42.98, 45.51, "可惜，我一直不知道他住在哪里。"],
     [45.59, 48.29, "写着写着，竟然攒了整整十二张！"],
     [48.37, 51.47, "所以今年，我决定亲自把它们送到他手里。"],
-    [51.55, 54.04, "也不知道那个家伙现在长什么样子了，"],
-    [54.12, 56.01, "有没有比我高呢？"],
-    [56.09, 58.63, "还记不记得我们小时候的约定？"],
+    [51.55, 54.39, "也不知道那个家伙现在长什么样子了，"],
+    [54.46, 56.07, "有没有比我高呢？"],
+    [56.09, 58.66, "还记不记得我们小时候的约定？"],
     [58.71, 61.57, "嘿嘿，等见到他，一定要好好问问他！"],
     [63.43, 66.25, "糟糕！光顾着说话了，差点忘了时间！"],
     [66.33, 67.87, "好啦，该出发了！"],
-    [67.95, 69.38, "时屿，等着我。"],
+    [67.95, 69.40, "时屿，等着我。"],
     [69.46, 71.14, "我要来找你啦！"],
   ];
   const duration = 74.1, prompt = script[12][0];
@@ -34,36 +34,8 @@ const Prologue = (() => {
     [45.59, "paper"], [47.70, "paper"], [49.21, "paper"],
     [50.85, "latch"], [61.85, "horn"],
   ];
-  // Optional, first-party voice manifest. Absent entries never issue a request.
-  function narration() {
-    let audio, current = -1;
-    function stop() {
-      audio?.pause();
-      audio = null;
-      current = -1;
-    }
-    function sync(index, clock, paused) {
-      if (!window.springVoices) return;
-      if (current !== index) {
-        stop();
-        current = index;
-        const url = window.springVoices["xunzhi-" + String(index + 1).padStart(2, "0") + ".ogg"];
-        if (index < 0 || !url) return;
-        audio = new Audio(url);
-      }
-      if (!audio) return;
-      audio.volume = SpringSound.voiceVolume();
-      if (paused) audio.pause();
-      else if (audio.paused && !audio.ended) {
-        audio.currentTime = Math.max(0, clock - script[index][0]);
-        audio.play().catch(() => {});
-      }
-    }
-    return { sync, stop };
-  }
   function create(g, art, quality, replay, onEnd) {
     const view = OpeningArt.create(g, art, quality);
-    const voice = narration();
     const node = id => document.getElementById(id);
     const intro = node("intro"), caption = node("voice");
     let clock = 0, waiting = false, paused = false, started = false, done = false;
@@ -85,7 +57,6 @@ const Prologue = (() => {
         caption.textContent = index < 0 ? "" : script[index][2];
         displayed = index;
       }
-      voice.sync(index, clock, paused);
     }
     function start() {
       if (started || done) return;
@@ -98,8 +69,7 @@ const Prologue = (() => {
     function finish() {
       if (done) return;
       done = true;
-      voice.stop();
-      SpringSound.cut();
+      SpringSound.stopFilm();
       if (paused) SpringSound.holdFilm(false);
       intro.hidden = true;
       caption.textContent = "";
@@ -115,6 +85,7 @@ const Prologue = (() => {
         target = prompt;
       }
       clock = target;
+      SpringSound.syncVoice(clock, waiting, jump);
       SpringSound.scene(clock < 5.38, (clock >= 60.5 && clock < 65.92) || waiting);
       if (!waiting) for (const [at, sound] of cues)
         if (prev < at && at <= clock) SpringSound.filmCue(sound);

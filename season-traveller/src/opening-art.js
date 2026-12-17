@@ -12,7 +12,6 @@ const OpeningArt = (() => {
   const bag = new Path2D("M1613 250 C1556 135 1527 17 1815 10 Q2150 0 2031 251 Q2071 279 2061 352 C2121 591 2108 699 2001 709 L1611 710 Q1476 708 1571 353 Q1557 280 1613 250Z");
   const rim = new Path2D("M1510 254 Q1550 391 1642 314 Q1816 375 2011 318 L2053 293 L2125 241 V722 H1500Z");
   const forearm = new Path2D("M1008 0 H1350 V187 L1325 219 Q1282 185 1228 208 L1211 91 L1206 58 L1171 56 L1144 49 L1102 45 L1064 39 L1008 35Z");
-  const head = new Path2D("M0 0 H710 V328 L598 318 L499 289 L397 295 L315 312 L213 310 L0 290Z");
   function create(g, art, quality) {
     const ratio = g.canvas.width / 1280;
     const back = document.createElement("canvas");
@@ -94,10 +93,12 @@ const OpeningArt = (() => {
       layer(x, y + 3*sin(t*2.5) - laugh, scale, .006*sin(2*t), () => {
         g.translate(-left - 362, 0);
         if (slot === 0) {
-          // The pack and the shoulders rise together, independently of the hat.
-          const pull = 19*lift + 2*sin(t*3);
-          layer(0, -pull, 1, 0, () => crop(head, sprite, true));
-          layer(0, -pull*.32, 1, 0, () => crop(head, sprite));
+          // Keep a continuous silhouette from the hat to the waist. Pivot at the
+          // belt as she straightens under the pack, never across the neck.
+          layer(392, 603 - 14*lift, 1, -.025*lift, () => {
+            g.translate(-392, -603);
+            sprite();
+          });
         } else if (slot === 1) {
           // Elbow stays planted in the rolled cuff as she adds a little height.
           crop(forearm, sprite, true);
@@ -343,8 +344,8 @@ const OpeningArt = (() => {
           layer(910, 264, .81+zoom*.38, 0, () => g.drawImage(art.stop,-581,-200,1480,595));
           g.globalAlpha = 1;
         }
-        const slot = t < 53.96 || t > 65.36 ? 0 : toward > .24 ? 2 : 1;
-        const lift = slot === 1 ? ramp(t,54.72,55.64) * (1-ramp(t,58.1,59.55)) :
+        const slot = t < 54.32 || t > 65.36 ? 0 : toward > .24 ? 2 : 1;
+        const lift = slot === 1 ? ramp(t,54.86,55.69) * (1-ramp(t,58.1,59.55)) :
           ramp(t,65.42,65.85);
         g.globalAlpha = ramp(t,51.36,51.86)*(1-ramp(t,65.99,66.28));
         portrait(slot, 578-249*toward + 19*sin(t*1.44), 68-18*lift+13*sin(t*1.14), 1.09,t,lift);

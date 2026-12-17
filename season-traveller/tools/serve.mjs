@@ -10,6 +10,7 @@ const types = {
   css: "text/css",
   html: "text/html",
   ogg: "audio/ogg",
+  mp3: "audio/mpeg",
   webp: "image/webp",
   mp4: "video/mp4",
   bundle: "application/octet-stream",
@@ -32,7 +33,7 @@ if (!built) {
   files.set("/dist/index.html", "dist/index.html");
   for (const dir of ["src", "assets/art/spring", "assets/audio"]) {
     for (const file of await readdir(new URL(dir, root))) {
-      if (/^[\w-]+\.(?:css|js|webp|ogg)$/.test(file))
+      if (/^[\w-]+\.(?:css|js|webp|ogg|mp3)$/.test(file))
         files.set("/" + dir + "/" + file, dir + "/" + file);
     }
   }

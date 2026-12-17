@@ -116,7 +116,7 @@ with session() as (browser, url):
     page.on('requestfinished', finished)
     def failed(request):
         if (request.resource_type == 'media' and request.failure == 'net::ERR_ABORTED'
-                and request.headers.get('range') and request.url.endswith('.ogg')):
+                and request.headers.get('range') and request.url.endswith(('.ogg','.mp3'))):
             print('Cancelled media range',request.url,request.headers['range'])
             cancelled_media.add(request.url)
             return
@@ -130,8 +130,25 @@ with session() as (browser, url):
     assert all(m['paused'] for m in state()['sound'].values())
     assert state()['opening'] and not state()['introSeen']
     keys.press('Enter')
+    page.wait_for_function('__windDebug().narration.time > 0.7',timeout=8000)
+    vo=state()['narration']
+    assert 74 < vo['duration'] < 74.3 and not (vo['error'] or vo['muted'] or vo['paused'])
+    keys.press('Space')
+    held = state()['narration']
+    page.wait_for_timeout(180)
+    assert held['paused'] and state()['narration']['time']==held['time']
+    keys.press('Space')
+    page.locator('#voiceToggle').click()
+    assert state()['narration']['muted']
+    page.locator('#voiceToggle').click()
+    keys.press('e')
+    page.wait_for_function("__windDebug().narration.time > 4")
+    assert not state()['narration']['muted']
+    assert abs(state()['narration']['time']-state()['opening']['clock'])<.35
     keys.press('f')
     page.wait_for_timeout(800)
+    assert state()['narration']['paused'] and state()['narration']['time']==0
+    print('PASS decoded Mandarin voice, toggle, pause, jump, skip')
     page.screenshot(path=str(output/'hud.png'))
     shoot('01-birth')
     keys.press('e')

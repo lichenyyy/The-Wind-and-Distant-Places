@@ -1088,6 +1088,7 @@ window.__windDebug = () => ({
   motion: { ...motion, legs: Traveller.pose(motion, sim).legs },
   sim,
   sound: SpringSound.status(),
+  narration: SpringSound.voiceState(),
 });
 if (window.springBundle) $("download").hidden = true;
 c.addEventListener("contextrestored", () => {
@@ -1097,11 +1098,13 @@ quality(s.quality);
 const loaded = new Map();
 // Restore contour contrast once at atlas resolution. Ignore transparent
 // neighbours so fine lines never pick up a dark fringe from the cutout.
-function characterTexture(image) {
-  if (typeof OffscreenCanvas === "undefined" ||
-      !OffscreenCanvas.prototype.transferToImageBitmap) return image;
-  const canvas = new OffscreenCanvas(image.naturalWidth, image.naturalHeight);
-  const ctx = canvas.getContext("2d");
+async function characterTexture(image, hero) {
+  // The original and the prepared PNG both have reloadable backing bytes.
+  // A discarded GPU surface must never take a character's clothes or face with it.
+  const canvas = document.createElement("canvas");
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
   ctx.drawImage(image, 0, 0);
   const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
   const data = pixels.data, original = data.slice();
@@ -1116,7 +1119,10 @@ function characterTexture(image) {
     }
   }
   ctx.putImageData(pixels, 0, 0);
-  return canvas.transferToImageBitmap();
+  const prepared = new Image();
+  prepared.src = (hero ? Traveller.prepare(canvas) : canvas).toDataURL("image/png");
+  await prepared.decode();
+  return prepared;
 }
 function loadArt(n) {
   if (!loaded.has(n))
@@ -1125,14 +1131,15 @@ function loadArt(n) {
       new Promise((resolve) => {
         const im = new Image();
         let tries = 0;
-        im.onload = () => {
+        im.onload = async () => {
           if (!$("loading").hidden) {
             const bar = $("sceneProgress");
             bar.value++;
             $("bootText").textContent = "正在准备春日风景　" + Math.floor(100 * bar.position) + "%";
           }
           errors = errors.filter(name => name !== n);
-          art[n] = n === "poses" || n === "crew" ? characterTexture(im) : im;
+          art[n] = n === "poses" || n === "crew"
+            ? await characterTexture(im, n === "poses").catch(() => im) : im;
           resolve();
         };
         im.onerror = () => {
@@ -1158,7 +1165,7 @@ function loadArea(id) {
   );
 }
 $("sceneProgress").max = ASSETS.length + (s.area === "road" ? 0 : 1);
-Promise.all([...ASSETS.map(loadArt), loadArea(s.area)]).then(() => {
+Promise.all([...ASSETS.map(loadArt), loadArea(s.area), SpringSound.voiceReady]).then(() => {
   if (errors.length) {
     $("bootText").textContent = "部分风景未能载入，请检查连接后重试。";
     $("reloadLink").hidden = false;

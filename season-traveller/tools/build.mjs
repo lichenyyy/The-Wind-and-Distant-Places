@@ -7,8 +7,9 @@ const bundle = {};
 for (const [dir, mime] of [
   ["assets/art/spring", "image/webp"],
   ["assets/audio", "audio/ogg"],
+  ["assets/audio", "audio/mpeg"],
 ]) {
-  const ext = mime.split("/")[1];
+  const ext = mime === "audio/mpeg" ? "mp3" : mime.split("/")[1];
   for (const file of (await readdir(new URL(dir, root))).sort()) {
     if (["traveller.webp", "echo.webp", "first-light.ogg", "childhood.webp"].includes(file) || !file.endsWith("." + ext)) continue;
     const path = dir + "/" + file;

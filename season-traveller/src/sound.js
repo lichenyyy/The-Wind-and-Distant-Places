@@ -2,10 +2,10 @@
 // Local media elements stream the long track, keeping the decoded audio budget small.
 const SpringSound = (() => {
   const key = "wind.seasons.mix.v1";
-  const settings = { ambience: 48, music: 30, effects: 55, mute: false };
+  const settings = { ambience: 48, music: 30, effects: 55, narrator: 90, mute: false };
   try {
     const saved = JSON.parse(localStorage.getItem(key));
-    for (const track of ["ambience", "music", "effects"]) {
+    for (const track of ["ambience", "music", "effects", "narrator"]) {
       if (Number.isFinite(saved?.[track]))
         settings[track] = Math.min(100, Math.max(0, saved[track]));
     }
@@ -14,6 +14,65 @@ const SpringSound = (() => {
   const byId = (id) => document.getElementById(id);
   const message = byId("soundStatus");
   const channels = new Map();
+  // One continuous performance. No network request or audio restart between lines.
+  const voice = new Audio();
+  const voiceURL = "assets/audio/xunzhi.mp3";
+  voice.preload = "auto";
+  const track = window.springVoiceTrack ?? window.springBundle?.[voiceURL] ?? voiceURL;
+  // Some static hosts ignore Range. Seek inside a fully local copy instead of
+  // restarting the stream at zero on every jump or pause.
+  const voiceReady = (async () => {
+    if (track.startsWith("data:") || track.startsWith("blob:")) {
+      voice.src = track;
+      return;
+    }
+    try {
+      const response = await fetch(track);
+      if (!response.ok) throw new Error("Voice unavailable");
+      const bytes = await response.arrayBuffer();
+      voice.src = URL.createObjectURL(new Blob([bytes], { type: "audio/mpeg" }));
+    } catch {
+      voice.src = track;
+    }
+  })();
+  let film = false, voiceOn = true, holding = false, cursor = 0, lastSync = 0;
+  const toggle = byId("voiceToggle");
+  function audible() {
+    return film && voiceOn && !settings.mute && settings.narrator > 0 && !voice.error;
+  }
+  function volume() {
+    voice.muted = !audible() || document.hidden || paused || holding;
+    voice.volume = settings.narrator / 100;
+    toggle.hidden = settings.mute || !settings.narrator || !!voice.error;
+    toggle.textContent = voiceOn ? "配音开" : "配音关";
+    toggle.setAttribute("aria-pressed", String(voiceOn));
+  }
+  function syncVoice(t, hold, jump = false) {
+    if (!film) return;
+    cursor = t;
+    const changed = holding !== hold;
+    holding = hold;
+    if (hold || paused || settings.mute || !settings.narrator || document.hidden || voice.error) {
+      if (!voice.paused) voice.pause();
+      return;
+    }
+    if (t >= voice.duration) return;
+    // An explicit seek always wins. Also recover from a buffered start or a slow frame.
+    if (changed || jump || voice.paused || (!voice.seeking && t-lastSync > .45 &&
+        Math.abs(voice.currentTime-t) > .16)) {
+      lastSync = t;
+      voice.currentTime = t;
+      if (changed || jump || voice.paused) volume();
+      if (voice.paused) voice.play().catch(e => {
+        if (e.name !== "AbortError") message.textContent = "配音暂时不可用";
+      });
+    }
+  }
+  toggle.onclick = () => {
+    voiceOn = !voiceOn;
+    mix();
+  };
+  voice.addEventListener("error", () => { if (film) mix(); });
   let active = false,
     paused = false,
     fade = 0;
@@ -31,7 +90,7 @@ const SpringSound = (() => {
     media.src = window.springBundle?.[url] ?? url;
     channels.set(id, media);
   }
-  for (const id of ["ambience", "music", "effects"]) {
+  for (const id of ["ambience", "music", "effects", "narrator"]) {
     byId(id).value = settings[id];
     byId(id).oninput = (e) => {
       settings[id] = e.target.valueAsNumber;
@@ -51,6 +110,7 @@ const SpringSound = (() => {
   }
   function mix() {
     cancelAnimationFrame(fade);
+    volume();
     effectsGain();
     const playing = active && !settings.mute && !document.hidden && !paused;
     // Keep both loops rolling at their own phase during a short detour.
@@ -82,7 +142,7 @@ const SpringSound = (() => {
           blend === 1 ? 0 : Math.cos(blend * Math.PI / 2);
         const target = playing ? (settings[type] / 100) * gain *
           (id === "water" ? 0.37 : id === "ambience" ? 0.61 : 1) *
-          (duck && type === "music" ? 0.35 : 1) : 0;
+          (type === "music" ? (duck ? 0.35 : audible() ? 0.57 : 1) : 1) : 0;
         const delta = target - sound.volume;
         if (Math.abs(delta) > step) {
           sound.volume += Math.sign(delta) * step;
@@ -172,6 +232,7 @@ const SpringSound = (() => {
       filmBus = context.createGain();
       filmBus.connect(bus);
     }
+    filmBus.gain.value = audible() && kind !== "horn" ? 0.58 : 1;
     if (kind === "whistle" || kind === "paper") return foley(kind, filmBus);
     const horn = kind === "horn";
     const chord = horn ? [246.94, 311.13, 369.99, 493.88, 622.26] : [680, 370];
@@ -281,19 +342,32 @@ const SpringSound = (() => {
     startFilm() {
       cut();
       prepare();
-      active = true;
-      paused = duck = false;
+      film = active = true;
+      paused = duck = holding = false;
       lake = true;
       blend = 1;
       mix();
+      syncVoice(0, false, true);
     },
     filmCue, cut,
     holdFilm(hold) {
       paused = hold;
       mix();
+      syncVoice(cursor, holding, true);
       if (context) (hold ? context.suspend() : context.resume()).catch(() => {});
     },
-    voiceVolume: () => settings.mute ? 0 : settings.effects / 100,
+    voiceReady, syncVoice,
+    stopFilm() {
+      film = false;
+      voice.pause();
+      voice.currentTime = 0;
+      cut();
+      mix();
+    },
+    voiceState: () => ({
+      time: voice.currentTime, paused: voice.paused, muted: voice.muted,
+      error: voice.error?.code ?? null, duration: voice.duration, volume: voice.volume,
+    }),
     phrase,
     cue,
     foley,

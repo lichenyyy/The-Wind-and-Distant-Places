@@ -23,6 +23,7 @@
           <small>按任意键或轻触画面</small>
         </div>
         <div id="filmKeys" hidden>
+          <button id="voiceToggle" aria-pressed="true">配音开</button>
           <button id="pauseIntro"><kbd>空格</kbd><span>暂停</span></button>
           <button id="nextIntro"><kbd>E</kbd> 下一句</button>
           <button id="skipIntro"><kbd>F</kbd> <span>跳过</span></button>
@@ -205,6 +206,7 @@
                 max="100"
                 step="1"
             /></label>
+            <label>寻枝配音<input id="narrator" type="range" min="0" max="100" step="1" /></label>
             <label>口哨与音效<input id="effects" type="range" min="0" max="100" step="1" /></label>
             <div class="row">
               <label><input type="checkbox" id="mute" /> 静音</label

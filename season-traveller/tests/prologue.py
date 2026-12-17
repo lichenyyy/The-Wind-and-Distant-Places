@@ -95,10 +95,12 @@ def run_film(high):
             assert page.locator('#voice').text_content()==lines[o['line']-1][4]
         shot(prefix+('%02d'%n))
         if o['waiting']:
+            assert state()['narration']['paused']
             assert t == 39.45 and page.locator('#night').is_visible()
             step(42)
             assert opening()==o and not state()['effects']['whistle']
             key('e')
+            assert not state()['narration']['paused']
             assert opening()['line']==13 and not opening()['waiting']
         if t == 62.24:
             assert state()['effects']['horn']==1 and not o['line']
@@ -141,6 +143,7 @@ def jump_to(target):
 
 def compare_landing(reference):
     step(2)
+    assert state()['narration']['paused'] and state()['narration']['time']==0
     assert not opening() and page.locator('#intro').is_hidden()
     assert not page.locator('#voice').text_content() and state()['train']=='away'
     assert saved()==reference, (saved(),reference)
@@ -218,6 +221,7 @@ with session() as (browser, url):
         assert not opening() and not state()['reading']
         for field in ('story','poems','area','pictures','together','partner','wait','cards','posted','x','sim','cam','train','quality'):
             assert state()[field]==before[field], (field,state()[field],before[field])
+        assert state()['narration']['paused'] and state()['narration']['muted']
         assert all(m['paused'] for m in state()['sound'].values()) and state()['effects']['whistle']==0
     assert not errors,errors
     print('PASS old save, muted replay and exit preserve companion, photos, mail, position and chapter')

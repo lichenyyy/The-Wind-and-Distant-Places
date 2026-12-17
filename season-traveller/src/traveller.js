@@ -167,15 +167,7 @@ const Traveller = (() => {
     g.rotate(l.pitch);
     g.scale(0.182, 0.182);
     g.translate(-235, -671);
-    const shape = new Path2D(
-      "M210 632 L247 631 L249 649 Q251 670 283 677 Q305 680 302 704 L205 707 Z",
-    );
-    g.clip(shape);
-    g.drawImage(image, 100, 313, 54, 44, 200, 626, 108, 88);
-    if (!near) {
-      g.fillStyle = "#3a22274a";
-      g.fill(shape);
-    }
+    part(g, image, near ? "boot" : "farBoot");
     g.restore();
   }
   function skirt(g, p) {
@@ -266,11 +258,52 @@ const Traveller = (() => {
     ribbon: new Path2D("M80 55L206 62L215 97L178 121L83 144Z"),
     scarf: new Path2D("M155 141L250 143L218 184L158 194Z"),
   };
-  function cut(g, im, name, x, y, w, h) {
-    g.save();
-    g.clip(clips[name]);
-    g.drawImage(im, x / 2, y / 2, w / 2, h / 2, x, y, w, h);
-    g.restore();
+  const sole = new Path2D("M210 632 L247 631 L249 649 Q251 670 283 677 Q305 680 302 704 L205 707 Z");
+  clips.boot = clips.farBoot = sole;
+  // Source boxes in drawing coordinates. The prepared atlas keeps the original
+  // 876 x 360 poses intact and packs the masked pieces below the seated pose.
+  const boxes = {
+    pack: [148,176,110,146], torso: [213,139,124,182],
+    arm: [224,158,74,156], hand: [246,302,60,124],
+    scarf: [150,139,104,59], ribbon: [80,51,140,95],
+    head: [168,6,208,150], boot: [200,626,108,88], farBoot: [200,626,108,88],
+  };
+  const parts = {};
+  let right = 2, top = 362;
+  for (const [name, [x,y,w,h]] of Object.entries(boxes)) {
+    if (right + w > 874) { right = 2; top += 186; }
+    parts[name] = [right, top, w, h, x, y, w, h];
+    right += w + 4;
+  }
+  function mask(ctx, source, name) {
+    const [x,y,w,h] = boxes[name];
+    ctx.save();
+    ctx.clip(clips[name]);
+    ctx.drawImage(source, x/2, y/2, w/2, h/2, x, y, w, h);
+    if (name === "farBoot") {
+      ctx.fillStyle = "#3a22274a";
+      ctx.fill(sole);
+    }
+    ctx.restore();
+  }
+  function prepare(source) {
+    const sheet = document.createElement("canvas");
+    sheet.width = 876;
+    sheet.height = 736;
+    const ctx = sheet.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(source, 0, 0);
+    for (const [name, [u,v,,,x,y]] of Object.entries(parts)) {
+      ctx.save();
+      ctx.translate(u-x,v-y);
+      mask(ctx, source, name);
+      ctx.restore();
+    }
+    return sheet;
+  }
+  function part(g, im, name) {
+    // The original image remains a working fallback if decoding the sheet fails.
+    if (im.naturalHeight === 736) g.drawImage(im, ...parts[name]);
+    else mask(g, im, name);
   }
   function arm(g, im, near, swing, p, reach) {
     const { weight, run } = p;
@@ -280,11 +313,11 @@ const Traveller = (() => {
     const flex = weight * (0.36 + run * 0.96 + 0.13 * Math.sin(tau * p.phase - 0.38));
     g.rotate(mix(back + swing, 0.09 - (near ? 0.51 : 0.64), reach));
     g.translate(-263, -191);
-    cut(g, im, "arm", 224, 158, 74, 156);
+    part(g, im, "arm");
     g.translate(265, 300);
     g.rotate(mix(-flex - 0.08, -1.29, reach));
     g.translate(-265, -300);
-    cut(g, im, "hand", 246, 302, 60, 124);
+    part(g, im, "hand");
     g.restore();
   }
   function profile(g, im, p, reach = 0, look = 0) {
@@ -311,15 +344,15 @@ const Traveller = (() => {
     body();
     g.save();
     g.translate(-weight * 7, wave * 3);
-    cut(g, im, "pack", 148, 176, 110, 146);
+    part(g, im, "pack");
     g.restore();
-    cut(g, im, "torso", 213, 139, 124, 182);
+    part(g, im, "torso");
     arm(g, im, true, -sway, p, reach);
     g.save();
     g.translate(246, 154);
     g.rotate(0.08 * wave + weight * 0.22 + 0.34 * p.gust);
     g.translate(-246, -154);
-    cut(g, im, "scarf", 150, 139, 104, 59);
+    part(g, im, "scarf");
     g.restore();
     g.translate(267, 139);
     g.rotate(-lean * 0.55 - look * 0.16 + Math.sin(t * 1.82) * 0.016);
@@ -328,9 +361,9 @@ const Traveller = (() => {
     g.translate(197, 93);
     g.rotate(0.068 * wave + 0.12 * weight + 0.31 * p.gust);
     g.translate(-197, -93);
-    cut(g, im, "ribbon", 80, 51, 140, 95);
+    part(g, im, "ribbon");
     g.restore();
-    cut(g, im, "head", 168, 6, 208, 150);
+    part(g, im, "head");
     g.restore();
   }
   function view(g, im, index, t) {
@@ -664,5 +697,5 @@ const Traveller = (() => {
     }
     g.restore();
   }
-  return { create, move, pose, draw, peony };
+  return { create, move, pose, draw, peony, prepare };
 })();
