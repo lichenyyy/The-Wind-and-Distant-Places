@@ -102,7 +102,12 @@ def run_film(high):
             key('e')
             assert not state()['narration']['paused']
             assert opening()['line']==13 and not opening()['waiting']
+        if t == 49.28:
+            assert not state()['effects']['latch']
+        if t == 50.96:
+            assert state()['effects']['latch'] == 1
         if t == 62.24:
+            assert state()['effects']['latch'] == 1
             assert state()['effects']['horn']==1 and not o['line']
             key("Space")
             step(8)

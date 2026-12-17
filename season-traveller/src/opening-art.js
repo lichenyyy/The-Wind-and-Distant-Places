@@ -9,8 +9,17 @@ const OpeningArt = (() => {
   // Cut outs follow the knuckles, satchel rim and the underside of the brim.
   const point = new Path2D("M225 724 L220 678 Q207 609 258 580 L263 458 Q216 378 213 351 Q210 322 233 264 L252 199 Q263 172 282 204 L302 47 Q307 22 325 24 Q347 28 339 83 L334 214 Q363 164 381 225 Q409 219 425 279 Q453 279 455 319 L407 456 L416 564 Q468 603 461 689 L469 724Z");
   const pinch = new Path2D("M1001 724 L992 675 Q971 606 1027 553 L1029 491 Q997 463 990 417 Q951 407 946 378 Q924 359 938 323 L929 300 Q910 291 934 246 L891 175 Q877 144 902 134 Q930 126 978 206 Q1012 190 1022 191 C1046 195 1100 218 1132 225 Q1157 232 1150 274 Q1178 296 1160 319 L1152 354 L1143 437 L1184 539 Q1240 563 1236 666 L1253 724Z");
-  const bag = new Path2D("M1613 250 C1556 135 1527 17 1815 10 Q2150 0 2031 251 Q2071 279 2061 352 C2121 591 2108 699 2001 709 L1611 710 Q1476 708 1571 353 Q1557 280 1613 250Z");
-  const rim = new Path2D("M1510 254 Q1550 391 1642 314 Q1816 375 2011 318 L2053 293 L2125 241 V722 H1500Z");
+  // Packing sheet, in painted coordinates. The strap, its single stud and the
+  // whole brass frame belong to the front pocket, even when the lid moves.
+  const pocket = new Path2D("M1613 249 Q1660 233 1816 238 Q1990 235 2021 248 C2070 283 2065 294 2060 352 C2074 414 2101 452 2089 542 Q2110 627 2066 679 Q2056 709 1988 709 L1614 709 Q1573 708 1558 673 Q1515 625 1546 514 C1536 443 1572 391 1572 351 L1571 303 Q1574 281 1613 249Z");
+  const rim = new Path2D("M1556 289 C1572 333 1711 348 1816 348 C1940 348 2051 331 2069 294 V724 H1520Z");
+  const curve = "M1614 251 C1606 220 1570 187 1570 140 C1570 64 1651 23 1757 14 C1840 5 1966 9 2027 50 C2108 116 2038 183 2019 251";
+  const lining = new Path2D(curve + " Q1994 240 1816 241 Q1652 239 1614 251Z");
+  const outerLid = new Path2D(curve + " C2010 282 1624 282 1614 251Z");
+  // A second contour just inside the stitches, with room for the rounded spine.
+  const hide = new Path2D("M1621 243 C1600 209 1585 182 1585 140 C1585 73 1657 40 1757 30 C1840 21 1962 25 2016 62 C2083 115 2025 188 2009 243 L2025 248 V282 H1600 V240Z");
+  const sleeve = new Path2D("M1001 721 L1252 721 Q1275 865 1284 1010 H1019 Q1025 898 1001 721Z");
+  const clasp = new Path2D("M1787 426 L1788 408 Q1788 400 1794 400 L1841 400 Q1848 400 1848 410 L1848 426 Q1865 428 1865 447 L1865 493 Q1865 512 1849 513 L1849 580 Q1849 605 1819 623 Q1787 609 1787 579 L1787 513 Q1771 511 1771 493 L1771 447 Q1771 431 1787 426Z");
   const forearm = new Path2D("M1008 0 H1350 V187 L1325 219 Q1282 185 1228 208 L1211 91 L1206 58 L1171 56 L1144 49 L1102 45 L1064 39 L1008 35Z");
   function create(g, art, quality) {
     const ratio = g.canvas.width / 1280;
@@ -112,10 +121,17 @@ const OpeningArt = (() => {
     const hand = (path, left) => crop(path, () => {
       g.drawImage(art.packing, left, 0, 724, 724, left, 0, 724, 724);
     });
-    function grasp(x, y, size, angle, flip = false) {
+    function grasp(x, y, size, angle, flip = false, extend = false) {
       layer(x, y, size, angle, () => {
         if (flip) g.scale(-1, 1);
         g.translate(-902, -152);
+        // The reaching wrist can cross the frame diagonally. Continue the coat
+        // past the cropped cuff, using only cloth from below the turned hem.
+        if (extend) crop(sleeve, () => {
+          g.translate(1001, 721);
+          g.transform(1, 0, -.26, -7.2, 0, 0);
+          g.drawImage(art.packing, 1004, 681, 236, 42, 0, 0, 262, 42);
+        });
         hand(pinch, 724);
       });
     }
@@ -219,7 +235,7 @@ const OpeningArt = (() => {
       const fan = stack ? ramp(t,43.12,46.26) * (1-ramp(t,47.20,48.21)) : 0;
       const slide = ramp(t,46.05,46.94) * (1-ramp(t,47.06,47.70));
       const enter = stack ? ramp(t,42.68,43.25) : ramp(t,5.9,6.77);
-      const leave = stack ? ramp(t,48.04,48.62) : ramp(t,16.80,17.58);
+      const leave = stack ? ramp(t,47.91,48.32) : ramp(t,16.80,17.58);
       const x = 645 - 158*focus + 124*fan;
       layer(x + 6*sin(t), 355 + 5*sin(t*2.3) + 632*(1-enter + leave),
         1.19 + .72*focus + .15*fan, -.115 + .14*focus + .02*cos(1.4*t), () => {
@@ -235,31 +251,89 @@ const OpeningArt = (() => {
           grasp(-197 - 99*fan, 64 + 19*fan, .6, -.12, true);
         });
     }
-    function packing(t) {
-      const fold = ramp(t,49.88,50.89);
-      const drop = ramp(t,48.48,49.93);
-      layer(643, 343 + 555*(1-ramp(t,48.18,48.71)) + 590*ramp(t,51.09,51.62)
-        + sin(PI*ramp(t,50.85,51.09))*8, 1.06, -.035, () => {
-        g.translate(-1816,-312);
-        // The flap rotates around the hinge. The cards pass behind the front lip.
-        crop(new Path2D("M1490 240 H2130 V724 H1490Z"), () => hand(bag,1448));
-        layer(1816,243,1,0, () => {
-          g.scale(1, cos(PI*fold));
-          g.translate(-1816,-243);
-          crop(new Path2D("M1480 0 H2160 V249 H1480Z"), () => hand(bag,1448));
-        });
-        if (fold === 0) {
-          layer(1812, 112 + drop*408, .77, .08*(1-drop), () => cards(.02));
-          crop(rim, () => hand(bag,1448));
-        } else if (fold > .5) {
-          layer(1816,434,1,0, () => {
-            g.scale(1,2*fold-1);
-            g.drawImage(art.packing,1763,395,107,216,-53,-71,107,216);
+    function foldLid(fold) {
+      const angle = PI*fold;
+      const tilt = cos(angle);
+      // The free edge swings towards the lens, then tucks behind the fixed
+      // hardware. Only the lining faces us until the lid is edge-on.
+      // The bound edge keeps its thickness even at ninety degrees.
+      if (Math.abs(tilt) < .22) {
+        const y = 247 - 232*tilt;
+        box(1574, y - 3, 484, 7, 3, "#8a4725", "#502815");
+        box(1581, y - 2, 470, 2, 1, "#da9b64");
+      }
+      if (Math.abs(tilt) < .001) return;
+      layer(1816, 247, 1, 0, () => {
+        g.scale(1+.045*sin(angle), tilt);
+        g.translate(-1816, -247);
+        if (tilt > 0) return hand(lining,1448);
+        g.save();
+        shadow(13 - 7*fold);
+        g.fillStyle = "#542713";
+        g.fill(outerLid);
+        g.restore();
+        // Use the original rolled edge and thread. The outer face is cut
+        // from plain hide so the lining's hinges and stud stay on the inside.
+        crop(outerLid, () => {
+          g.drawImage(art.packing, 1565, 0, 510, 251, 1565, 0, 510, 251);
+          crop(hide, () => {
+            g.drawImage(art.packing, 1592, 60, 450, 139, 1580, 20, 482, 262);
+            const shade = g.createLinearGradient(0, 30, 0, 276);
+            shade.addColorStop(0, "#51200e41");
+            shade.addColorStop(.78, "#ffc47719");
+            shade.addColorStop(.91, "#ffdf9e41");
+            shade.addColorStop(1, "#542311ab");
+            g.fillStyle = shade;
+            g.fill(hide);
           });
+        });
+      });
+    }
+    function packing(t) {
+      const drop = ramp(t,48.48,49.83);
+      const reach = ramp(t,49.49,50.02);
+      const fold = ramp(t,50.02,50.77);
+      const focus = ramp(t,50.12,50.83);
+      const press = ramp(t,50.69,50.85)*(1-ramp(t,50.87,51.03));
+      const release = ramp(t,50.98,51.48);
+      layer(643, 343 + 788*(1-ramp(t,48.22,48.78)) + 665*ramp(t,51.14,51.62)
+        - 78*focus + 4*press, 1.06 + .09*focus, -.035 + .019*focus, () => {
+        g.translate(-1816,-312);
+        hand(pocket,1448);
+        if (fold <= .5) foldLid(fold);
+        else {
+          // Occlude the flap, never copy or rescale a patch of the pocket.
+          crop(clasp, () => {
+            foldLid(fold);
+            g.save();
+            g.shadowColor = "#361203a0";
+            g.shadowBlur = 6*ratio;
+            g.shadowOffsetY = 2*ratio;
+            g.fill(clasp);
+            g.restore();
+          }, true);
         }
-        const press = ramp(t,49.67,50.56);
-        grasp(1942 - 97*press + 267*ramp(t,50.96,51.36), 62 + 346*drop
-          - 217*sin(press*PI) + 57*press, .88, -.13);
+        if (drop < 1) {
+          layer(1812, 112 + drop*408, .77, .08*(1-drop), () => cards(.02));
+          crop(rim, () => hand(pocket,1448));
+        }
+        // The thumb guides the corner, follows the arc, presses the frame at
+        // the latch cue and only then peels away from the leather.
+        const seat = ramp(t,50.48,50.84);
+        const tx = 1942 + 54*sin(PI*reach) - 47*fold - 64*seat + 482*release;
+        const ty = lerp(62 + 336*drop, 68, reach) + 179*(1-cos(PI*fold))
+          + 67*seat + 6*press + 111*release;
+        if (seat > 0) {
+          const contact = g.createRadialGradient(tx+6,ty+11,4,tx+6,ty+11,51);
+          contact.addColorStop(0, "#381507ac");
+          contact.addColorStop(1, "#38150700");
+          g.save();
+          g.globalAlpha *= seat*(1-release);
+          g.fillStyle = contact;
+          g.fillRect(tx-46,ty-41,104,104);
+          g.restore();
+        }
+        grasp(tx, ty, .91, -.16 - .51*(1-ramp(ty,78,325)) + .065*press, false, true);
       });
     }
     function draw(t, drift, cover, waiting) {
@@ -333,8 +407,8 @@ const OpeningArt = (() => {
         });
         g.globalAlpha = 1;
       }
-      if (t >= 42.86 && t < 48.62) correspondence(t,true);
-      if (t >= 48.18 && t < 51.62) packing(t);
+      if (t >= 42.86 && t < 48.32) correspondence(t,true);
+      if (t >= 48.22 && t < 51.62) packing(t);
       if (t >= 51.36 && !walk) {
         const toward = ramp(t,61.86,62.3);
         if (t > 62.05 && t < 65.56) {
