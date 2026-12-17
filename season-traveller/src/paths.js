@@ -6,7 +6,7 @@ const Paths = (() => {
     for (const gate of Chapter.gates) {
       if (gate.area !== s.area) continue;
       const x = gate.x - cam,
-        close = Math.abs(gate.x - s.x) < 87;
+        close = Math.abs(gate.x - s.x) <= Chapter.gateRadius;
       if (x < -95 || x > 1375) continue;
       g.save();
       g.translate(x, s.area === "square" ? 595 : 570);
@@ -79,59 +79,6 @@ const Paths = (() => {
     }
     g.restore();
   }
-  function memory(g, art, t, v, x) {
-    if (v?.seq !== "echo" || !art.echo) return;
-    const u = v.clock,
-      opacity = v.pose * ease((u - 1.7) / 2.5) * (1 - ease((u - 12.1) / 3.4));
-    if (!opacity) return;
-    g.save();
-    g.globalAlpha = opacity;
-    const y = 417;
-    const halo = g.createRadialGradient(x, 300, 12, x, 300, 283);
-    halo.addColorStop(0, "#fff4c8f5");
-    halo.addColorStop(0.55, "#f7f8d699");
-    halo.addColorStop(1, "#97ded900");
-    g.fillStyle = "#1c445e58";
-    g.fillRect(0, 0, 1280, 720);
-    g.fillStyle = halo;
-    g.fillRect(0, 0, 1280, 720);
-    g.globalAlpha = opacity * 0.91;
-    g.drawImage(art.echo, x - 84, y - 246, 168, 252);
-    // Ripple only the inverted optical reflection, below the waterline.
-    g.save();
-    g.translate(x, y + 1);
-    g.scale(1, -0.52);
-    for (let i = 0; i < 103; i += 3) {
-      g.globalAlpha = opacity * 0.6 * (1 - i / 103);
-      g.drawImage(
-        art.echo,
-        0,
-        751 - i * 3,
-        512,
-        9,
-        -84 + Math.sin(i * 0.34 - t * 4) * i * 0.081,
-        i,
-        168,
-        3.1,
-      );
-    }
-    g.restore();
-    g.globalAlpha = opacity;
-    for (let i = 0; i < 58; i++) {
-      const p = (t * 0.45 + i * 0.173) % 1;
-      g.fillStyle = "rgba(255,251,204," + Math.sin(p * Math.PI) + ")";
-      g.beginPath();
-      g.arc(
-        x + Math.sin(i * 2.93 + p * 0.45) * (62 + i * 1.81),
-        y + 10 - 265 * p,
-        1 + (i % 3) * 0.5,
-        0,
-        7,
-      );
-      g.fill();
-    }
-    g.restore();
-  }
   function background(g, art, cam, t, s, v, paint) {
     const { stamp, shadow, road, dapple, florist } = paint;
     switch (s.area) {
@@ -152,9 +99,9 @@ const Paths = (() => {
         stamp("blossoms", 58 - cam * 1.38, 171, 438, 215);
         dapple(3 - cam, 570, 473, 139, 0.14);
 
-        Company.child(g, art, 445 - cam, 577, t, v, shadow);
+        Company.child(g, art, 432 - cam, 577, t, v, shadow, s.x);
 
-        memory(g, art, t, v, 812 - cam);
+
         break;
       }
       case "pavilion": {
@@ -237,8 +184,8 @@ const Paths = (() => {
     if (!mend && f < 0) return;
     const age = Math.max(0, f),
       start = ease(age / 1.25);
-    const x = (mend ? 411 : 427) - cam - start * 31 - age * 21;
-    const y = (mend ? 524 : 518) - start * 68 + Math.sin(t * 2) * 1.2;
+    const x = (mend ? 457 : 442) - cam + start * 18 + age * 19;
+    const y = (mend ? 526 : 516) - start * 68 + Math.sin(t * 2) * 1.2;
     boat(g, x, y, t, 0.5 + start * 0.36, start);
   }
   return { signs, background, rim, launch };

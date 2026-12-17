@@ -15,27 +15,29 @@ const Chapter = (() => {
     area === "road"
       ? Math.max(0, Math.min(2720, x - 640))
       : ((clamp(area, x) - 145) * 160) / 1150;
+  const gateRadius = 64;
   const gates = [];
   function connect(from, x, to, y, title, back) {
     gates.push({ area: from, x, to, y, title });
     if (back) gates.push({ area: to, x: y, to: from, y: x, title: back });
   }
-  connect("road", 1060, "pavilion", 195, "樱花林", "樱花道路");
-  connect("pavilion", 1245, "ridge", 195, "登上山坡", "旧灯亭");
-  connect("ridge", 1245, "road", 1060, "下山近路");
-  connect("road", 1470, "quay", 195, "旧码头", "湖滨");
-  connect("road", 2210, "square", 195, "湖滨广场", "湖滨");
-  connect("road", 3010, "quay", 1245, "栈桥捷径", "小镇街巷");
-  connect("square", 1245, "quay", 735, "去栈桥", "去广场");
+  connect("road", 620, "pavilion", 150, "樱花林", "樱花道路");
+  connect("pavilion", 1290, "ridge", 150, "登上山坡", "旧灯亭");
+  connect("ridge", 1290, "road", 620, "下山近路");
+  connect("road", 1430, "quay", 150, "旧码头", "湖滨");
+  connect("road", 2230, "square", 150, "湖滨广场", "湖滨");
+  connect("road", 3030, "quay", 1290, "栈桥捷径", "小镇街巷");
+  connect("square", 1290, "quay", 720, "去栈桥", "去广场");
   const stops = [
-    ["road", "letter", 400, 47, "读十二年前的明信片", 0.45, 0],
+    ["road", "letter", 400, 47, "翻开行囊 · 吹口哨", 1.22, 0],
+    ["road", "bloom", 883, 153, "停步看花", 0.09, 31],
     ["road", "xu", 3210, 96, "和老许聊聊", 0.44, 25],
     ["pavilion", "bell", 720, 155, "听一听檐下的风铃", 0.12, 38],
-    ["quay", "boat", 550, 127, "陪小满放纸船", 0.31, 42],
-    ["quay", "echo", 960, 129, "听湖上的回声", 0.23, 39],
-    ["square", "tea", 365, 88, "在茶座歇脚", 0.36, 18],
+    ["quay", "boat", 550, 100, "陪小满放纸船", 0.66, 42],
+    ["quay", "pier", 960, 129, "在栈桥听水", 0.23, 39],
+    ["square", "tea", 319, 96, "在茶座歇脚", 1.55, 49],
     ["square", "neighbors", 730, 145, "在喷泉边停留", 0.26, 18],
-    ["square", "postoffice", 1040, 94, "看邮局的退信簿", 0.22, 18],
+    ["square", "postoffice", 1040, 94, "看邮局的寄件簿", 0.22, 18],
     ["ridge", "summit", 745, 190, "远望四季湖", 0.09, 41],
   ].map(([area, id, x, radius, label, zoom, depth]) => ({
     area,
@@ -51,7 +53,7 @@ const Chapter = (() => {
   }));
   function nearest(s) {
     const gate = gates.find(
-      (p) => p.area === s.area && Math.abs(p.x - s.x) <= 86,
+      (p) => p.area === s.area && Math.abs(p.x - s.x) <= gateRadius,
     );
     if (gate)
       return {
@@ -67,18 +69,8 @@ const Chapter = (() => {
     if (s.area !== "road") return;
     const old = Journey.nearest(s.x);
     if (!old) return;
-    if (
-      old.id === "shop" &&
-      s.story.includes("flower") &&
-      !s.story.includes("meet")
-    )
-      return { ...old, label: "再问问木船的事" };
-    if (
-      old.id === "station" &&
-      s.story.includes("xu") &&
-      !s.story.includes("meet")
-    )
-      return { ...old, label: "去临湖站台看看", reunion: true };
+    if (old.id === "station" && !s.story.includes("meet") && !Tale.solo(s.thread))
+      return { ...old, label: "去临湖站台等车", reunion: true };
     if (s.together && old.kind === "seat")
       return {
         ...old,
@@ -92,55 +84,24 @@ const Chapter = (() => {
   // The first line of each entry also names its journal foldout.
   const scenes = {
     letter: [
-      "今年的邮戳",
-      [
-        0,
-        "寄给二十岁的寻枝",
-        "二十岁的寻枝，你还记得时屿吗？记得的话，就回来吧。我们还有好多地方没有去过。",
-      ],
-      [6, "寻枝", "是我八岁时的字。可春谷站的邮戳，竟然是上个星期。"],
-      [10, "寻枝", "坐湖光号走遍四季湖，最后去冬灯岭看雪……时屿，你还记得吗？"],
+      "生日前夜 · 十二张明信片",
+      [0, "寻枝", "一、二……十二。每年秋天写一张。时屿，你家的地址，我一次也没填上。"],
+      [4, "寻枝", "六岁说好了，长大要一起走遍四季岛。明天我就十八岁啦。"],
+      [8, "寻枝", "风，帮我翻到第一张，好不好？"],
+      [10, "寻枝", "哈，真乖。明天我就出岛找他，把这一整本亲手交给他！"],
+      [14, "生日清晨 · 寻枝", "先去春谷站，问问怎么去离岛的码头。"],
     ],
     flower: [
-      "花店的来客",
-      [
-        0,
-        "铃姨",
-        "寻枝？你一歪头看花，还是小时候的样子。前几天也有人沿樱花路找过来。",
-      ],
-      [
-        5,
-        "铃姨",
-        "一个年轻人，问我还记不记得小木船和两张明信片。你去钟楼前问问老许。",
-      ],
-      [
-        10,
-        "铃姨",
-        "再替我捎一枝给老许吧。候车室那只旧茶壶，又到了该插花的时节。",
-      ],
+      "今早的芍药",
+      [0, "铃姨", "十八岁生日快乐！瞧，头一朵开得这么巧，给你别在包上。"],
+      [4, "寻枝", "我还想带一枝。等车的时候，正好捎给老许。"],
+      [8, "铃姨", "好呀，他那只旧茶壶，又到了该插花的时节。"],
     ],
     xu: [
-      "两张寄存卡",
-      [
-        0,
-        "老许",
-        "灯节还没到，你俩倒先后寄信来问了。等有了新地址，我才敢把那两张卡投进邮筒。",
-      ],
-      [
-        5.4,
-        "寻枝",
-        "我们搬走后，往旧房子寄的信全退回来了。原来他也写信问过您。",
-      ],
-      [
-        10,
-        "老许",
-        "嗯。他带了只缺漆的小船，借了我一把锉刀。你去临湖站台的长椅边看看。",
-      ],
-    ],
-    early: [
-      "站钟的走时",
-      [0, "老许", "这块怀表总慢半分钟。那会儿有个小姑娘天天来替我校钟。"],
-      [4, "老许", "花店的铃姨还留着她的画儿。沿街往左，绿门那家。"],
+      "钟楼下问路",
+      [0, "寻枝", "老许，今天想出趟远门。去离岛码头怎么走最快？"],
+      [4, "老许", "往右进站，坐十点十分的湖光号，到南岸换船。环湖的车可开不出岛啊。"],
+      [9, "寻枝", "知道啦！我去找个人。找着了，还要带他回来逛春谷呢。"],
     ],
     deliver: [
       "候车室的花",
@@ -148,69 +109,47 @@ const Chapter = (() => {
       [2.7, "老许", "还真是。替我谢谢她，等交了班，我去广场找她喝杯茶。"],
     ],
     meet: [
-      "长椅旁的船匠",
-      [0, "临湖站台", "长椅旁，有人正用小锉刀修一只木船。"],
-      [3.9, "寻枝", "船舷上那道蓝色的月牙……"],
-      [6.8, "寻枝", "这只船……你还留着？"],
-      [10.1, "年轻的船匠", "有人说补得太丑，要给它画成一轮满月。"],
-      [14, "寻枝", "可满月会把船压沉呀。……时屿？"],
-      [17.8, "时屿", "寻枝。"],
-      [20, "时屿", "我还以为，今年只有我会记得。"],
-      [24, "寻枝", "我有好多事想问你。要不要一起走走？"],
+      "临湖站台 · 车票的风",
+      [0, "春谷站 · 临湖站台", "十点十分的湖光号，正沿着湖岸进站。"],
+      [4, "寻枝", "……时屿？时屿！"],
+      [6, "少年", "我叫时屿。我们以前见过吗？"],
+      [9, "寻枝", "我是寻枝呀！那我再认识你一次好了。"],
+      [11, "寻枝", "先给你看个小魔法。我一吹口哨，风就会来。"],
+      [13, "寻枝", "听——"],
+      [14.7, "寻枝", "再来一次。"],
+      [16, "寻枝", "奇怪，昨天明明还可以的。"],
+      [20.1, "时屿", Tale.ticket.line],
+      [22, "寻枝", "谁让你这么扇啦！"],
+      [24.5, "寻枝", "你是来旅行的？我在这儿住了十八年，给你当向导吧！"],
+      [28.5, "时屿", "那就拜托你了，寻枝向导。第一站去哪儿？"],
+      [32, "寻枝", "跟我上山坡。到了那儿，整座岛都能摊开给你看。"],
     ],
     sit: [
-      "一张长椅，两份近况",
-      [
-        0,
-        "寻枝",
-        "我跟爸爸搬走以后，换了好多学校。后来，每到一个地方，我就画一张小地图。",
-      ],
-      [5, "时屿", "我们也搬了家。我在船厂做学徒，头一年光学怎么磨一块木头。"],
-      [
-        10,
-        "寻枝",
-        "怪不得你修得这么好。要是哪天我画一本四岸相册，能请你教我画船吗？",
-      ],
-      [15, "时屿", "可以。先说好，船底朝下。上次你画的那条，鱼都住进舱里了。"],
+      "长椅上的空位",
+      [0, "寻枝", "往这儿坐一点。"],
+      [3, "时屿", "还往你那边？"],
+      [5, "寻枝", "嗯。再挪一寸，帽檐就能替两个人挡太阳了。"],
+      [9, "时屿", "……那我低一点头。"],
     ],
     view: [
       "同一片水",
-      [0, "时屿", "小时候总觉得，那道白帆一转弯，就是世界尽头。"],
-      [4, "寻枝", "现在呢？"],
-      [6, "时屿", "现在想亲手造条船，去看看弯后面。"],
+      [0, "寻枝", "看见那道白帆了吗？从这儿看，它要开进云里了。"],
+      [4, "时屿", "借我站一下你的位置。"],
+      [7, "时屿", "真的。连云都跟着走了。"],
     ],
-    echo: [
-      "木船的回声",
-      [0, "时屿", "要看一眼吗？这条船记得我见过的一个下午。你看水面。"],
-      [4, "时屿的回声 · 十二年前", "木头碰了碰栈桥。水里映出一盏红灯。"],
-      [7, "八岁的寻枝", "妈妈说纸破了也能补。你瞧，我给它贴了两扇蓝窗户！"],
-      [11, "八岁的寻枝", "等纸船靠岸，就给它点灯。"],
-      [
-        14.5,
-        "时屿",
-        "后来我弯腰去捞船，就只看得见水了。湖能还给我的，只有我见过、听过的这一点。",
-      ],
-      [
-        20,
-        "寻枝",
-        "我记得你湿透的袖口。走，去旧灯亭上面的山坡吧。从那儿能看见整座湖。",
-      ],
+    pier: [
+      "栈桥听水",
+      [0, "寻枝", "我在岸边送过你。那天船开得好慢，海风吹得我眼睛都睁不开。"],
+      [5, "时屿", "这儿的风倒很轻。你听，水在敲木板。"],
     ],
-    quiet: [
-      "木板下的水声",
-      [0, "寻枝", "两根木桩间还卡着一小片蓝漆。像从那条旧船上蹭下来的。"],
-    ],
+    quiet: ["木板下的水声", [0, "寻枝", "一声，两声。浪花钻到脚底下去了。"]],
     summit: [
-      "十二年后的约定",
-      [0, "寻枝", "我想从这里出发，画完四岸。你呢？你现在想去哪儿？"],
-      [5, "时屿", "想去更远的地方学造船。动身之前，想和你走遍这座湖。"],
-      [10, "寻枝", "那就一起坐上湖光号。最后，在冬灯岭的最高处看一场雪。"],
-      [15, "时屿", "好。这一次，是二十岁的我想去。"],
-      [
-        19,
-        "第一章 · 那年春风依旧",
-        "十二年前，我们约定一起去看世界。十二年后，世界还在等着我们。",
-      ],
+      "从春谷出发",
+      [0, "寻枝", "喏，钟楼在脚底下。往东，湖里的小岛是夏屿。西边那片金黄是秋穗原。"],
+      [5, "时屿", "那座雪山呢？"],
+      [7, "寻枝", "冬灯岭。我一直想跟你一起爬到最高的地方。把它留到最后，好不好？"],
+      [12, "时屿", "好。先从春谷出发，走遍四岸，最后一起上冬灯岭。"],
+      [16, "寻枝", "说好啦。来，我把路线画给你看！"],
     ],
     hills: [
       "山风吹来",
@@ -223,13 +162,13 @@ const Chapter = (() => {
     ],
     mend: [
       "把船头折起来",
-      [0, "小满", "船匠哥哥，它老往左边歪。"],
+      [0, "小满", "大哥哥，它老往左边歪。"],
       [3, "时屿", "把这一角抬高一点，试试？"],
       [6, "小满", "直了！下一班船，我自己修。"],
     ],
     bell: [
       "檐下三声",
-      [0, "寻枝", "以前从这里跑过去，第三声响起来的时候，时屿就追上我了。"],
+      [0, "寻枝", "跑得再快，我也要在这儿听完三声。"],
       [4, "风铃的短笺", "愿来往的人，总有一盏灯可认。　—— 白岑"],
     ],
     tea: [
@@ -247,22 +186,15 @@ const Chapter = (() => {
       [0, "寻枝", "水声盖过了脚步。有人在池沿留了两杯还没凉透的茶。"],
     ],
     postoffice: [
-      "退信簿",
-      [
-        0,
-        "春谷邮局 · 旧址登记",
-        "旧站宿舍，迁出。船坞南巷，迁出。两行小字旁，盖着同样的红印。",
-      ],
-      [5, "寻枝", "原来寄往旧家的信，他也没有收到。"],
+      "春谷邮局 · 寄件簿",
+      [0, "柜台便笺", "风景卡请写清收件人的地址。湖滨广场和车站的红邮筒每天收两次。"],
+      [5, "寻枝", "我的十二张都还夹在本子里。要当面给他的。"],
     ],
-    later: [
-      "再见老许",
-      [0, "老许", "老街上的花开了又谢，难得有一回，两个收信人都回来啦。"],
-    ],
+    later: ["再见老许", [0, "老许", "今天沿湖的景色好。歇够了再走，别跑丢了帽子。"]],
   };
   function restore(s, a) {
     const valid = (k) => typeof k === "string" && Object.hasOwn(areas, k);
-    s.version = 3;
+    s.version = 4;
     s.area = valid(a.area) ? a.area : "road";
     s.x = clamp(s.area, s.x);
     const list = (v, test) =>
@@ -274,19 +206,35 @@ const Chapter = (() => {
       s.story = s.story.filter((id) => id !== "flower");
     if (s.moments.includes("peony") && !s.story.includes("flower"))
       s.story.push("flower");
-    const dependencies = {
-      xu: "flower",
-      deliver: "xu",
-      meet: "xu",
-      echo: "meet",
-      summit: "echo",
-      mend: "meet",
-      sit: "meet",
-      view: "meet",
-    };
-    for (const [id, pre] of Object.entries(dependencies))
-      if (!s.story.includes(pre)) s.story = s.story.filter((k) => k !== id);
-    s.together = s.story.includes("meet") && a.together === true;
+    const legacy = a.version !== 4;
+    if (legacy) {
+      // v3 required the peony and the stationmaster. Never promote echo or
+      // the old hill to an island revelation or to the end of the journey.
+      if (!s.story.includes("flower") || !s.story.includes("xu"))
+        s.story = s.story.filter((id) => id !== "meet");
+      s.story = s.story.filter((id) => !["summit", "letter", "sit", "view", "postoffice"].includes(id));
+    }
+    if (!s.story.includes("flower")) s.story = s.story.filter((id) => id !== "deliver");
+    if (!s.story.includes("meet"))
+      s.story = s.story.filter((id) => !["summit", "mend", "sit", "view", "pier"].includes(id));
+    s.poems = legacy ? [] : list(a.poems, (id) => !!Tale.poems[id]?.spot);
+    const thread = s.thread = Tale.start();
+    const old = !legacy && a.thread;
+    const met = s.story.includes("meet");
+    if (met || s.story.includes("letter") || old?.day >= 1 ||
+        s.area !== "road" || Math.abs(s.x - 400) > 47 || s.story.length)
+      Tale.depart(thread);
+    if (met) {
+      thread.partner = a.together === true ? "walking" : "waiting";
+      for (const key of ["portrait", "keepsake"])
+        if (Tale.validPhoto(old?.[key])) thread[key] = old[key];
+      if (old && Tale.solo(old) && old.view === "xunzhi" && old.finished === true) {
+        Object.assign(thread, { day: 7, partner: "alone", wind: "silent", finished: true });
+        thread.letter = { status: "carried", photo: Tale.validPhoto(old.letter?.photo)
+          ? old.letter.photo : thread.portrait || thread.keepsake };
+      }
+    }
+    s.together = thread.partner === "walking";
     s.found = list(a.found, valid);
     s.shared = list(a.shared, valid);
     const w = a.wait;
@@ -310,7 +258,7 @@ const Chapter = (() => {
     const done = (id) => s.story.includes(id);
     switch (v.spot.id) {
       case "xu":
-        return !done("flower") ? "early" : done("meet") ? "later" : "xu";
+        return done("meet") ? "later" : "xu";
       case "station":
         return v.spot.reunion ? "meet" : null;
       case "bench":
@@ -319,34 +267,29 @@ const Chapter = (() => {
         return s.together ? "sit" : null;
       case "lake":
         return s.together ? "view" : null;
-      case "echo":
-        return s.together ? "echo" : "quiet";
+      case "pier":
+        return s.together ? "pier" : "quiet";
       case "boat":
         return s.together ? "mend" : "boat";
       case "neighbors":
         return done("deliver") ? "neighbors" : "fountain";
       case "summit":
-        return s.together && done("echo") ? "summit" : "hills";
+        return s.together ? "summit" : "hills";
       case "shop":
-        return done("flower") && !done("meet") ? "flower" : null;
+        return null;
       default:
         return scenes[v.spot.id] ? v.spot.id : null;
     }
   }
   function hint(s) {
     const done = (id) => s.story.includes(id);
-    if (!done("flower"))
-      return "沿樱花道路向右，去街巷绿门前找铃姨，按 E 接花。";
-    if (!done("xu")) return "花店往右，过了栈桥路牌，在钟楼前和老许说说话。";
-    if (!done("meet")) return "在钟楼下按 E 进入临湖站台，等湖光号停稳。";
-    if (done("summit")) return "第一章已完。春谷仍有风，也还有没寄出的信。";
+    if (Tale.solo(s.thread)) return "风与远方 · 寻找散落的思念，找到时屿的父母，亲手送去家书。继续走未走完的路。";
+    if (!s.thread.day) return "在樱花树下按 E 整理行囊，试着吹一声口哨。";
+    if (!done("meet")) return "沿主路向右，到钟楼下按 E 去临湖站台，等湖光号停稳。途中可以找铃姨接花、向老许问路。";
+    if (done("summit")) return "路线画好啦。可以在春谷继续散步，按 M 看地图。";
     if (!s.together)
-      return (
-        "去" + areas[s.wait.area] + "找时屿，靠近按 C 同行。地图上有他的位置。"
-      );
-    if (!done("echo"))
-      return "可以一起坐坐。再从湖滨或花店右边去旧码头，在栈桥右侧听回声。";
-    return "从樱花道路的林口进入樱花林，经过旧灯亭向右登坡，一起看湖。";
+      return "时屿在" + areas[s.wait.area] + "等你。按 C 或点「时屿跟随」就能一起走。";
+    return "沿主路向左，从林口进入樱花林，过旧灯亭向右登坡，一起看湖。";
   }
   return {
     areas,
@@ -354,6 +297,7 @@ const Chapter = (() => {
     clamp,
     cam,
     gates,
+    gateRadius,
     nearest,
     scenes,
     restore,

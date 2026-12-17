@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
-const sources = ["traveller", "journey", "chapter", "company", "atlas"].map(
+const sources = ["tale", "traveller", "journey", "chapter", "company", "atlas"].map(
   (name) =>
     readFileSync(new URL("../src/" + name + ".js", import.meta.url), "utf8"),
 );
@@ -18,6 +18,10 @@ let total = 0;
 for (const area of regions) {
   const [lo, hi] = Chapter.bounds(area);
   total += hi - lo;
+  const entries = Chapter.gates.filter(g => g.area === area).map(g => g.x).sort((a,b) => a-b);
+  for (let i=1; i<entries.length; i++) {
+    assert.ok(entries[i]-entries[i-1] >= (area === "road" ? 800 : 570));
+  }
   const seen = new Set([area]);
   for (const current of seen) {
     for (const gate of Chapter.gates.filter((p) => p.area === current)) {
@@ -70,13 +74,13 @@ for (const hz of [20, 30, 60, 120]) {
     for (let i = 0; i < seconds * hz; i++) {
       Traveller.move(m, s, 1 / hz, direction, run, 3920);
       const before = s.wait.x;
-      Company.update(s, null, 1 / hz);
+      Company.update(s, null, 1 / hz, m);
       peak = Math.max(peak, Math.abs(s.wait.x - s.x));
-      assert.ok(Math.abs(s.wait.x - before) <= 330 / hz + 0.001);
+      assert.ok(Math.abs(s.wait.x - before) <= 398 / hz + 0.001);
     }
     if (!direction)
       assert.ok(
-        Math.abs(s.x - s.wait.x) >= 55 && Math.abs(s.x - s.wait.x) < 90,
+        Math.abs(s.x - s.wait.x) >= 45 && Math.abs(s.x - s.wait.x) < 56,
       );
   }
   assert.ok(peak < 190);

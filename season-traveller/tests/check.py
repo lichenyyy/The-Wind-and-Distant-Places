@@ -166,13 +166,14 @@ with session() as (browser, url):
     page.uncheck('#mute')
     page.locator('#music').fill('50')
     page.locator('#ambience').fill('30')
-    page.wait_for_function("Math.abs(__windDebug().sound.music.volume-.21)<.005")
-    assert abs(state()['sound']['ambience']['volume']-.126)<.005
+    assert all(m["paused"] and m["volume"] == 0 for m in state()["sound"].values())
     page.screenshot(path=str(output/'pause.png'))
     print('Pause and audio PASS',state()['sound'])
     page.select_option('#quality','high')
     assert page.locator('#view').get_attribute('width') == '1920'
     page.click('#resume')
+    page.wait_for_function("Math.abs(__windDebug().sound.music.volume-.5)<.005")
+    assert abs(state()['sound']['ambience']['volume']-.183)<.005
     assert not state()['paused']
     page.set_viewport_size({'width':1920,'height':1080})
     page.wait_for_timeout(680)
@@ -191,7 +192,8 @@ with session() as (browser, url):
     print('Camera and PNG PASS',path.stat().st_size)
     keys.press('Escape')
     assert not state()['photoMode']
-    assert all(m['time']>1 and not m['error'] for m in state()['sound'].values())
+    # Short looping water track can wrap between two snapshots.
+    page.wait_for_function("Object.values(__windDebug().sound).every(m=>m.time>1 && !m.paused && !m.error)", timeout=5000)
     page.reload()
     page.wait_for_function(READY)
     assert state()['quality']=='high' and state()['cards']==NAMES[:2]
@@ -292,7 +294,8 @@ with session() as (browser, url):
     # Inject a legacy save or broken bytes after the outgoing pagehide handler.
     page.add_init_script("""if(sessionStorage.fixture)
         localStorage.setItem('wind.seasons.dev.v2',sessionStorage.fixture)""")
-    assert all(m['time']>1 and not m['error'] for m in state()['sound'].values())
+    # Short looping water track can wrap between two snapshots.
+    page.wait_for_function("Object.values(__windDebug().sound).every(m=>m.time>1 && !m.paused && !m.error)", timeout=5000)
     for fixture, expected, cards in [
         (json.dumps({'x':5000,'cards':['乡间车站（暂定）','外部','乡间车站']}),3920,[NAMES[3]]),
         ('{bad',400,[])

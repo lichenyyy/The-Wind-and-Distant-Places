@@ -1,54 +1,48 @@
 "use strict";
 const Company = (() => {
   const ease = Journey.ease;
+  const spacing = 50;
   let walker, step;
   function join(s) {
     step = Traveller.create();
     walker = { x: s.wait.x };
-    if (
-      s.together &&
-      (s.area !== s.wait.area || Math.abs(s.wait.x - s.x) > 210)
-    ) {
-      walker.x = Chapter.clamp(s.area, s.x + (s.x < 260 ? 80 : -80));
+    if (s.together && (s.area !== s.wait.area || Math.abs(walker.x - s.x) > 155)) {
+      const [first] = Chapter.bounds(s.area);
+      walker.x = s.x + (s.x < first + spacing ? spacing : -spacing);
       s.wait = { area: s.area, x: walker.x };
     }
     step.face = walker.x > s.x ? -1 : 1;
   }
-  function update(s, v, dt) {
+  function update(s, v, dt, leader) {
     if (!s.together) return;
     const diff = s.x - walker.x;
-    // Leave the same person in front on a reversal. When paths cross, use
-    // the inner side of the promenade instead of flipping the offset.
-    let target = walker.x;
-    if (v && v.stage !== "leave") {
-      const right = ["seat", "look", "summit", "echo", "rail"].includes(
-        v.spot.kind,
-      );
-      target = v.spot.x + (right ? (v.spot.kind === "seat" ? 59 : 74) : -81);
-      if (v.spot.id === "boat") target = 374;
-    } else if (Math.abs(diff) > 82) target = s.x - 78 * Math.sign(diff);
-    else if (Math.abs(diff) < 57) target = s.x + (diff < 0 ? 65 : -65);
     const [first, last] = Chapter.bounds(s.area);
-    if (target < first + 2) target = s.x + 65;
-    if (target > last - 2) target = s.x - 65;
+    const walking = leader && leader.speed > 0 && !v;
+    // Aim for the point where the leader would stop. Both walkers have
+    // the same braking curve, including the run-to-walk transition.
+    const direction = walking ? leader.face : Math.sign(diff) || step.face;
+    const lead = walking ? leader.speed ** 2 / 4520 : 0;
+    let target = s.x + direction * (lead - spacing);
+    if (v && (v.stage !== "leave" || v.pose > 0)) {
+      const offset = { seat: 59, tea: 68, look: 64, summit: 64, pier: 64, rail: 64, boat: -56 };
+      target = v.spot.x + (offset[v.spot.kind] ?? -62);
+    }
+    if (target < first) target = s.x + spacing;
+    if (target > last) target = s.x - spacing;
     const distance = target - walker.x;
-    const stopping = step.speed ** 2 / 4520;
-    const dir =
-      Math.abs(distance) > stopping + (step.speed ? 1 : 5)
-        ? Math.sign(distance)
-        : 0;
-    Traveller.move(
-      step,
-      walker,
-      dt,
-      dir,
-      Math.abs(distance) > 95 || (step.speed > 222 && Math.abs(distance) > 47),
-      last,
-      first,
-    );
-    walker.x = Math.max(first, walker.x);
-    if (step.state === "idle" && step.idle > 0.45 && step.face * diff < -15)
-      step.turn = 0.001;
+    const braking = step.speed ** 2 / 4520;
+    const deadZone = step.speed ? 0.7 : 3;
+    const dir = Math.abs(distance) > braking + deadZone ? Math.sign(distance) : 0;
+    const run = (walking && leader.speed > 171) ||
+      Math.abs(distance) > 57 || (step.speed > 222 && Math.abs(distance) > 30);
+    // A small burst after a turn prevents a permanent gap when both run.
+    const catchUp = walking && dir === direction && step.face === direction
+      ? ease((Math.abs(diff) - spacing - 4) / 56) : 0;
+    Traveller.move(step, walker, dt, dir, run, last, first, 330 + 68 * catchUp);
+    if (step.state === "idle" && step.idle > 0.48) {
+      const facing = v?.spot.id === "boat" || v?.spot.id === "tea" ? -1 : Math.sign(diff);
+      if (facing && step.face !== facing) step.turn = 0.001;
+    }
     s.wait = { area: s.area, x: walker.x };
   }
   function sprite(g, img, box, x, y, height, anchor = 0.5, flip = false) {
@@ -65,48 +59,126 @@ const Company = (() => {
     g.save();
     g.translate(ax, ay);
     g.rotate(Math.atan2(ay - by, ax - bx) + Math.PI / 2);
-    g.drawImage(im, ...box, -width / 2, -2, width, d + 4);
+    g.beginPath();
+    g.roundRect(-width / 2, -4, width, d + 8, width * 0.42);
+    g.clip();
+    g.drawImage(im, ...box, -width / 2, -4, width, d + 8);
     g.restore();
   }
-  function walk(g, im, t, m) {
-    const { legs, hip, run, weight, phase } = Traveller.pose(m, t);
-    const lift = hip + 9,
-      angle = Math.sin(phase * 2 * Math.PI) * weight * (0.58 + 0.19 * run);
-    function arm(sign) {
-      const a = sign * angle + 0.04,
-        b = a - weight * (0.38 + run * 0.8);
-      const x = Math.sin(-a) * 25,
-        y = Math.cos(a) * 25;
-      g.save();
-      g.translate(sign === 1 ? 4 : -1, -lift - 28);
-      strip(g, im, [181, 103, 44, 93], 0, 0, x, y, 13);
-      strip(
-        g,
-        im,
-        [194, 190, 34, 98],
-        x,
-        y,
-        x - Math.sin(b) * 24,
-        y + Math.cos(b) * 24,
-        10,
-      );
-      g.restore();
+  function shape(g, path, fill, outline, width = 0.48) {
+    const p = new Path2D(path);
+    g.fillStyle = fill;
+    g.fill(p);
+    if (outline) {
+      g.strokeStyle = outline;
+      g.lineWidth = width;
+      g.stroke(p);
     }
-    arm(1);
+  }
+  // Paper, the fingertips behind it and the thumb in front share a pivot
+  // on the short edge. The crease foreshortens as the wrist pronates.
+  function grip(g, turn, reveal) {
+    g.lineJoin = "round";
+    const ink = "#8e513e";
+    shape(g, "M-4 -2Q-1 -4 2 -3L5 -2L4 2Q1 4 -4 2Z", "#db976e", ink);
+    g.save();
+    g.scale(reveal, (1 - 0.34 * turn) * reveal);
+    const paper = g.createLinearGradient(0, -6, 0, 5);
+    paper.addColorStop(0, "#fffdf1");
+    paper.addColorStop(0.71, "#ffedbc");
+    paper.addColorStop(1, "#e8ba81");
+    shape(g, "M0 -5L20 -5.6L20 4.9L0 5.1Z", paper, "#955f3e", 0.55);
+    shape(g, "M0 -4.3L19.6 -4.9V-3.2L0 -2.7Z", "#28796d");
+    g.fillStyle = "#427976";
+    g.fillRect(5, -1.7, 8, 0.7);
+    g.fillRect(5, -0.3, 5, 0.46);
+    g.fillStyle = "#b85438";
+    g.fillRect(14.8, -2, 2.6, 2.6);
+    g.fillStyle = "#9c7048";
+    for (let i = 1; i < 8; i++) g.fillRect(3 + i * 1.8, 2.3, 0.8, 0.32);
+    shape(g, "M0 3.2L20 3.5V4.9L0 5Z", "#deb179");
+    g.restore();
+    shape(g, "M-4 -2Q-1 -2.7 1 -2L4 -1.5Q5.5 -0.3 3.8 0.2L1 0.1Q2 2.7 0 3L-3 2.4Z", "#f4bd90", ink);
+    shape(g, "M-1.4 -1.9L3 -1.5Q4 -1.4 4 -0.9L0 -0.9Z", "#ffdbb0");
+    shape(g, "M-2 0.7Q-1 1.3 0.3 1.2L0.6 1.6Q-1 1.9 -2 0.7", "#ba7554");
+  }
+  // Coordinates are local to the shoulder. Flexion of the elbow is
+  // independent of the upper arm and bounded even at full reach.
+  function arm(g, im, near, swing, run, weight, lift, flick, delay) {
+    const a = swing + 0.04 + lift * (0.69 + flick * 0.08);
+    const bend = 0.11 + weight * (0.32 + 0.78 * run) + lift * (1.47 - 0.29 * flick);
+    g.save();
+    g.translate(near ? -1.5 : 2, -30);
+    g.rotate(-a);
+    g.save();
+    g.translate(-205 * 0.28, -117 * 0.28);
+    g.scale(0.28, 0.28);
+    g.clip(new Path2D("M181 124Q185 91 207 97Q235 101 222 150L224 180Q231 189 221 196L188 199Q177 189 186 177Z"));
+    g.drawImage(im, 177, 93, 54, 108, 177, 93, 54, 108);
+    g.restore();
+    g.translate(0, 19.8);
+    g.rotate(-bend);
+    const skin = g.createLinearGradient(-3.7, 0, 3.7, 0);
+    skin.addColorStop(0, near ? "#ce8a64" : "#ae7056");
+    skin.addColorStop(0.68, near ? "#ffd2a5" : "#df9e77");
+    skin.addColorStop(1, near ? "#e9ae84" : "#c38d6e");
+    shape(g, "M-2.8 -1.3Q-3.9 0 -3 5L-1.8 16.9L1.9 16.9Q2.2 11 3.1 7Q4 3 3 0Q0 -1.6 -2.8 -1.3Z", skin, "#945d48", 0.34);
+    if (lift > 0.06) {
+      g.translate(0, 16.5);
+      g.rotate(Math.PI / 2 - 0.08 * lift + 0.39 * delay);
+      g.translate(2.6, 0);
+      grip(g, delay, ease((lift - 0.06) / 0.34));
+    } else {
+      g.rotate(-0.055 * weight);
+      g.clip(new Path2D("M-2.1 14L2 14L3 19L2.2 23Q0 26 -2.4 23L-3 20Z"));
+      g.drawImage(im, 201, 241, 28, 48, -3.6, 14, 7.7, 12.1);
+    }
+    g.restore();
+  }
+  function torso(g, im, nod) {
+    // Retain the painted collar, hair and waist pouch. Only the near arm
+    // is cut out of the source drawing, exposing the side seam beneath it.
+    g.save();
+    g.scale(0.276, 0.276);
+    g.translate(-210, -225);
+    g.save();
+    g.clip(new Path2D("M175 75H251V254H219L216 198L226 165L228 114L209 98L184 111L179 150Z"));
+    g.drawImage(im, 169, 75, 90, 180, 169, 75, 90, 180);
+    g.restore();
+    const wool = g.createLinearGradient(181, 100, 225, 125);
+    wool.addColorStop(0, "#51463e");
+    wool.addColorStop(0.5, "#374044");
+    wool.addColorStop(1, "#303639");
+    shape(g, "M181 110Q195 88 214 100Q231 112 224 153L228 201L181 195Q190 176 181 131Z", wool, "#4b3830", 1.7);
+    shape(g,"M183 196L224 200L222 209L183 205Z","#764731","#4a3228",1.6);
+    g.drawImage(im, 224, 207, 18, 46, 188, 205, 34, 44);
+    g.translate(210, 80);
+    g.rotate(nod);
+    g.translate(-210, -80);
+    g.drawImage(im, 167, 6, 91, 82, 167, 6, 91, 82);
+    g.restore();
+  }
+  function walk(g, im, t, m, clock = 0) {
+    const { legs, hip, run, weight, phase } = Traveller.pose(m, t);
+    const lift = ease((clock - 17.15) / 1.32) * (1 - ease((clock - 21.9) / 1.14));
+    const flick = Tale.wave(clock), delay = Tale.wave(clock, 0.065);
+    const strideAngle = Math.sin(phase * 2 * Math.PI - 0.12);
+    const swing = strideAngle * weight * (0.52 + 0.19 * run);
+    const waist = hip + 9;
+    const lean = weight * (0.06 + 0.12 * run) + lift * (0.031 + 0.023 * flick);
+    function upper() {
+      g.translate(0, -waist - 0.38 * Math.sin(2.1 * t));
+      g.rotate(lean);
+    }
+    g.save();
+    upper();
+    arm(g, im, false, -swing - 0.12 * lift, run, weight, 0, 0, 0);
+    g.restore();
     for (const l of [legs[1], legs[0]]) {
-      const near = l === legs[0],
-        k = l.ky - 4;
-      strip(
-        g,
-        im,
-        [186, 254, 46, 95],
-        l.origin,
-        -lift,
-        l.kx,
-        k,
-        near ? 15 : 13,
-      );
-      strip(g, im, [179, 342, 44, 112], l.kx, k, l.x, l.y - 4, near ? 13 : 11);
+      const near = l === legs[0];
+      const knee = l.ky - 4;
+      strip(g, im, [186, 290, 45, 64], l.origin, -waist, l.kx, knee, near ? 14 : 12);
+      strip(g, im, [180, 344, 41, 110], l.kx, knee, l.x, l.y - 4, near ? 12 : 11);
       g.save();
       g.translate(l.x, l.y);
       g.rotate(l.pitch);
@@ -114,16 +186,10 @@ const Company = (() => {
       g.restore();
     }
     g.save();
-    g.translate(0, -lift);
-    g.rotate(weight * (0.075 + 0.14 * run));
-    g.scale(0.275, 0.275);
-    g.translate(-210, -227);
-    g.drawImage(im, 171, 7, 86, 211, 171, 7, 86, 211);
-    // Cover the original forearm below its moving sleeve.
-    g.drawImage(im, 224, 140, 15, 52, 194, 135, 28, 60);
-    g.drawImage(im, 224, 193, 20, 57, 186, 193, 54, 57);
+    upper();
+    torso(g, im, -lean * 0.6 + 0.014 * Math.sin(t * 2.1) + 0.045 * lift);
+    arm(g, im, true, swing + 0.018 * Math.sin(t * 1.7), run, weight, lift, flick, delay);
     g.restore();
-    arm(-1);
     if (m.turn > 0) {
       g.save();
       g.globalAlpha = ease(1 - Math.abs(m.turn * 2 - 1));
@@ -131,42 +197,16 @@ const Company = (() => {
       g.restore();
     }
   }
-  function repair(g, im, x, y, t, rise, look) {
+  const standing = Traveller.create();
+  function fan(g, im, x, y, t, n) {
     g.save();
     g.translate(x, y);
     g.scale(-1, 1);
-    if (rise < 1) {
-      g.save();
-      g.globalAlpha *= 1 - ease(rise);
-      g.translate(-3 * rise, -rise * 26);
-      g.rotate(0.012 * Math.sin(t * 4) - look * 0.042);
-      sprite(g, im, [80, 656, 236, 346], 0, 0, 97, 0.33);
-      // Brush pivots about its tip at the model, the wrist follows.
-      g.translate(29, -55);
-      g.rotate((0.08 + 0.09 * Math.sin(t * 9)) * (1 - look));
-      g.drawImage(im, 218, 763, 45, 44, -12, -11, 12.6, 12.3);
-      g.restore();
-    }
-    if (rise > 0) {
-      g.save();
-      g.globalAlpha *= ease(rise);
-      g.translate(0, (1 - rise) * 20);
-      g.rotate(0.009 * Math.sin(t * 2));
-      sprite(g, im, [495, 518, 226, 496], 0, 0, 137, 0.24);
-      g.restore();
-    }
-    g.strokeStyle = "#1768a5";
-    g.lineWidth = 1.8;
-    g.beginPath();
-    const a = 35 + (34 - 35) * rise,
-      b = -52 - 54 * rise;
-    g.moveTo(a, b);
-    g.quadraticCurveTo(a + 3, b + 3, a + 6, b - 1);
-    g.stroke();
+    walk(g, im, t, standing, n);
     g.restore();
   }
   function draw(g, art, cam, t, s, v, shadow) {
-    if (!art.crew || s.print) return;
+    if (!art.crew || s.print || v?.spot.id === "letter") return;
     const im = art.crew;
     if (v?.spot.reunion) {
       const n = v.clock || 0,
@@ -175,11 +215,11 @@ const Company = (() => {
       g.save();
       g.globalAlpha = Journey.ease((v.progress - 0.32) * 2);
       shadow(x, y, 45, 7);
-      repair(g, im, x, y, t, ease((n - 7.4) / 1.55), ease((n - 6.5) / 0.8));
+      fan(g, im, x, y, t, n);
       g.restore();
       return;
     }
-    if (!s.story.includes("meet") || (!s.together && s.wait.area !== s.area))
+    if (!Tale.canJoin(s) || (!s.together && s.wait.area !== s.area))
       return;
     const x = s.wait.x - cam,
       delta = s.wait.x - s.x;
@@ -189,8 +229,9 @@ const Company = (() => {
       : { ...Traveller.create(), face: delta > 0 ? -1 : 1 };
     const kind = v?.spot.kind,
       paired = s.together && v;
-    const facing = paired && ["look", "summit", "echo", "rail"].includes(kind);
-    const sit = paired && kind === "seat";
+    const facing = paired && ["look", "summit", "pier", "rail"].includes(kind);
+    const tea = paired && kind === "tea";
+    const sit = paired && (kind === "seat" || tea);
     const repairBoat = paired && kind === "boat";
     const near = ease((48 - Math.abs(delta)) / 41);
     const p = repairBoat
@@ -198,7 +239,7 @@ const Company = (() => {
       : sit || facing
         ? v.pose
         : 0;
-    const ground = 595 - near * 24 + p * (21 - (v?.spot.depth || 0));
+    const ground = 595 - near * 24 + p * (21 - (v?.spot.depth || 0) - (tea ? 4 : 0));
     shadow(x + 7, ground, 40, 6, 0.48);
     g.save();
     g.translate(x, ground);
@@ -207,22 +248,11 @@ const Company = (() => {
       g.globalAlpha = 1 - ease((p - 0.12) / 0.83);
       g.scale(m.face * 0.98, 0.98);
       g.translate(0, sit ? p * 16 : repairBoat ? p * 25 : 0);
-      if (m.amount || m.turn) walk(g, im, t, m);
-      else {
-        g.rotate(0.008 * Math.sin(t * 1.87));
-        sprite(
-          g,
-          im,
-          [167, 7, 92, 493],
-          0,
-          0,
-          136 + Math.sin(t * 2.1) * 0.7,
-          0.48,
-        );
-      }
+      walk(g, im, t, m);
       g.restore();
     }
     if (p > 0) {
+      if (tea) g.scale(-0.81, 1);
       g.globalAlpha = ease((p - 0.11) / 0.8);
       if (sit)
         sprite(
@@ -231,12 +261,13 @@ const Company = (() => {
           [1230, 76, 231, 422],
           0,
           -5 * (1 - p),
-          112 + Math.sin(t * 2) * 0.45,
+          (tea ? 101 : 112) + Math.sin(t * 2) * 0.45,
           0.18,
         );
       if (facing)
         sprite(g, im, [885, 6, 147, 496], 0, 0, 131 + Math.sin(t * 2) * 0.63);
       if (repairBoat) {
+        g.scale(-1, 1);
         g.rotate(0.028 * Math.sin(t * 3));
         // Use the hands from the repair pose, leaving out the wooden
         // hull. One paper boat moves from this hand into the lake.
@@ -288,24 +319,26 @@ const Company = (() => {
       );
     }
   }
-  function child(g, art, x, y, t, v, shadow) {
+  function child(g, art, x, y, t, v, shadow, playerX) {
     if (!art.crew) return;
     const fold = v?.spot.id === "boat" ? v.pose : 0;
     const nod = Math.sin(t * 2.4);
     shadow(x, y, 22, 4, 0.54);
     g.save();
     g.translate(x, y);
-    g.rotate(0.012 * nod - fold * 0.07);
+    // The paper boat and both hands must turn with the child.
+    if (v?.spot.id !== "boat" && playerX < 432) g.scale(-1, 1);
+    g.rotate(0.012 * nod - fold * 0.035);
     const launched =
       v?.spot.id === "boat" && (v.seq === "mend" || v.clock >= 1.15);
     if (launched) {
       // The little paper hull leaves the child's hands, exposing the water.
       g.beginPath();
       g.rect(-25, -98, 50, 100);
-      g.rect(-14, -68, 10, 7.5);
+      g.rect(4, -68, 10, 6.8);
       g.clip("evenodd");
     }
-    sprite(g, art.crew, [1265, 564, 142, 450], 0, 0, 86 + nod, 0.5, true);
+    sprite(g, art.crew, [1265, 564, 142, 450], 0, 0, 86 + nod, 0.5);
     g.restore();
   }
   return { join, update, draw, master, child };

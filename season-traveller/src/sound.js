@@ -2,10 +2,10 @@
 // Local media elements stream the long track, keeping the decoded audio budget small.
 const SpringSound = (() => {
   const key = "wind.seasons.mix.v1";
-  const settings = { ambience: 48, music: 24, mute: false };
+  const settings = { ambience: 48, music: 30, effects: 55, mute: false };
   try {
     const saved = JSON.parse(localStorage.getItem(key));
-    for (const track of ["ambience", "music"]) {
+    for (const track of ["ambience", "music", "effects"]) {
       if (Number.isFinite(saved?.[track]))
         settings[track] = Math.min(100, Math.max(0, saved[track]));
     }
@@ -17,9 +17,11 @@ const SpringSound = (() => {
   let active = false,
     paused = false,
     fade = 0;
+  let lake = false, blend = 0, duck = false;
+  const volumes = { music: "music", ambience: "ambience", piano: "music", water: "ambience" };
   for (const [id, filename] of [
-    ["ambience", "forest"],
-    ["music", "first-light"],
+    ["ambience", Tale.poems.spring.air], ["music", Tale.poems.spring.track],
+    ["piano", Tale.poems.lake.track], ["water", Tale.poems.lake.air],
   ]) {
     const media = new Audio();
     media.preload = "none";
@@ -28,6 +30,8 @@ const SpringSound = (() => {
     const url = "assets/audio/" + filename + ".ogg";
     media.src = window.springBundle?.[url] ?? url;
     channels.set(id, media);
+  }
+  for (const id of ["ambience", "music", "effects"]) {
     byId(id).value = settings[id];
     byId(id).oninput = (e) => {
       settings[id] = e.target.valueAsNumber;
@@ -48,9 +52,11 @@ const SpringSound = (() => {
   function mix() {
     cancelAnimationFrame(fade);
     effectsGain();
-    const playing = active && !settings.mute && !document.hidden;
+    const playing = active && !settings.mute && !document.hidden && !paused;
+    // Keep both loops rolling at their own phase during a short detour.
+    // Fade gains instead of seeking or restarting media at a path boundary.
     for (const [id, sound] of channels) {
-      if (!playing || settings[id] === 0) {
+      if (!playing || settings[volumes[id]] === 0) {
         sound.pause();
         sound.volume = 0;
       } else if (sound.paused) {
@@ -63,13 +69,20 @@ const SpringSound = (() => {
         });
       }
     }
-    let last = performance.now();
+    let last;
     function ramp(now) {
-      const step = Math.min(0.1, Math.max(0, (now - last) * 0.00075));
+      const dt = last == null ? 0 : Math.min(0.1, Math.max(0, (now - last) / 1000));
       last = now;
-      let more = false;
+      const step = dt * 1.25;
+      blend += Math.sign(+lake - blend) * Math.min(Math.abs(+lake - blend), dt / 2.25);
+      let more = blend !== +lake;
       for (const [id, sound] of channels) {
-        const target = playing ? (settings[id] / 100) * (paused ? 0.42 : 1) : 0;
+        const type = volumes[id];
+        const gain = ["piano", "water"].includes(id) ? Math.sin(blend * Math.PI / 2) :
+          blend === 1 ? 0 : Math.cos(blend * Math.PI / 2);
+        const target = playing ? (settings[type] / 100) * gain *
+          (id === "water" ? 0.37 : id === "ambience" ? 0.61 : 1) *
+          (duck && type === "music" ? 0.35 : 1) : 0;
         const delta = target - sound.volume;
         if (Math.abs(delta) > step) {
           sound.volume += Math.sign(delta) * step;
@@ -102,7 +115,7 @@ const SpringSound = (() => {
       0.018,
     );
     bus.gain.setTargetAtTime(
-      settings.mute || document.hidden || paused ? 0 : settings.ambience / 100,
+      settings.mute || document.hidden || paused ? 0 : settings.effects / 100,
       context.currentTime,
       0.018,
     );
@@ -127,7 +140,6 @@ const SpringSound = (() => {
   function phrase(kind) {
     const tune = {
       meet: [293.66, 440, 493.88, 369.99],
-      echo: [587.33, 880, 659.25, 493.88, 440],
       summit: [293.66, 440, 493.88, 587.33, 659.25, 880],
       bell: [1318.51, 987.77, 1174.66],
     }[kind];
@@ -145,13 +157,48 @@ const SpringSound = (() => {
       osc.stop(at + 2.41);
     });
   }
+  const counts = { whistle: 0, paper: 0 };
+  function foley(kind) {
+    if (!bus || settings.mute || !settings.effects || paused || document.hidden) return;
+    const at = context.currentTime;
+    const gain = context.createGain();
+    gain.connect(bus);
+    gain.gain.setValueAtTime(0, at);
+    if (kind === "whistle") {
+      const osc = context.createOscillator();
+      osc.frequency.setValueAtTime(932, at);
+      osc.frequency.exponentialRampToValueAtTime(1175, at + 0.11);
+      osc.frequency.exponentialRampToValueAtTime(1319, at + 0.27);
+      osc.frequency.exponentialRampToValueAtTime(1175, at + 0.49);
+      gain.gain.linearRampToValueAtTime(0.115, at + 0.07);
+      gain.gain.linearRampToValueAtTime(0.085, at + 0.29);
+      gain.gain.linearRampToValueAtTime(0, at + 0.51);
+      osc.connect(gain);
+      osc.start(at);
+      osc.stop(at + 0.52);
+    } else {
+      const source = context.createBufferSource();
+      source.buffer = context.createBuffer(1, Math.round(context.sampleRate * 0.32), context.sampleRate);
+      const data = source.buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = 2 * Math.random() - 1;
+      const filter = context.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(2900, at);
+      filter.frequency.exponentialRampToValueAtTime(730, at + 0.3);
+      gain.gain.linearRampToValueAtTime(0.34, at + 0.095);
+      gain.gain.linearRampToValueAtTime(0, at + 0.31);
+      source.connect(filter).connect(gain);
+      source.start(at);
+    }
+    counts[kind]++;
+  }
   function cue(kind) {
     if (
       !bus ||
       settings.mute ||
       document.hidden ||
       paused ||
-      !settings.ambience
+      !settings.effects
     )
       return;
     if (kind === "post") {
@@ -198,7 +245,14 @@ const SpringSound = (() => {
     prepare,
     phrase,
     cue,
-    effects: () => ({ notes, state: context?.state ?? "unused" }),
+    foley,
+    scene(isLake, quiet) {
+      if (isLake === lake && duck === quiet) return;
+      lake = isLake;
+      duck = quiet;
+      mix();
+    },
+    effects: () => ({ ...counts, notes, state: context?.state ?? "unused" }),
     pause(value) {
       paused = value;
       mix();

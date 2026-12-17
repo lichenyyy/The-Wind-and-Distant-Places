@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <link rel="icon" href="data:," />
-    <title>风与远方 · 四季旅人</title>
+    <title>四季旅人 · 春谷｜车票的风</title>
     <link rel="stylesheet" href="src/style.css" />
   </head>
   <body>
@@ -65,6 +65,7 @@
           </button>
         </nav>
         <div id="overheard" hidden></div>
+        <button id="replay" hidden>Q　回看重逢</button>
         <button id="company" hidden></button>
         <div id="hint">
           <span><kbd>A</kbd><kbd>D</kbd> 漫步</span
@@ -78,11 +79,16 @@
         <aside id="story" hidden role="status">
           <strong id="speaker"></strong><span id="line"></span>
           <div id="dialogKeys">
-            <button id="advance"><kbd>E</kbd> 继续</button
+            <button id="advance"><kbd>E</kbd> <span id="nextBeat">继续</span></button
             ><button id="skip"><kbd>F</kbd> 跳过</button>
           </div>
           <button id="offer" hidden><kbd>Q</kbd> 替铃姨捎花</button>
           <button id="accept" hidden><kbd>E</kbd> 收下芍药</button>
+        </aside>
+        <aside id="verse" hidden aria-live="polite">
+          <strong id="poemPlace"></strong>
+          <div id="poemLines"></div>
+          <button id="closeVerse"><kbd>F</kbd> 收起</button>
         </aside>
         <aside id="postcard" hidden>
           <canvas id="stamp" width="352" height="198"></canvas>
@@ -181,6 +187,7 @@
                 max="100"
                 step="1"
             /></label>
+            <label>口哨与音效<input id="effects" type="range" min="0" max="100" step="1" /></label>
             <div class="row">
               <label><input type="checkbox" id="mute" /> 静音</label
               ><span id="status"></span>
@@ -192,9 +199,8 @@
           <div class="links">
             <button id="photo">保存 PNG</button
             ><a
-              hidden
               id="download"
-              href="./index.html"
+              href="./dist/index.html"
               download="风与远方-春日山谷.html"
               >保存离线版</a
             >
@@ -202,8 +208,35 @@
           </div>
         </div>
       </section>
-      <div id="loading">正在准备春日风景…</div>
+      <div id="loading"><div><p>春谷 · 车票的风</p>
+  <progress id="sceneProgress" max="26" value="0" aria-label="加载进度"></progress>
+  <div id="bootText" role="status">正在准备春日风景…</div>
+  <a id="reloadLink" hidden href="./">重新加载</a>
+  <noscript>请在浏览器中启用 JavaScript 后刷新。</noscript>
+  </div></div>
     </main>
+  <div id="rotate-note">横过手机，沿着湖边走一走
+    <small>按住画面左侧或右侧行走，靠近边缘奔跑</small>
+  </div>
+    <script>
+(function () {
+  const loading = document.getElementById('loading');
+  const retry = document.getElementById('reloadLink');
+  const status = document.getElementById('bootText');
+  function issue(message) {
+    if (loading.hidden) return;
+    retry.hidden = false;
+    status.textContent = message;
+  }
+  window.addEventListener('error', function (event) {
+    if (event.target instanceof HTMLScriptElement || event.error)
+      issue('游戏未能启动，请重新加载。');
+  }, true);
+  window.addEventListener('unhandledrejection', function () {issue('场景未能打开，请重新加载。')});
+  setTimeout(function () { if (!loading.hidden) retry.hidden = false }, 12000);
+})();
+</script>
+    <script src="src/tale.js"></script>
     <script src="src/sound.js"></script>
     <script src="src/journey.js"></script>
     <script src="src/traveller.js"></script>

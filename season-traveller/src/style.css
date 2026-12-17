@@ -767,3 +767,99 @@ select {
     border-radius: 1.4em;
   }
 }
+
+/* Keep the mountain pass, lake horizon and travellers clear for photography. */
+#verse {
+  position: absolute;
+  top: 6%;
+  left: 4%;
+  padding: 1.45em 1.7em 1.25em;
+  color: #fff9e6;
+  background: linear-gradient(115deg, #173e46ee, #244750be);
+  border-block: 1px solid #ffeacaab;
+  border-radius: 0.25em 1.5em;
+  box-shadow: 0 0.5em 1.8em #18394726;
+  font: 500 1.55cqw/2.05 var(--serif);
+  letter-spacing: 0.09em;
+  text-shadow: 0 1px 4px #172e3e77;
+  animation: drift 0.9s ease-out;
+  pointer-events: auto;
+}
+#verse[data-place="spring"] {
+  background: linear-gradient(110deg, #50323bec, #734b4fc4);
+}
+#poemLines { white-space: pre; }
+#poemPlace {
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+  margin-bottom: 0.6em;
+  letter-spacing: 0.36em;
+  color: #ffe2ae;
+  font-size: 0.84em;
+}
+#poemPlace::after {
+  content: "";
+  width: 3.6em;
+  height: 1px;
+  background: #ffdb9fa8;
+}
+#closeVerse {
+  font: 500 0.72em system-ui;
+  margin-top: 1em;
+  opacity: 0.95;
+}
+#replay {
+  position: absolute;
+  right: 3%;
+  bottom: 12%;
+  border-radius: 2em;
+  border: 1px solid #fff9;
+  background: #25454ddb;
+  padding: 0.5em 1em;
+  font-size: 1.15cqw;
+  pointer-events: auto;
+}
+@keyframes drift {
+  from {opacity: 0; transform: translateY(-0.75em)}
+  to {opacity: 1; transform: translateY(0)}
+}
+@media (prefers-reduced-motion: reduce) {
+  #verse { animation: none; }
+}
+
+body { min-height: 100vh; min-height: 100dvh; margin: 0; overscroll-behavior:none }
+main { width:min(100vw,177.77777vh); width:min(100vw,177.77777dvh); }
+#loading { background:radial-gradient(ellipse at 50% 0,#315458,#102832); text-align:center;z-index:10;letter-spacing:.12em; }
+#loading p {margin:0; font-size:clamp(19px,3.25cqw,36px); color:#ffe7d8}
+#loading progress {display:block; margin:16px auto 10px; width:min(220px,50vw); height:6px; accent-color:#ffcdad}
+#bootText, #reloadLink{font: 15px/1.6 system-ui; letter-spacing:.03em;}
+#reloadLink {display:block; margin:10px auto 0; color:#ffe7d8; text-underline-offset:.32em; padding:8px}
+#rotate-note {display:none}
+@media(orientation:portrait) and (max-width:950px){
+ #rotate-note { display:block;position:fixed;top:calc(50% + 28.125vw + 18px);width:100%;padding:0 12px;text-align:center;color:#f8d5bd;font:16px/1.65 var(--serif);letter-spacing:.07em;pointer-events:none }
+ #rotate-note small { display:block;color:#cee1de;font:14px/1.9 system-ui;letter-spacing:0 }
+}
+@media(pointer:coarse) {
+ body { -webkit-text-size-adjust:100%; -webkit-user-select:none; user-select:none }
+ button,#discovery {touch-action:manipulation}
+ #hint kbd, #controls kbd, #dialogKeys kbd, #offer kbd, #accept kbd, #verse kbd, nav span {display:none}
+ #hint {font-size:clamp(11px,2cqw,16px);gap:1em}
+ #discovery {min-height:36px;font-size:clamp(12px,2.12cqw,16px); border:1px solid #fff8}
+ #controls button,#dialogKeys button,#accept,#offer,#closeVerse {min-height:32px;font-size:clamp(12px,2cqw,16px);padding:0 .65em}
+ #story.chapter {max-width:46%;font-size:clamp(12px,2.03cqw,18px)}
+ #story.paperCard {padding:1.25em;}
+ nav button {width:clamp(32px,5.6cqw,52px)}
+ #verse {font-size:clamp(12px,2cqw,19px); max-height:80%; overflow:auto;}
+ #company {font-size:clamp(11px,1.8cqw,16px)}
+}
+@media(pointer:coarse) and (max-width:570px) {
+ #hint::before {content:none}
+ #story.chapter {max-width:61%;max-height:90%;overflow:auto}
+ #controls {flex-direction:column}
+ #hint {bottom:3%}
+}
+
+@media (pointer:coarse) {
+  #story.chapter.cafe {max-width:43%; padding:0.85em 1em}
+}

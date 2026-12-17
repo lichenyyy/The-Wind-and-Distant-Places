@@ -99,23 +99,23 @@ function track(s) {
 function companion() {
   if (
     visit ||
+    transition ||
     paused ||
     reading ||
     photoMode ||
     mapping ||
-    !s.story.includes("meet")
+    !Tale.canJoin(s)
   )
     return;
   if (s.together) {
     s.together = false;
+    s.thread.partner = "waiting";
     notify("时屿　·　我就在这里等你。");
-  } else if (s.wait.area === s.area && Math.abs(s.wait.x - s.x) < 190) {
-    Company.join(s);
-    s.together = true;
-    notify("时屿　·　走吧。");
   } else {
-    notify("时屿在" + Chapter.areas[s.wait.area] + "等你，按 M 看地图。");
-    return;
+    s.together = true;
+    s.thread.partner = "walking";
+    Company.join(s);
+    notify("时屿　·　走吧。");
   }
   track(s);
   save();
@@ -189,14 +189,17 @@ function beginSequence(v, id) {
   v.clock = 0;
   v.finished = false;
   v.note = false;
-  if (id === "echo" || id === "bell") SpringSound.phrase(id);
+  if (id === "bell") SpringSound.phrase(id);
 }
 function finishSequence(v) {
   const id = v.seq;
   if (!id || v.finished) return;
   v.finished = true;
   const first = !s.story.includes(id);
+  if (id === "letter" && !v.spot.replay) Tale.depart(s.thread);
   if (id === "meet" && first) {
+    Tale.depart(s.thread);
+    s.thread.partner = "waiting";
     s.wait = { area: "road", x: 3537 };
     Company.join(s);
   }
@@ -208,6 +211,13 @@ function finishSequence(v) {
 }
 function advance(skip) {
   const v = visit;
+  if (v?.verse) {
+    v.verse = null;
+    $("verse").hidden = true;
+    if (skip || !v.seq) leave();
+    else story();
+    return;
+  }
   if (!v?.seq || v.stage !== "stay") return;
   if (v.finished) {
     leave();
@@ -215,20 +225,51 @@ function advance(skip) {
   }
   // A name can only be confirmed once the train has physically arrived.
   if (v.seq === "meet" && !v.parked) return;
+  // A deliberate skip remains possible. Rapid E taps cannot cut the fan in half.
+  if (!skip && ((v.seq === "letter" && v.clock >= 8 && v.clock < 9.9) ||
+      (v.seq === "meet" && v.clock >= 13 && v.clock < 20.1))) return;
   const lines = Chapter.scenes[v.seq].slice(1);
   const next = lines.find(([at]) => at > v.clock + 0.02);
   if (next && !skip) v.clock = next[0];
   else {
     v.clock = lines.at(-1)[0] + 5;
     finishSequence(v);
-    if (v.seq !== "xu" || s.story.includes("deliver")) leave();
+    if (!["xu", "later"].includes(v.seq) || !s.story.includes("flower") || s.story.includes("deliver")) leave();
   }
   story();
 }
+function showPoem(v) {
+  const key = Object.keys(Tale.poems).find((id) => Tale.poems[id].spot === v.spot.id);
+  if (!key || s.poems.includes(key)) return;
+  v.verse = key;
+  s.poems.push(key);
+  save();
+  const poem = Tale.poems[key];
+  $("poemPlace").textContent = poem.place;
+  $("poemLines").textContent = poem.lines.join("\n");
+  $("verse").dataset.place = key;
+  $("verse").hidden = false;
+}
+function beats(v) {
+  const prev = v.lastBeat ?? -1;
+  const crossed = (at) => prev < at && v.clock >= at;
+  if (v.seq === "letter" && crossed(8)) SpringSound.foley("whistle");
+  if (v.seq === "meet") {
+    for (const at of Tale.ticket.whistles)
+      if (crossed(at)) SpringSound.foley("whistle");
+    for (const at of Tale.ticket.strokes)
+      if (crossed(at)) SpringSound.foley("paper");
+  }
+  v.lastBeat = v.clock;
+}
+// Dialogue, voice cues and staged gestures share one clock. Walking and
+// the physical train still use real time.
+const dialogueRate = 0.8;
 function play(v, dt) {
   if (v.stage !== "stay") return;
   if (!v.initialized) {
     v.initialized = true;
+    showPoem(v);
     const seq = Chapter.choose(s, v);
     if (seq) beginSequence(v, seq);
     if (seq === "meet" && Journey.world.train >= 8) Journey.world.train = 0;
@@ -237,9 +278,17 @@ function play(v, dt) {
     archive("flower");
     beginSequence(v, "flower");
   }
-  if (!v.seq || v.finished) return;
+  if (v.verse || !v.seq || v.finished) return;
   if (v.seq === "meet" && Journey.trainState() === "stopped") v.parked = true;
-  v.clock += dt;
+  const advanceBy = dt * dialogueRate;
+  if (v.seq === "letter" && v.clock < 8)
+    v.clock = Math.min(7.95, v.clock + advanceBy);
+  else v.clock += advanceBy;
+  beats(v);
+  if (v.seq === "letter" && v.clock >= 14 && !s.thread.day) {
+    Tale.depart(s.thread);
+    save();
+  }
   if (v.seq === "meet" && !v.parked) v.clock = Math.min(v.clock, 3.78);
   if (
     !v.note &&
@@ -256,7 +305,8 @@ function caption(v) {
   const gift =
     active &&
     v.spot.id === "xu" &&
-    s.story.includes("xu") &&
+    s.story.includes("flower") &&
+    (s.story.includes("xu") || s.story.includes("meet")) &&
     !s.story.includes("deliver") &&
     id !== "deliver";
   $("offer").hidden = !gift;
@@ -266,7 +316,18 @@ function caption(v) {
     (active && !!id) || v.spot.id === "shop",
   );
   $("story").classList.toggle("paperCard", id === "letter");
+  $("story").classList.toggle("cafe", id === "tea");
+  if (v.verse) {
+    $("story").hidden = true;
+    $("visit").classList.remove("quiet");
+    return;
+  }
   if (!id || !active) return;
+  const next = id === "letter" && v.clock >= 4 && v.clock < 8 ? "唤风" :
+    id === "meet" && v.clock >= 11 && v.clock < 13 ? "吹口哨" : "继续";
+  if ($("nextBeat").textContent !== next) $("nextBeat").textContent = next;
+  $("advance").hidden = (id === "meet" && v.clock >= 13 && v.clock < 20.1) ||
+    (id === "letter" && v.clock >= 8 && v.clock < 9.9);
   $("visit").classList.remove("quiet");
   const waiting = id === "meet" && !v.parked;
   const [, who, words] = Chapter.scenes[id]
@@ -275,9 +336,10 @@ function caption(v) {
   const quiet = v.finished && !gift;
   $("story").hidden = quiet;
   $("dialogKeys").hidden = waiting || v.finished;
-  if ($("speaker").textContent !== who) $("speaker").textContent = who;
+  const speaker = v.spot.replay ? "回看 · " + who : who;
+  if ($("speaker").textContent !== speaker) $("speaker").textContent = speaker;
   if ($("line").textContent !== words) $("line").textContent = words;
-  if (v.finished && id === "meet") {
+  if (v.finished && id === "meet" && !v.spot.replay) {
     $("story").hidden = false;
     $("speaker").textContent = "时屿";
     $("line").textContent = "我在钟楼下等你。离开站台后，按 C 就能一起散步。";
@@ -313,7 +375,7 @@ function ambient(dt) {
     bubble.hidden = true;
     return;
   }
-  socialClock += dt;
+  socialClock += dt * dialogueRate;
   const [, actor, line] = Chapter.scenes[id]
     .slice(1)
     .findLast(([at]) => at <= socialClock);
@@ -322,40 +384,56 @@ function ambient(dt) {
   if (bubble.textContent !== txt) bubble.textContent = txt;
 }
 function underfoot() {
-  if (!s.story.includes("meet")) {
+  $("replay").hidden = !Tale.canJoin(s) || nearby()?.id !== "station";
+  if (!Tale.canJoin(s)) {
     $("company").hidden = true;
     return;
   }
   $("company").hidden = false;
-  const txt = s.together
-    ? "C　请时屿等候"
-    : s.area === s.wait.area && Math.abs(s.wait.x - s.x) < 190
-      ? "C　邀请时屿同行"
-      : "M　寻找时屿";
+  const txt = s.together ? "C　请时屿等候" : "C　时屿跟随";
   if ($("company").textContent !== txt) $("company").textContent = txt;
 }
 function pageNotes() {
   $("goal").textContent = Chapter.hint(s);
   const div = $("chapters");
   div.replaceChildren();
-  for (const key of s.story.slice().reverse()) {
-    const [name, ...lines] = Chapter.scenes[key];
-    const item = document.createElement("details"),
-      title = document.createElement("summary");
+  function entry(name, lines) {
+    const item = document.createElement("details");
+    const title = document.createElement("summary");
     title.textContent = name;
     item.append(title);
-    for (const [, speaker, line] of lines) {
+    for (const line of lines) {
       const row = document.createElement("p");
-      row.textContent = speaker + "　" + line;
+      row.textContent = line;
       item.append(row);
     }
     div.append(item);
+    return item;
+  }
+  if (Tale.solo(s.thread))
+    entry("风与远方", ["寻找四季中散落的思念。", "把家书和照片带给时屿的父母。", "继续未走完的路。"]);
+  entry("随身的小本子 · 十二张", ["一年一张，写给时屿。地址都空着，等我亲手交给他。"]);
+  for (const id of s.poems) {
+    const poem = Tale.poems[id];
+    entry("题诗 · " + poem.place, poem.lines);
+  }
+  for (const key of s.story.slice().reverse()) {
+    const [name, ...lines] = Chapter.scenes[key];
+    entry(name, lines.map(([, speaker, line]) => speaker + "　" + line));
   }
   if (s.shared.length) {
     const line = document.createElement("p");
     line.textContent =
       "和时屿走过　" + s.shared.map((a) => Chapter.areas[a]).join("、");
     div.prepend(line);
+  }
+  if (s.thread.portrait) {
+    const saved = entry("单独珍藏 · 时屿", ["最近一次和时屿的留影会保存在这里。"]);
+    const image = new Image();
+    image.alt = "和时屿的留影";
+    image.src = s.thread.portrait;
+    image.style.width = "100%";
+    saved.append(image);
   }
   for (const p of s.pictures.slice().reverse()) {
     const button = document.createElement("button"),
@@ -372,15 +450,22 @@ function pageNotes() {
     $("snapshots").append(button);
   }
 }
-function picture() {
+function thumbnail(source = c) {
   const thumb = document.createElement("canvas");
   thumb.width = 384;
   thumb.height = 216;
-  thumb.getContext("2d").drawImage(c, 0, 0, 384, 216);
+  thumb.getContext("2d").drawImage(source, 0, 0, 384, 216);
+  return thumb.toDataURL("image/jpeg", 0.76);
+}
+function picture() {
+  const data = thumbnail();
+  const duo = !!art.crew && (visit?.spot.reunion ? visit.parked === true :
+    s.together && visit?.spot.id !== "letter");
+  if (duo) s.thread.portrait = data;
   s.pictures.push({
-    data: thumb.toDataURL("image/jpeg", 0.76),
+    data,
     area: s.area,
-    duo: s.together || !!visit?.spot.reunion,
+    duo,
   });
   s.pictures = s.pictures.slice(-6);
   save();
@@ -498,10 +583,10 @@ function journal(v) {
   }
   printCard(s.cards.at(-1));
 }
-function interact() {
+function interact(replay = false) {
   if (!ready || transition || mapping || paused || photoMode || reading) return;
   if (visit) {
-    if (visit.seq) {
+    if (visit.verse || visit.seq) {
       advance(false);
       return;
     }
@@ -522,7 +607,11 @@ function interact() {
     }
     return;
   }
-  const spot = nearby();
+  let spot = nearby();
+  if (replay === true && spot?.id === "station" && Tale.canJoin(s))
+    spot = { ...spot, reunion: true, replay: true };
+  if (spot?.id === "letter" && s.thread.day)
+    spot = { ...spot, replay: true };
   if (spot?.kind === "path") {
     travel(spot);
     return;
@@ -549,12 +638,17 @@ function interact() {
   visit = Journey.begin(spot);
   visit.clock = 0;
   if (spot.kind === "mail") nextCard();
+  if (spot.id === "letter") {
+    visit.answer = Tale.respond(spot.replay ? Tale.start() : s.thread);
+  }
   panels();
   story();
 }
 function leave() {
   if (!visit) return;
   visit.stage = "leave";
+  visit.verse = null;
+  $("verse").hidden = true;
   $("story").hidden = true;
   $("visit").classList.remove("quiet");
 }
@@ -597,7 +691,7 @@ function story() {
   function label(id, text) {
     if ($(id).textContent !== text) $(id).textContent = text;
   }
-  label("exitText", kind === "seat" && stay ? "起身" : "离开");
+  label("exitText", (kind === "seat" || kind === "tea") && stay ? "起身" : "离开");
   if (!stay) {
     caption(visit);
     return;
@@ -614,7 +708,7 @@ function story() {
             : "背包上的芍药还精神着呢。"
         : accept
           ? "慢一点，别碰掉了花瓣。"
-          : "寻枝，是你呀！十二年没见，先收下这枝芍药吧。",
+          : "寻枝，今天出门这么早？来，先收下这枝芍药吧。",
     );
   }
   if (rail && !visit.seq) {
@@ -704,7 +798,15 @@ function tick(now) {
       Chapter.bounds(s.area)[0],
     );
   }
-  Company.update(s, visit, dt);
+  if (!s.thread.day && (s.area !== "road" || Math.abs(400 - s.x) > 47)) {
+    Tale.depart(s.thread);
+    notify("十八岁啦！去车站问路，出岛找时屿。");
+    save();
+  }
+  SpringSound.scene(visit?.spot.id === "lake" && visit.stage === "stay",
+    !!visit && ((visit.seq === "letter" && visit.clock > 6 && visit.clock < 10) ||
+    (visit.seq === "meet" && visit.clock > 11 && visit.clock < 21)));
+  if (!visit?.spot.replay) Company.update(s, visit, dt, motion);
   ambient(dt);
   let goal = Chapter.cam(
     s.area,
@@ -713,6 +815,16 @@ function tick(now) {
   if (visit) goal += (visit.spot.cam - goal) * visit.zoom;
   cam += (goal - cam) * Math.min(1, dt * (visit ? 4 : 8));
   draw();
+  // Preserve one real, clean frame outside the six rolling thumbnails.
+  const onPlatform = visit?.seq === "meet" && visit.parked && visit.stage === "stay";
+  if (art.crew && !s.thread.keepsake && (onPlatform || (s.together && !visit && !transition))) {
+    const still = document.createElement("canvas");
+    still.width = 640;
+    still.height = 360;
+    Spring.draw(still.getContext("2d"), art, cam, sim, { ...s, clean: true }, motion, visit);
+    s.thread.keepsake = thumbnail(still);
+    save();
+  }
   frames++;
   fpsClock += elapsed;
   if (fpsClock >= 0.6) {
@@ -728,7 +840,8 @@ function tick(now) {
     save();
   }
   const spot = nearby();
-  const label = spot?.label ?? "记录明信片";
+  const label = spot?.id === "letter" && s.thread.day ? "回看生日前夜" :
+    spot?.label ?? "记录明信片";
   if ($("action").textContent !== label) $("action").textContent = label;
   const recorded = !spot && (!near || s.cards.includes(near.name));
   if ($("discovery").hidden !== recorded) $("discovery").hidden = recorded;
@@ -797,6 +910,10 @@ addEventListener("keydown", (e) => {
     advance(true);
     return;
   }
+  if (k === "q" && !visit && !$("replay").hidden) {
+    interact(true);
+    return;
+  }
   if (k === "q" && visit?.stage === "stay") {
     if (!$("offer").hidden) {
       beginSequence(visit, "deliver");
@@ -852,9 +969,10 @@ $("mapButton").onclick = $("openAtlas").onclick = () => mapOpen(true);
 $("closeMap").onclick = () => mapOpen(false);
 $("localMap").onclick = () => mapPage(false);
 $("worldMap").onclick = () => mapPage(true);
-$("company").onclick = () =>
-  $("company").textContent.startsWith("M") ? mapOpen(true) : companion();
+$("company").onclick = companion;
 $("discovery").onclick = interact;
+$("replay").onclick = () => interact(true);
+$("closeVerse").onclick = () => advance(true);
 $("skip").onclick = () => advance(true);
 $("advance").onclick = interact;
 $("offer").onclick = () => beginSequence(visit, "deliver");
@@ -875,6 +993,8 @@ $("quality").onchange = (e) => quality(e.target.value);
 $("photo").onclick = photo;
 $("reset").onclick = () => {
   visit = null;
+  $("verse").hidden = true;
+  SpringSound.scene(false, false);
   Journey.world.train = -1;
   s.x = 400;
   s.area = "road";
@@ -890,6 +1010,12 @@ window.__windDebug = () => ({
   assets: Object.keys(art).length,
   area: s.area,
   story: [...s.story],
+  poems: [...s.poems],
+  partner: s.thread.partner,
+  day: s.thread.day,
+  wind: s.thread.wind,
+  portrait: !!s.thread.portrait,
+  keepsake: !!s.thread.keepsake,
   together: s.together,
   wait: { ...s.wait },
   transition: !!transition,
@@ -913,6 +1039,7 @@ window.__windDebug = () => ({
     ? {
         id: visit.spot.id,
         seq: visit.seq,
+        verse: visit.verse,
         clock: visit.clock,
         finished: visit.finished,
         stage: visit.stage,
@@ -935,25 +1062,59 @@ window.__windDebug = () => ({
   sim,
   sound: SpringSound.status(),
 });
-if (window.springBundle && location.protocol.startsWith("http"))
-  $("download").hidden = false;
+if (window.springBundle) $("download").hidden = true;
 c.addEventListener("contextrestored", () => {
   if (ready) draw();
 });
 quality(s.quality);
 const loaded = new Map();
+// Restore contour contrast once at atlas resolution. Ignore transparent
+// neighbours so fine lines never pick up a dark fringe from the cutout.
+function characterTexture(image) {
+  if (typeof OffscreenCanvas === "undefined" ||
+      !OffscreenCanvas.prototype.transferToImageBitmap) return image;
+  const canvas = new OffscreenCanvas(image.naturalWidth, image.naturalHeight);
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(image, 0, 0);
+  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const data = pixels.data, original = data.slice();
+  const stride = canvas.width * 4;
+  for (let i = stride + 4; i < data.length - stride - 4; i += 4) {
+    if (original[i + 3] < 250 || original[i - 1] < 250 || original[i + 7] < 250 ||
+        original[i + 3 - stride] < 250 || original[i + 3 + stride] < 250) continue;
+    for (let c = i; c < i + 3; c++) {
+      const mean = (original[c - 4] + original[c + 4] +
+                    original[c - stride] + original[c + stride]) / 4;
+      data[c] += Math.max(-18, Math.min(18, (original[c] - mean) * 0.66));
+    }
+  }
+  ctx.putImageData(pixels, 0, 0);
+  return canvas.transferToImageBitmap();
+}
 function loadArt(n) {
   if (!loaded.has(n))
     loaded.set(
       n,
       new Promise((resolve) => {
         const im = new Image();
+        let tries = 0;
         im.onload = () => {
-          art[n] = im;
+          if (!$("loading").hidden) {
+            const bar = $("sceneProgress");
+            bar.value++;
+            $("bootText").textContent = "正在准备春日风景　" + Math.floor(100 * bar.position) + "%";
+          }
+          errors = errors.filter(name => name !== n);
+          art[n] = n === "poses" || n === "crew" ? characterTexture(im) : im;
           resolve();
         };
         im.onerror = () => {
-          errors.push(n);
+          if (!tries++) {
+            setTimeout(() => { im.src = url + "?retry=1" }, 600);
+            return;
+          }
+          loaded.delete(n);
+          if (!errors.includes(n)) errors.push(n);
           resolve();
         };
         const url = "assets/art/spring/" + n + ".webp";
@@ -964,14 +1125,18 @@ function loadArt(n) {
 }
 function loadArea(id) {
   return Promise.all(
-    id === "quay"
-      ? [loadArt(id), loadArt("echo")]
-      : id === "road"
+    id === "road"
         ? []
         : [loadArt(id)],
   );
 }
+$("sceneProgress").max = ASSETS.length + (s.area === "road" ? 0 : 1);
 Promise.all([...ASSETS.map(loadArt), loadArea(s.area)]).then(() => {
+  if (errors.length) {
+    $("bootText").textContent = "部分风景未能载入，请检查连接后重试。";
+    $("reloadLink").hidden = false;
+    return;
+  }
   ready = true;
   track(s);
   draw();

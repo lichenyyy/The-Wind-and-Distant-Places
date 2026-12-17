@@ -196,7 +196,7 @@ const Journey = (() => {
     return true;
   }
   function giftMotion(v) {
-    if (v?.spot.id === "letter" || v?.spot.id === "tea") return v.pose;
+    if (v?.spot.id === "letter") return v.pose;
     if (v?.seq === "deliver")
       return ease(v.clock * 1.1) * (1 - ease(v.clock - 1.7)) * v.pose;
     if (v?.posting)

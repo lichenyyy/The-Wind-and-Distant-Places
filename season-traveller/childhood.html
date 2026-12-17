@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>六岁那年 · 寻枝与时屿</title>
+  <link rel="icon" href="data:,"/>
+  <style>
+    * {box-sizing:border-box}
+    body {margin:0; color:#173e3f; background:#f9f4e4; font:16px "Noto Serif CJK SC","Songti SC",serif}
+    main {position:relative; height:100dvh; min-height:300px; display:grid; grid-template-rows:1fr auto}
+    .scene {position:relative; min-height:0; overflow:hidden; background:#f9f5e8}
+    .scene::before {position:absolute; content:""; inset:0; background:url(assets/art/spring/ridge.webp) center 68% / cover; opacity:.76; mask-image:linear-gradient(#000 0%,#0009 54%,transparent 95%)}
+    canvas {display:block; position:absolute; width:100%; height:100%}
+    header {position:absolute; top:5%; left:5%; color:#163e41; text-shadow:0 1px 6px #fff,0 1px 16px #fff; pointer-events:none}
+    h1 {margin:0; font-size:clamp(22px,4vmin,46px); letter-spacing:.08em; font-weight:700}
+    header p {margin:.4em 0; letter-spacing:.13em; font-weight:600; font-size:clamp(14px,2vmin,22px)}
+    nav {padding:12px 3vw max(18px,env(safe-area-inset-bottom)); display:flex; justify-content:center; gap:clamp(4px,1vw,15px); flex-wrap:wrap; align-items:center}
+    button {border:1px solid #a3947159; border-radius:30px; min-height:42px; background:#fffcf2; color:#224942; padding:8px clamp(13px,2.1vw,30px); font-weight:600; font-family:inherit; font-size:16px; cursor:pointer}
+    button[aria-pressed=true],button:hover {background:#205f59;color:#fffaf0}
+    button:focus-visible {outline:3px solid #ab543a;outline-offset:3px}
+    #hold {background:none; border-color:transparent; color:#7b422e; text-decoration:underline; text-underline-offset:5px}
+    @media (max-height:480px){nav {padding:5px} button{min-height:36px;padding:5px 14px}}
+    @media (max-width:470px){nav{padding:8px 2px 18px;gap:4px} button{padding:6px 9px;font-size:14px}}
+  </style>
+</head>
+<body>
+<main>
+  <div class="scene">
+    <canvas aria-label="寻枝与时屿的儿时动作预览"></canvas>
+    <header><h1>六岁那年</h1><p>寻枝与时屿</p></header>
+  </div>
+  <nav aria-label="预览动作">
+    <button data-action="idle" aria-pressed="true">站立</button>
+    <button data-action="walk" aria-pressed="false">散步</button>
+    <button data-action="run" aria-pressed="false">奔跑</button>
+    <button data-action="wave" aria-pressed="false">招手</button>
+    <button data-action="nod" aria-pressed="false">点头</button>
+    <button id="hold">暂停</button>
+  </nav>
+</main>
+<script src="src/childhood.js"></script>
+<script>
+  const canvas = document.querySelector("canvas");
+  const g = canvas.getContext("2d");
+  const atlas = new Image();
+  const hold = document.querySelector("#hold");
+  const actions = document.querySelectorAll("[data-action]");
+  let action = "idle", time = 0, last = 0, paused = false;
+  function pause(value) {
+    paused = value;
+    hold.textContent = paused ? "继续" : "暂停";
+  }
+  for (const button of actions) button.onclick = () => {
+    action = button.dataset.action;
+    time = 0;
+    pause(false);
+    for (const other of actions) other.setAttribute("aria-pressed", other === button);
+  };
+  hold.onclick = () => pause(!paused);
+  function resize() {
+    const density = Math.min(2, devicePixelRatio);
+    canvas.width = Math.round(canvas.clientWidth * density);
+    canvas.height = Math.round(canvas.clientHeight * density);
+  }
+  new ResizeObserver(resize).observe(canvas);
+  function frame(now) {
+    const { width, height } = canvas;
+    const unit = Math.min(height * 0.69, width * 0.63);
+    const moving = action === "walk" || action === "run";
+    const speed = action === "walk" ? 0.59 : action === "run" ? 1.32 : 0;
+    if (!paused) time += Math.min(0.06, (now - last) / 1000);
+    last = now;
+    const distance = time * speed * unit;
+    const ground = (height + unit) / 2 + 0.03 * height;
+    const gap = Math.min(width * 0.435, unit * 0.81);
+    g.clearRect(0,0,width,height);
+    for (let i=0; i<70; i++) {
+      const x = ((i * 0.618034 - distance / width) % 1 + 1) % 1 * width;
+      const y = ground + Math.sin(i * 3.8) * unit * 0.055;
+      g.fillStyle = i%4 ? "#90784d3a" : "#9d9d477a";
+      g.beginPath();
+      g.ellipse(x, y, unit * 0.011, unit * 0.0025, -0.1, 0, 2*Math.PI);
+      g.fill();
+    }
+    for (const [i, name] of ["xunzhi", "shiyu"].entries()) {
+      const x = width/2 + gap*(i-0.5);
+      const glow = g.createRadialGradient(x,ground,0,x,ground,unit*0.21);
+      glow.addColorStop(0,"#68402c66");
+      glow.addColorStop(1,"#68402c00");
+      g.save();
+      g.translate(x,ground);
+      g.scale(1,0.13);
+      g.translate(-x,-ground);
+      g.fillStyle = glow;
+      g.fillRect(x-unit/4,ground-unit/4,unit/2,unit/2);
+      g.restore();
+      Childhood.draw(g,atlas,name,{ x,y:ground,height:unit*(i?0.94:1),
+        face:i && !moving ? -1:1, time:time+i*0.16, distance, action });
+    }
+    requestAnimationFrame(frame);
+  }
+  atlas.onload = () => {resize(); requestAnimationFrame(frame)};
+  atlas.onerror = () => document.querySelector("header p").textContent = "角色未能载入，请刷新重试。";
+  atlas.src = "assets/art/spring/childhood.webp";
+</script>
+</body>
+</html>

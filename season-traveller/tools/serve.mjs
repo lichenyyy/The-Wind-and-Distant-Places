@@ -28,6 +28,8 @@ if (built) {
     files.set("/" + name + ".mp4", "../docs/motion/" + name + ".mp4");
 }
 if (!built) {
+  files.set("/childhood.html", "childhood.html");
+  files.set("/dist/index.html", "dist/index.html");
   for (const dir of ["src", "assets/art/spring", "assets/audio"]) {
     for (const file of await readdir(new URL(dir, root))) {
       if (/^[\w-]+\.(?:css|js|webp|ogg)$/.test(file))

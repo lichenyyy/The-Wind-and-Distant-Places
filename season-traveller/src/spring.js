@@ -318,7 +318,7 @@ const Spring = (() => {
       decoration(cam, true);
     }
   }
-  function petals(cam, t, high) {
+  function petals(cam, t, high, reunion) {
     for (let i = 0; i < (high ? 64 : 34); i++) {
       const p = particles[i],
         x =
@@ -333,6 +333,12 @@ const Spring = (() => {
         y = ((p.y + t * (17 + (i % 8))) % 750) - 15;
       if (x < -10 || x > W + 10) continue;
       g.save();
+      if (reunion) {
+        // Defocus the near petals rather than masking a face or the ticket.
+        const dx = Math.max(0, Math.abs(x - 778) - 49);
+        const dy = Math.max(0, Math.abs(y - 472) - 26);
+        g.globalAlpha *= Journey.ease(Math.hypot(dx, dy) / 28);
+      }
       g.translate(x, y);
       g.rotate(t * 0.69 + p.p);
       g.scale(p.r, p.r * (0.26 + 0.6 * Math.abs(Math.sin(t * 1.5 + p.p))));
@@ -562,15 +568,14 @@ const Spring = (() => {
     const scale = g.canvas.width / W;
     g.setTransform(scale, 0, 0, scale, 0, 0);
     if (v && v.zoom) {
-      const k =
-        v.zoom *
-        (v.spot.reunion
-          ? 0.08 + 0.77 * Journey.ease(((v.clock || 0) - 3.9) / 4.6)
-          : v.spot.zoom);
-      g.translate(
-        -(v.spot.reunion ? 865 : v.spot.focus) * k,
-        -(v.spot.kind === "look" ? 383 : v.spot.reunion ? 491 : 471) * k,
-      );
+      // Stay in the original wide shot through the railcar pass.
+      const close = v.spot.reunion ? Journey.ease(((v.clock || 0) - 12) / 3.5) : 0;
+      const k = v.zoom * (v.spot.zoom + 1.24 * close);
+      const letter = v.spot.id === "letter";
+      const tea = v.spot.id === "tea";
+      const focus = tea ? 8 : letter ? 218 : v.spot.focus + close * 244;
+      const height = tea ? 592 : letter ? 552 : v.spot.kind === "look" ? 383 : 471 + close * 38;
+      g.translate(-focus * k, -height * k);
       g.scale(1 + k, 1 + k);
     }
     const high = s.quality === "high";
@@ -593,6 +598,27 @@ const Spring = (() => {
     g.globalAlpha = 1 - (v?.zoom || 0);
     Paths.signs(g, cam, s, v?.spot.kind === "rail");
     g.restore();
+    if (v?.spot.id === "letter") {
+      const night = v.zoom * (1 - Journey.ease((v.clock - 11.9) / 2.1));
+      g.save();
+      g.setTransform(scale, 0, 0, scale, 0, 0);
+      g.globalAlpha = night;
+      const sky = g.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, "#0a1941df");
+      sky.addColorStop(0.62, "#203565be");
+      sky.addColorStop(1, "#3a253689");
+      g.fillStyle = sky;
+      g.fillRect(0, 0, W, H);
+      for (let i = 1; i <= 28; i++) {
+        g.globalAlpha = night * (0.46 + 0.43 * Math.sin(t + i));
+        g.fillStyle = "#ffe79e";
+        g.beginPath();
+        g.arc((i * 251) % W + Math.sin(t + i) * 18,
+          405 + (i * 43) % 218 + Math.cos(t * 1.3 + i) * 12, 1 + i % 2, 0, 7);
+        g.fill();
+      }
+      g.restore();
+    }
     Company.draw(g, art, cam, t, s, v, shadow);
     if (s.area === "quay") Paths.launch(g, cam, t, v);
     Traveller.draw(
@@ -617,7 +643,7 @@ const Spring = (() => {
         );
     if (main) foreground(cam, t);
     else Paths.rim(g, cam, t, s.area, stamp);
-    petals(cam, t, high);
+    petals(cam, t, high, v?.spot.reunion);
   }
   return { draw, layers, length };
 })();

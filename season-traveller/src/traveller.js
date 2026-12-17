@@ -22,7 +22,7 @@ const Traveller = (() => {
     };
   }
   // Small substeps keep braking and stride phase consistent at both resolutions.
-  function move(m, s, dt, dir, fast, limit, first = 80) {
+  function move(m, s, dt, dir, fast, limit, first = 80, runSpeed = 330) {
     while (dt > 1e-8) {
       const h = Math.min(1 / 120, dt);
       dt -= h;
@@ -39,7 +39,7 @@ const Traveller = (() => {
       const target =
         dir === m.face && (dir === 1 ? s.x < limit : s.x > first)
           ? fast
-            ? 330
+            ? runSpeed
             : 170
           : 0;
       const prev = m.speed;
@@ -277,18 +277,20 @@ const Traveller = (() => {
     g.save();
     g.translate(near ? 258 : 280, 191);
     const back = weight * (0.13 + run * 0.31);
+    const flex = weight * (0.36 + run * 0.96 + 0.13 * Math.sin(tau * p.phase - 0.38));
     g.rotate(mix(back + swing, 0.09 - (near ? 0.51 : 0.64), reach));
     g.translate(-263, -191);
     cut(g, im, "arm", 224, 158, 74, 156);
     g.translate(265, 300);
-    g.rotate(mix(-weight * (0.35 + run * 1.05) - 0.08, -1.29, reach));
+    g.rotate(mix(-flex - 0.08, -1.29, reach));
     g.translate(-265, -300);
     cut(g, im, "hand", 246, 302, 60, 124);
     g.restore();
   }
   function profile(g, im, p, reach = 0, look = 0) {
     const { phase, run, weight, hip, t, legs } = p;
-    const sway = weight * Math.sin(phase * tau + 0.18) * (0.57 + 0.24 * run);
+    const sway = weight * Math.sin(phase * tau + 0.18) * (0.53 + 0.22 * run)
+      + (1 - weight) * 0.024 * Math.sin(1.9 * t);
     const wave =
       Math.sin(t * 3.8) + weight * 1.25 * Math.sin(2 * phase * tau - 0.45);
     const lean = weight * (0.062 + run * 0.169) + reach * 0.055;
@@ -315,7 +317,7 @@ const Traveller = (() => {
     arm(g, im, true, -sway, p, reach);
     g.save();
     g.translate(246, 154);
-    g.rotate(0.08 * wave + weight * 0.22);
+    g.rotate(0.08 * wave + weight * 0.22 + 0.34 * p.gust);
     g.translate(-246, -154);
     cut(g, im, "scarf", 150, 139, 104, 59);
     g.restore();
@@ -324,7 +326,7 @@ const Traveller = (() => {
     g.translate(-267, -139);
     g.save();
     g.translate(197, 93);
-    g.rotate(0.068 * wave + 0.12 * weight);
+    g.rotate(0.068 * wave + 0.12 * weight + 0.31 * p.gust);
     g.translate(-197, -93);
     cut(g, im, "ribbon", 80, 51, 140, 95);
     g.restore();
@@ -374,19 +376,131 @@ const Traveller = (() => {
     g.fill();
     g.restore();
   }
-  // Composite the articulated profile on a small transparent surface.
-  // Blending the finished silhouette keeps underlayers hidden during turns.
-  let layer;
+  // Seated artwork uses coordinates in the original 424 × 720 pose.
+  // The rim travels between a fixed saucer and the mouth. Solve the elbow
+  // on the lower arc so the cuff follows the handle through the whole sip.
+  function teaBreak(g, im, v, t) {
+    const phase = v.time % 9.6;
+    const reach = ease((phase - 0.45) / 1.1) * (1 - ease((phase - 6.1) / 1.1));
+    const sip = ease((phase - 1.8) / 1.48) * (1 - ease((phase - 4.4) / 1.42));
+    const tilt = ease((phase - 3.1) / 0.6) * (1 - ease((phase - 4.1) / 0.8));
+    const settle = ease((v.pose - 0.66) / 0.34);
+    const hold = reach * settle;
+    const drink = sip * settle;
+    g.save();
+    g.scale(0.181, 0.181);
+    g.translate(-152, -710);
+    const sprite = () => g.drawImage(im, 664, 0, 212, 360, 0, 0, 424, 720);
+    g.save();
+    g.beginPath();
+    g.rect(0, 235, 424, 485);
+    g.clip();
+    sprite();
+    // Cloth in the lap behind the moving forearm.
+    g.save();
+    g.clip(new Path2D("M124 365L182 359L209 398L253 413L254 428L157 429L120 401Z"));
+    g.drawImage(im, 740, 220, 44, 26, 119, 386, 138, 46);
+    g.drawImage(im, 749, 164, 9, 25, 119, 352, 69, 44);
+    g.restore();
+    g.restore();
+    g.save();
+    g.translate(174, 247);
+    g.rotate(0.114 * drink + 0.012 * Math.sin(t * 1.6));
+    g.translate(-174, -247);
+    g.clip(new Path2D("M0 0H424V234L216 249L169 241L100 274H0Z"));
+    sprite();
+    g.restore();
+    const cupX = 267 - 32 * drink;
+    const cupY = 313 - 88 * drink - 14 * Math.sin(Math.PI * drink);
+    const wristX = mix(224, cupX - 39, hold);
+    const wristY = mix(417, cupY + 3, hold);
+    const dx = wristX - 139, dy = wristY - 295;
+    const distance = Math.hypot(dx, dy);
+    const bend = Math.sqrt(Math.max(0, 89 ** 2 - distance ** 2 / 4)) / distance;
+    const elbowX = 139 + dx / 2 - dy * bend;
+    const elbowY = 295 + dy / 2 + dx * bend;
+    g.lineCap = "round";
+    g.save();
+    g.translate(139, 295);
+    g.rotate(Math.atan2(139 - elbowX, elbowY - 295));
+    g.scale(1, Math.hypot(elbowX - 139, elbowY - 295) / 91);
+    g.clip(new Path2D("M-21 -5Q-11 -38 11 -17Q24 -5 23 33L24 76L21 93L-18 96Q-27 52 -21 -5Z"));
+    g.drawImage(im, 720, 132, 32, 67, -27, -31, 64, 134);
+    g.restore();
+    g.save();
+    g.translate(elbowX, elbowY);
+    g.rotate(Math.atan2(wristY - elbowY, wristX - elbowX));
+    g.save();
+    g.clip(new Path2D("M-13 -18Q-12 -24 4 -21L9 -16V16L-6 21Q-20 18 -13 -18Z"));
+    g.drawImage(im, 739, 182, 19, 20, -17, -21, 32, 42);
+    g.restore();
+    const length = Math.hypot(wristX - elbowX, wristY - elbowY);
+    g.scale(length / 89, 1);
+    const skin = g.createLinearGradient(0, -12, 0, 12);
+    skin.addColorStop(0, "#ffdbac");
+    skin.addColorStop(0.72, "#f7b881");
+    skin.addColorStop(1, "#cf8150");
+    const forearm = new Path2D("M0 -12Q9 -17 38 -11L90 -7V8L38 12Q-4 20 0 -12Z");
+    g.fillStyle = skin;
+    g.fill(forearm);
+    line(g, forearm, "#a66040", 1.8);
+    g.restore();
+    const oval = (x, y, w, h, fill) => {
+      g.beginPath();
+      g.ellipse(x, y, w, h, 0, 0, tau);
+      g.fillStyle = fill;
+      g.fill();
+    };
+    oval(267, 332, 37, 6.5, "#826043");
+    oval(267, 330, 37, 6, "#fffae9");
+    oval(267, 330, 26, 3.4, "#c2a47c");
+    g.save();
+    g.translate(cupX, cupY);
+    g.rotate(-0.31 * tilt * settle);
+    const handle = new Path2D("M-14 -9C-44 -17 -42 15 -12 10");
+    line(g, handle, "#76533d", 9);
+    line(g, handle, "#fff7dc", 5);
+    const cup = new Path2D("M-24 -14Q-23 19 -9 19H9Q23 19 24 -14Z");
+    g.fillStyle = "#fff6db";
+    g.fill(cup);
+    line(g, cup, "#856343", 2);
+    line(g, new Path2D("M-21 -3Q0 3 21 -3"), "#29766e", 4);
+    oval(0, -14, 24, 5, "#b6864d");
+    oval(0, -14, 21, 3.5, "#9e5125");
+    g.restore();
+    g.save();
+    g.translate(wristX, wristY);
+    g.rotate(-0.43 * drink);
+    const hand = new Path2D("M-4 -7Q4 -13 14 -12L22 -8Q25 -4 18 -4L20 5Q18 12 9 10L-4 7Z");
+    g.fillStyle = "#ffcca1";
+    g.fill(hand);
+    line(g, hand, "#995537", 1.7);
+    line(g, new Path2D("M11 -4L19 -4M13 0L19 0M13 4L19 4"), "#ce8a60", 1.5);
+    g.restore();
+    for (let i = 0; i < 2; i++) {
+      const u = (t * 0.52 + i * 0.5) % 1;
+      g.globalAlpha = (1 - drink) * Math.sin(Math.PI * u) * settle * 0.7;
+      const x = cupX + i * 13 - 6, y = cupY - 25 - u * 42;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.bezierCurveTo(x - 9, y - 9, x + 9, y - 18, x, y - 26);
+      g.strokeStyle = "#fff8e5";
+      g.lineWidth = 3;
+      g.stroke();
+    }
+    g.restore();
+  }
   function draw(g, im, x, m, t, shadow, v, keepsake) {
     if (!im) return;
     const depth = v?.depth || 0,
       ground = 616 - depth * (v?.spot.depth || 0);
     const kind = v?.spot.kind,
       settle = v?.pose || 0;
-    const sit = kind === "seat" ? settle : 0;
+    const tea = kind === "tea";
+    const sit = kind === "seat" || tea ? settle : 0;
     const look =
       kind === "look" ||
-      ["summit", "echo", "bell"].includes(kind) ||
+      ["summit", "pier", "bell"].includes(kind) ||
       (kind === "rail" && !v.spot.reunion)
         ? settle
         : 0;
@@ -402,6 +516,21 @@ const Traveller = (() => {
     g.translate(x, ground);
     const scale = 1 - 0.042 * depth;
     g.scale(m.face * scale, scale);
+    if (v?.spot.reunion) {
+      // Rock on the heels a fraction after each stroke, then lean in laughing.
+      const breeze = Tale.wave(v.clock, 0.14);
+      const smile = ease((v.clock - 20.1) / 0.58) * (1 - ease((v.clock - 23) / 0.7));
+      g.rotate(-0.054 * breeze + 0.047 * smile);
+      g.translate(0, smile * (1.7 + 1.6 * Math.sin(v.clock * 10)));
+      if (breeze) {
+        g.fillStyle = "#ffad94";
+        g.globalAlpha = breeze * 0.8;
+        g.beginPath();
+        g.ellipse(4, -104, 3, 1.4, -0.28, 0, tau);
+        g.fill();
+        g.globalAlpha = 1;
+      }
+    }
     const front = ease(1 - Math.abs(m.turn * 2 - 1) * 1.4);
     const change = Math.max(
       front,
@@ -409,14 +538,6 @@ const Traveller = (() => {
       ease((look - 0.3) / 0.45),
     );
     if (change < 1) {
-      if (!layer) {
-        const canvas = document.createElement("canvas");
-        canvas.width = 240;
-        canvas.height = 304;
-        layer = canvas.getContext("2d");
-      }
-      layer.setTransform(2, 0, 0, 2, 120, 292);
-      layer.clearRect(-60, -146, 120, 152);
       g.save();
       g.globalAlpha = 1 - change ** 2;
       if (sit) {
@@ -427,8 +548,10 @@ const Traveller = (() => {
         }
         g.translate(-sit * 4, 0);
       }
-      profile(layer, im, p, Journey.giftMotion(v), look + 0.22 * settle);
-      g.drawImage(layer.canvas, -60, -146, 120, 152);
+      // Draw directly at the active camera transform, including close-ups.
+      p.gust = v?.spot.reunion ? Tale.wave(v.clock, 0.15) : 0;
+      const gaze = kind === "boat" ? -0.98 * settle : look + 0.22 * settle;
+      profile(g, im, p, Journey.giftMotion(v), gaze);
       if (keepsake)
         peony(g, -12 - 5 * p.weight, -p.hip - 16 + Math.sin(t * 3) * 0.6, 0.81);
       g.restore();
@@ -437,8 +560,9 @@ const Traveller = (() => {
       g.globalAlpha = 1 - (1 - change) ** 2;
       if (sit) g.translate(0, -(1 - sit) * 8);
       if (front && !sit && !look) g.scale(m.face, 1);
-      view(g, im, sit ? 2 : look ? 1 : 0, t);
-      if (sit === 1 && v.time > 1) {
+      if (tea && sit) teaBreak(g, im, v, t);
+      else view(g, im, sit ? 2 : look ? 1 : 0, t);
+      if (!tea && sit === 1 && v.time > 1) {
         // A single petal settles on the skirt, then catches the wind again.
         const a = (v.time - 1) % 11;
         const rise = ease((a - 5) / 2);
@@ -461,32 +585,51 @@ const Traveller = (() => {
     if (v?.spot.id === "letter" && settle) {
       g.save();
       g.globalAlpha = settle;
-      g.translate(30, -81);
-      g.rotate(-0.35 + 0.08 * Math.sin(t * 2));
-      g.fillStyle = "#fff5d5";
-      g.strokeStyle = "#723924";
-      g.lineWidth = 0.9;
-      g.fillRect(-8, -10, 17, 12);
-      g.strokeRect(-8, -10, 17, 12);
-      g.fillStyle = "#b85b47";
-      g.fillRect(3, -9, 4, 4);
-      g.fillStyle = "#806248";
-      g.fillRect(-6, -6, 7, 0.8);
-      g.fillRect(-6, -4, 5, 0.8);
-      g.restore();
-    }
-    if (v?.spot.id === "tea" && settle) {
-      g.save();
-      g.globalAlpha = settle;
-      g.fillStyle = "#fff5e3";
-      g.strokeStyle = "#7d664b";
+      const since = v.answer ? v.clock - 8.34 : 0;
+      const gust = Math.sin(Math.PI * Math.max(0, Math.min(1, since / 1.48)));
+      g.translate(30, -81 - 2 * gust);
+      g.rotate(-0.35 - 0.17 * gust + 0.04 * Math.sin(t * 2));
+      g.strokeStyle = "#8b6242";
+      g.lineWidth = 0.6;
+      for (let i = 3; i >= 0; i--) {
+        g.fillStyle = i ? "#f3d6a5" : "#fff6d9";
+        g.fillRect(-9 + i * 0.45, -11 + i, 19, 13);
+        g.strokeRect(-9 + i * 0.45, -11 + i, 19, 13);
+      }
+      g.fillStyle = "#b86c51";
+      g.fillRect(-6, -7, 7, 0.7);
+      g.fillRect(-6, -5, 5, 0.7);
       g.beginPath();
-      g.roundRect(22, -83, 13, 11, 3);
+      g.moveTo(-8, -10);
+      g.lineTo(10, -10);
+      g.lineTo(10 + 4 * gust, -10 - 12 * gust);
+      g.closePath();
+      g.fillStyle = "#fff9e6";
       g.fill();
       g.stroke();
-      g.fillStyle = "#ad5b29";
-      g.fillRect(23, -82, 11, 2);
+      if (gust > 0) {
+        g.fillStyle = "#ffbad2";
+        for (let i = 0; i < 6; i++) {
+          g.beginPath();
+          g.ellipse(-25 + since * 47 + i * 6, -9 - i * 2 - gust * 17,
+            2.3, 1.1, since * 6 + i, 0, tau);
+          g.fill();
+        }
+      }
       g.restore();
+    }
+    if (v?.seq === "meet") {
+      const breath = Tale.ticket.whistles.find((at) => v.clock >= at && v.clock < at + 0.75);
+      if (breath) {
+        const u = (v.clock - breath) / 0.75;
+        g.strokeStyle = "rgba(255,251,215," + (1 - u) + ")";
+        g.lineWidth = 1.2;
+        for (let i = 0; i < 2; i++) {
+          g.beginPath();
+          g.arc(7, -104, 5 + 11 * u + 4 * i, -0.92, 0.22);
+          g.stroke();
+        }
+      }
     }
     if (v?.posting && v.post < 0.77) {
       // Match the slot of the painted red postbox in the station façade.
