@@ -1,13 +1,13 @@
 {
   "name": "season-traveller",
-  "version": "0.5.5",
+  "version": "0.5.6",
   "private": true,
   "description": "风与远方 · 四季旅人 / Spring valley",
   "scripts": {
     "start": "node tools/serve.mjs",
     "build": "node tools/build.mjs",
     "preview": "node tools/serve.mjs --bundle",
-    "test": "node tests/stride.mjs && node tests/routes.mjs && node tests/packing.mjs && python tests/prologue.py && python tests/check.py && python tests/scenery.py && python tests/chapter.py",
+    "test": "node tests/stride.mjs && node tests/routes.mjs && node tests/packing.mjs && python tests/prologue.py && python tests/panorama.py && python tests/check.py && python tests/scenery.py && python tests/chapter.py",
     "measure": "python tests/measure.py"
   },
   "engines": { "node": ">=18" }

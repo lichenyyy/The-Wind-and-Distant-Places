@@ -4,6 +4,9 @@ const $ = (id) => document.getElementById(id),
   g = c.getContext("2d", { alpha: false }),
   W = 1280,
   H = 720,
+  panoramaCanvas = $("panoramaView"),
+  panoramaContext = panoramaCanvas.getContext("2d", { alpha: false }),
+  reducedMotion = matchMedia("(prefers-reduced-motion: reduce)"),
   L = Spring.length,
   K = "wind.seasons.dev.v2",
   places = [
@@ -90,6 +93,7 @@ function quality(v) {
 }
 let visit = null,
   reading = false;
+let panorama = null, pendingPanorama = null, panoramaDrag = null;
 let mapping = false,
   worldMap = false,
   transition = null;
@@ -445,6 +449,9 @@ function pageNotes() {
     $("snapshots").append(button);
   }
 }
+function photoFrame() {
+  return panorama ? panoramaCanvas : c;
+}
 function thumbnail(source = c) {
   const thumb = document.createElement("canvas");
   thumb.width = 384;
@@ -453,8 +460,8 @@ function thumbnail(source = c) {
   return thumb.toDataURL("image/jpeg", 0.76);
 }
 function picture() {
-  const data = thumbnail();
-  const duo = !!art.crew && (visit?.spot.reunion ? visit.parked === true :
+  const data = thumbnail(photoFrame());
+  const duo = !panorama && !!art.crew && (visit?.spot.reunion ? visit.parked === true :
     s.together && visit?.spot.id !== "letter");
   if (duo) s.thread.portrait = data;
   s.pictures.push({
@@ -494,7 +501,9 @@ function panels() {
   $("panel").hidden = !paused;
   $("journal").hidden = !reading;
   $("hud").hidden = cover || !!visit;
-  $("visit").hidden = cover || !visit;
+  $("visit").hidden = cover || !visit || !!panorama;
+  $("panorama").hidden = !panorama;
+  $("panoramaTitle").hidden = $("panoramaControls").hidden = cover;
   $("photoHint").hidden = !photoMode;
   $("toast").hidden = true;
   toastTimer = 0;
@@ -510,6 +519,52 @@ function setPhoto(v) {
   photoMode = v;
   panels();
   draw();
+}
+async function enterPanorama() {
+  const current = visit;
+  const view = current?.stage === "stay" && Panorama.views[current.spot.id];
+  if (!view || pendingPanorama === current || panorama || paused || photoMode || mapping || reading)
+    return;
+  pendingPanorama = current;
+  const button = $("scenic");
+  button.disabled = true;
+  button.lastElementChild.textContent = "载入风景…";
+  await loadArt(view.asset, true);
+  if (pendingPanorama === current) {
+    pendingPanorama = null;
+    button.disabled = false;
+    button.lastElementChild.textContent = "第一视角";
+  }
+  if (visit !== current || current.stage !== "stay" || paused || photoMode || mapping || reading)
+    return;
+  if (!art[view.asset]) {
+    notify("风景未能载入，可再试一次。");
+    return;
+  }
+  panorama = Panorama.enter(current.spot.id, art[view.asset]);
+  $("panoramaTitle").textContent = view.title;
+  panoramaCanvas.setAttribute("aria-label", view.title + "的第一视角风景");
+  SpringSound.scene(true, false);
+  panels();
+  draw();
+  $("panoramaBack").focus({ preventScroll: true });
+}
+function exitPanorama() {
+  if (!panorama) return;
+  panorama = panoramaDrag = null;
+  SpringSound.scene(visit?.spot.id === "lake" && visit.stage === "stay", false);
+  panels();
+  story();
+  draw();
+  $("scenic").focus({ preventScroll: true });
+}
+function panScenery(amount) {
+  if (!panorama || photoMode || paused) return;
+  Panorama.pan(panorama, panorama.target + amount);
+  if (reducedMotion.matches) {
+    Panorama.step(panorama, 0, true);
+    draw();
+  }
 }
 function paintCard(name, id) {
   const place = places.find((p) => p.name === name) ?? places[0];
@@ -646,13 +701,15 @@ function story() {
   const { stage, spot, time, accept, gift } = visit;
   const kind = spot.kind,
     stay = stage === "stay";
+  const scenic = stay && Panorama.views[spot.id];
+  $("scenic").hidden = !scenic;
   const flower = kind === "flower",
     rail = kind === "rail",
     given = s.moments.includes("peony");
   const postal = kind === "mail";
   $("visit").classList.toggle(
     "quiet",
-    stay && time > 4 && !rail && !flower && !postal,
+    stay && time > 4 && !rail && !flower && !postal && !scenic,
   );
   $("postcard").hidden = !postal || !stay;
   if (postal && stay) {
@@ -719,7 +776,7 @@ function photo() {
   if (!ready) return;
   try {
     picture();
-    c.toBlob((b) => {
+    photoFrame().toBlob((b) => {
       if (!b) return;
       const u = URL.createObjectURL(b),
         a = document.createElement("a");
@@ -763,6 +820,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) opening?.pause();
 });
 function draw() {
+  if (panorama) return Panorama.paint(panoramaContext, panorama, reducedMotion.matches);
   if (opening) return opening.paint();
   Spring.draw(
     g,
@@ -792,6 +850,17 @@ function tick(now) {
     return;
   }
   if (paused || photoMode || reading || mapping) {
+    requestAnimationFrame(tick);
+    return;
+  }
+  if (panorama) {
+    if (!reducedMotion.matches) {
+      Panorama.step(panorama, dt, false);
+      if (now - (panorama.lastPaint || 0) >= 1000 / 30) {
+        panorama.lastPaint = now;
+        draw();
+      }
+    }
     requestAnimationFrame(tick);
     return;
   }
@@ -889,6 +958,16 @@ addEventListener("keydown", (e) => {
     if (!e.repeat) opening.key(k);
     return;
   }
+  if (panorama && !paused && !photoMode) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (["arrowleft", "arrowright", " "].includes(k)) e.preventDefault();
+    if (["a", "arrowleft"].includes(k)) panScenery(e.repeat ? -.12 : -.46);
+    if (["d", "arrowright"].includes(k)) panScenery(e.repeat ? .12 : .46);
+    if (!e.repeat && (k === "escape" || k === "v")) exitPanorama();
+    if (!e.repeat && k === "p") setPhoto(true);
+    if (!e.repeat && k === " ") pause(true);
+    return;
+  }
   if (e.repeat) return;
   if (mapping) {
     if (["m", "escape"].includes(k)) mapOpen(false);
@@ -924,6 +1003,10 @@ addEventListener("keydown", (e) => {
   }
   if (photoMode) {
     if (k === " ") photo();
+    return;
+  }
+  if (k === "v" && visit) {
+    enterPanorama();
     return;
   }
   if (k === " " && visit) {
@@ -1004,6 +1087,22 @@ $("offer").onclick = () => beginSequence(visit, "deliver");
 $("closeBook").onclick = () => journal(false);
 $("book").onclick = () => journal(true);
 $("shoot").onclick = () => setPhoto(true);
+$("scenic").onclick = enterPanorama;
+$("panoramaBack").onclick = exitPanorama;
+$("panoramaPhoto").onclick = () => setPhoto(true);
+$("lookLeft").onclick = () => panScenery(-.46);
+$("lookRight").onclick = () => panScenery(.46);
+panoramaCanvas.addEventListener("pointerdown", (event) => {
+  if (panoramaDrag || !panorama || paused || photoMode || event.button !== 0) return;
+  panoramaDrag = { id: event.pointerId, x: event.clientX, angle: panorama.target };
+  panoramaCanvas.setPointerCapture(event.pointerId);
+});
+panoramaCanvas.addEventListener("pointermove", (event) => {
+  if (!panorama || panoramaDrag?.id !== event.pointerId || paused || photoMode) return;
+  const distance = (panoramaDrag.x - event.clientX) / panoramaCanvas.clientWidth;
+  panScenery(panoramaDrag.angle + distance * 5 - panorama.target);
+});
+panoramaCanvas.addEventListener("lostpointercapture", () => { panoramaDrag = null; });
 $("hold").onclick = () => pause(true);
 $("leave").onclick = leave;
 $("accept").onclick = interact;
@@ -1017,6 +1116,7 @@ $("resume").onclick = () => pause(false);
 $("quality").onchange = (e) => quality(e.target.value);
 $("photo").onclick = photo;
 $("reset").onclick = () => {
+  panorama = panoramaDrag = null;
   visit = null;
   $("verse").hidden = true;
   SpringSound.scene(false, false);
@@ -1055,6 +1155,7 @@ window.__windDebug = () => ({
   cam,
   paused,
   photoMode,
+  panorama: panorama ? { spot: panorama.spot, angle: panorama.angle, target: panorama.target } : null,
   quality: s.quality,
   cards: [...s.cards],
   posted: [...s.posted],
@@ -1104,7 +1205,7 @@ async function characterTexture(image) {
   await prepared.decode();
   return prepared;
 }
-function loadArt(n) {
+function loadArt(n, optional = false) {
   if (!loaded.has(n))
     loaded.set(
       n,
@@ -1127,11 +1228,12 @@ function loadArt(n) {
             return;
           }
           loaded.delete(n);
-          if (!errors.includes(n)) errors.push(n);
+          if (!optional && !errors.includes(n)) errors.push(n);
           resolve();
         };
         const url = "assets/art/spring/" + n + ".webp";
-        const revision = n === "poses" || n === "crew" ? "?v=055" : "";
+        const revision = n.startsWith("view-") ? "?v=056" :
+          n === "poses" || n === "crew" ? "?v=055" : "";
         im.src = window.springBundle?.[url] ?? url + revision;
       }),
     );

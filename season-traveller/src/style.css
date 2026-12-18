@@ -965,3 +965,83 @@ main { width:min(100vw,177.77777vh); width:min(100vw,177.77777dvh); }
   #filmKeys kbd, #callWind kbd {display:none}
   #toast {font-size:1.85cqw}
 }
+
+#controls #scenic {
+  background: #eff3ce;
+  color: #213b34;
+}
+
+#controls #scenic:hover {
+  background: #fff6d9;
+}
+
+#scenic:disabled {
+  cursor: wait;
+  opacity: 0.8;
+}
+
+#panorama {
+  position: absolute;
+  inset: 0;
+  background: #173441;
+}
+
+#panoramaView {
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+#panoramaView:active {
+  cursor: grabbing;
+}
+
+#panoramaTitle {
+  position: absolute;
+  top: 5%;
+  left: 3%;
+  margin: 0;
+  padding: 0.45em 0.85em;
+  border: 1px solid #fff5d377;
+  border-radius: 0.45rem;
+  background: #102d39cf;
+  color: #fff6de;
+  font: 600 clamp(13px, 1.64cqw, 26px)/1.45 var(--serif);
+  pointer-events: none;
+}
+
+#panoramaControls {
+  position: absolute;
+  right: 3%;
+  bottom: 4%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 0.2em;
+  max-width: 94%;
+  padding: 0.3em;
+  border: 1px solid #fff5d377;
+  border-radius: 1.5em;
+  background: #102d39e0;
+  font-size: clamp(12px, 1.15cqw, 19px);
+}
+
+#panoramaControls button {
+  min-height: 2.3em;
+  padding: 0.3em 0.67em;
+  border-radius: 1em;
+  white-space: nowrap;
+}
+
+#panoramaControls button:hover {
+  background: #ffffff29;
+}
+
+@media (pointer: coarse) {
+  #panoramaControls button {
+    min-height: 36px;
+  }
+  #panoramaControls kbd {
+    display: none;
+  }
+}

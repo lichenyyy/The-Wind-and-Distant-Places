@@ -118,6 +118,7 @@
           </div>
         </aside>
         <div id="controls">
+          <button id="scenic" hidden><kbd>V</kbd> <span>第一视角</span></button>
           <button id="shoot"><kbd>P</kbd> 摄影</button>
           <button id="hold"><kbd>空格</kbd> 暂停</button>
           <button id="leave">
@@ -125,6 +126,16 @@
           </button>
         </div>
       </div>
+      <section id="panorama" aria-labelledby="panoramaTitle" hidden>
+        <canvas id="panoramaView" role="img" width="1920" height="1080"></canvas>
+        <h2 id="panoramaTitle"></h2>
+        <div id="panoramaControls" role="group" aria-label="观景操作">
+          <button id="lookLeft"><kbd>←</kbd> 左看</button>
+          <button id="lookRight"><kbd>→</kbd> 右看</button>
+          <button id="panoramaPhoto"><kbd>P</kbd> 摄影</button>
+          <button id="panoramaBack"><kbd>Esc</kbd> 返回</button>
+        </div>
+      </section>
       <section
         id="journal"
         role="dialog"
@@ -267,6 +278,7 @@
     <script src="src/spring.js"></script>
     <script src="src/opening-art.js"></script>
     <script src="src/prologue.js"></script>
+    <script src="src/panorama.js"></script>
     <script src="src/game.js"></script>
   </body>
 </html>

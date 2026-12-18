@@ -1,0 +1,124 @@
+"""Exercise each first-person visit, including its photo and return path."""
+import json
+import os
+from pathlib import Path
+import struct
+
+from browser import session, use_local_files
+from record import CLOCK
+
+OUT = Path(os.getenv("WIND_TEST_OUT", "test-output")) / "panoramas"
+OUT.mkdir(exist_ok=True, parents=True)
+OFFLINE = os.getenv("WIND_OFFLINE") == "1"
+
+
+def start(browser, url, area, x, *, mobile=False, fail_art=False):
+    page = browser.new_page(
+        viewport={"width": 800 if mobile else 1280, "height": 450 if mobile else 720},
+        has_touch=mobile, is_mobile=mobile, reduced_motion="reduce" if mobile else "no-preference",
+    )
+    if OFFLINE:
+        use_local_files(page.context, url)
+    if fail_art:
+        page.route("**/view-lake.webp*", lambda route: route.abort())
+    saved = dict(version=4, area=area, x=x, quality="low", introSeen=True,
+                 story=["meet"], together=True, wait=dict(area=area, x=x-50))
+    page.add_init_script(CLOCK)
+    page.add_init_script("localStorage.setItem('wind.seasons.dev.v2', " + json.dumps(json.dumps(saved)) + ");")
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(url)
+    page.wait_for_function("window.__windDebug?.().ready", polling=40)
+    page.evaluate("stepFrames(3)")
+    assert page.locator("#panorama").is_hidden()
+    page.keyboard.press("e")
+    page.evaluate("stepFrames(134)")
+    assert state(page)["visit"]["stage"] == "stay"
+    return page, errors
+
+
+def state(page):
+    return page.evaluate("__windDebug()")
+
+
+def tap(page, name):
+    box = page.locator("#" + name).bounding_box()
+    assert box, name
+    page.touchscreen.tap(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+
+
+with session() as (browser, url):
+    for name, area, x in [("lake", "road", 1900), ("summit", "ridge", 745), ("pier", "quay", 960)]:
+        page, errors = start(browser, url, area, x, mobile=name == "pier")
+        assert page.locator("#scenic").is_visible()
+        before = state(page)
+        if name == "pier":
+            tap(page, "scenic")
+        else:
+            page.keyboard.press("v")
+        page.wait_for_function("!!__windDebug().panorama", polling=40)
+        page.evaluate("stepFrames(14)")
+        assert page.locator("#visit").is_hidden()
+        assert page.locator("#panoramaTitle").is_visible()
+        assert state(page)["panorama"]["spot"] == name
+        page.screenshot(path=OUT / f"{name}.jpg", quality=93)
+        page.keyboard.press("e")
+        if name == "pier":
+            tap(page, "lookRight")
+        else:
+            page.keyboard.press("ArrowRight")
+        right = state(page)["panorama"]["target"]
+        assert right > .4
+        page.evaluate("stepFrames(24)")
+        assert state(page)["panorama"]["angle"] > .36
+        if name == "lake":
+            page.mouse.move(730, 375)
+            page.mouse.down()
+            page.mouse.move(960, 375, steps=5)
+            page.mouse.up()
+            assert state(page)["panorama"]["target"] < 0
+            page.keyboard.press("Space")
+            assert state(page)["paused"]
+            page.keyboard.press("Escape")
+            assert not state(page)["paused"] and state(page)["panorama"]
+        if name == "pier":
+            touch = page.context.new_cdp_session(page)
+            touch.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": 400, "y": 220}]})
+            touch.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": 540, "y": 220}]})
+            touch.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+            assert state(page)["panorama"]["target"] < 0
+
+        page.keyboard.press("p")
+        assert page.locator("#photoHint").is_visible() and page.locator("#panoramaControls").is_hidden()
+        with page.expect_download() as exported:
+            page.keyboard.press("Space")
+        if os.getenv("WIND_SCENIC_PHOTOS") == "1":
+            exported.value.save_as(OUT / f"{name}-hd.png")
+        with exported.value.path().open("rb") as f:
+            header = f.read(24)
+            assert header.startswith(b"\x89PNG") and struct.unpack(">II", header[16:24]) == (1920, 1080)
+        page.keyboard.press("Escape")
+        assert not state(page)["photoMode"] and state(page)["panorama"]
+        page.keyboard.press("Escape")
+        back = state(page)
+        assert back["panorama"] is None and page.locator("#visit").is_visible()
+        for key in ("area", "x", "visit", "story", "poems", "portrait", "together", "wait", "quality"):
+            assert before[key] == back[key], (key, before[key], back[key])
+        assert back["pictures"] == before["pictures"] + 1
+        page.keyboard.press("Escape")
+        page.evaluate("stepFrames(72)")
+        assert not state(page)["visit"] and not errors, errors
+        page.close()
+        print("PASS", name, "first-person, pan, 1080p photograph and return")
+
+    if not OFFLINE:
+        page, errors = start(browser, url, "road", 1900, fail_art=True)
+        page.keyboard.press("v")
+        page.wait_for_function("!document.getElementById('toast').hidden", polling=40)
+        assert "风景未能载入" in page.locator("#toast").inner_text()
+        assert page.locator("#scenic").is_enabled() and not state(page)["panorama"]
+        assert not state(page)["errors"] and not errors
+        page.keyboard.press("Escape")
+        page.evaluate("stepFrames(72)")
+        assert not state(page)["visit"]
+        print("PASS failed image leaves the original visit available")
