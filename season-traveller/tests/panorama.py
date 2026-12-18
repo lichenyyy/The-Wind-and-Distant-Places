@@ -10,6 +10,10 @@ from record import CLOCK
 OUT = Path(os.getenv("WIND_TEST_OUT", "test-output")) / "panoramas"
 OUT.mkdir(exist_ok=True, parents=True)
 OFFLINE = os.getenv("WIND_OFFLINE") == "1"
+POEMS = {
+    "spring": ("春谷", "千花漫谷随风起，春絮沾衣落旧痕。\n年少并肩寻常处，光阴温柔不负人。"),
+    "lake": ("四季湖", "湖色常年承晓色，清风岁岁渡归人。\n旧年碎影沉波底，静待相逢又一春。"),
+}
 
 
 def start(browser, url, area, x, *, mobile=False, fail_art=False, together=True, poems=()):
@@ -24,21 +28,34 @@ def start(browser, url, area, x, *, mobile=False, fail_art=False, together=True,
     saved = dict(version=4, area=area, x=x, quality="low", introSeen=True,
                  story=["meet"], together=together, poems=poems, wait=dict(area=area, x=x-50))
     page.add_init_script(CLOCK)
-    page.add_init_script("localStorage.setItem('wind.seasons.dev.v2', " + json.dumps(json.dumps(saved)) + ");")
+    page.add_init_script("if (!localStorage.getItem('wind.seasons.dev.v2')) "
+                         "localStorage.setItem('wind.seasons.dev.v2', " + json.dumps(json.dumps(saved)) + ");")
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url)
     page.wait_for_function("window.__windDebug?.().ready", polling=40)
     page.evaluate("stepFrames(3)")
     assert page.locator("#panorama").is_hidden()
+    stay(page)
+    return page, errors
+
+
+def stay(page):
     page.keyboard.press("e")
     page.evaluate("stepFrames(134)")
     assert state(page)["visit"]["stage"] == "stay"
-    return page, errors
 
 
 def state(page):
     return page.evaluate("__windDebug()")
+
+
+def assert_poem(page, key):
+    title, lines = POEMS[key]
+    verse = page.locator("#verse")
+    assert verse.is_visible() and verse.get_attribute("data-place") == key
+    assert page.locator("#poemPlace").text_content() == title
+    assert page.locator("#poemLines").text_content() == lines
 
 
 def tap(page, name):
@@ -54,6 +71,9 @@ with session() as (browser, url):
         before = state(page)
         if name == "lake":
             assert before["poems"] == ["lake"]
+            assert_poem(page, "lake")
+        else:
+            assert page.locator("#verse").is_hidden()
         if name == "pier":
             tap(page, "scenic")
         else:
@@ -126,7 +146,7 @@ with session() as (browser, url):
 
     page, errors = start(browser, url, "road", 1900, together=False, poems=("lake",))
     assert state(page)["poems"] == ["lake"]
-    assert page.locator("#verse").is_hidden()
+    assert_poem(page, "lake")
     page.keyboard.press("v")
     page.wait_for_function("!!__windDebug().panorama", polling=40)
     for _ in range(3):
@@ -139,6 +159,29 @@ with session() as (browser, url):
     assert page.get_by_text("题诗 · 四季湖", exact=True).is_visible()
     page.close()
     print("PASS solo right end and returning poem in the journal")
+
+    for key, x, other in [("spring", 883, "lake"), ("lake", 1900, "spring")]:
+        page, errors = start(browser, url, "road", x, together=False, poems=(other,))
+        assert_poem(page, key)
+        page.keyboard.press("f")
+        page.evaluate("stepFrames(72)")
+        assert not state(page)["visit"] and page.locator("#verse").is_hidden()
+        stay(page)
+        assert_poem(page, key)
+        page.reload()
+        page.wait_for_function("window.__windDebug?.().ready", polling=40)
+        page.evaluate("stepFrames(3)")
+        assert page.locator("#verse").is_hidden()
+        stay(page)
+        assert_poem(page, key)
+        assert state(page)["poems"] == [other, key]
+        page.keyboard.press("j")
+        for title, _ in POEMS.values():
+            entry = page.get_by_text("题诗 · " + title, exact=True)
+            assert entry.count() == 1 and entry.is_visible()
+        assert not errors, errors
+        page.close()
+        print("PASS", key, "correct poem on first visit, revisit and reload; one journal entry")
 
     if not OFFLINE:
         page, errors = start(browser, url, "road", 1900, fail_art=True)

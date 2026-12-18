@@ -248,10 +248,12 @@ function advance(skip) {
 }
 function showPoem(v) {
   const key = Object.keys(Tale.poems).find((id) => Tale.poems[id].spot === v.spot.id);
-  if (!key || s.poems.includes(key)) return;
+  if (!key) return;
   v.verse = key;
-  s.poems.push(key);
-  save();
+  if (!s.poems.includes(key)) {
+    s.poems.push(key);
+    save();
+  }
   const poem = Tale.poems[key];
   $("poemPlace").textContent = poem.place;
   $("poemLines").textContent = poem.lines.join("\n");
