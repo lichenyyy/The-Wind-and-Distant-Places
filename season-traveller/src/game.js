@@ -1096,31 +1096,11 @@ c.addEventListener("contextrestored", () => {
 });
 quality(s.quality);
 const loaded = new Map();
-// Restore contour contrast once at atlas resolution. Ignore transparent
-// neighbours so fine lines never pick up a dark fringe from the cutout.
-async function characterTexture(image, hero) {
-  // The original and the prepared PNG both have reloadable backing bytes.
-  // A discarded GPU surface must never take a character's clothes or face with it.
-  const canvas = document.createElement("canvas");
-  canvas.width = image.naturalWidth;
-  canvas.height = image.naturalHeight;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  ctx.drawImage(image, 0, 0);
-  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  const data = pixels.data, original = data.slice();
-  const stride = canvas.width * 4;
-  for (let i = stride + 4; i < data.length - stride - 4; i += 4) {
-    if (original[i + 3] < 250 || original[i - 1] < 250 || original[i + 7] < 250 ||
-        original[i + 3 - stride] < 250 || original[i + 3 + stride] < 250) continue;
-    for (let c = i; c < i + 3; c++) {
-      const mean = (original[c - 4] + original[c + 4] +
-                    original[c - stride] + original[c + stride]) / 4;
-      data[c] += Math.max(-18, Math.min(18, (original[c] - mean) * 0.66));
-    }
-  }
-  ctx.putImageData(pixels, 0, 0);
+// Keep the prepared atlas backed by encoded pixels so a discarded render
+// surface cannot remove a sleeve or face. Fall back to the original on failure.
+async function characterTexture(image) {
   const prepared = new Image();
-  prepared.src = (hero ? Traveller.prepare(canvas) : canvas).toDataURL("image/png");
+  prepared.src = Traveller.prepare(image).toDataURL("image/png");
   await prepared.decode();
   return prepared;
 }
@@ -1138,13 +1118,12 @@ function loadArt(n) {
             $("bootText").textContent = "正在准备春日风景　" + Math.floor(100 * bar.position) + "%";
           }
           errors = errors.filter(name => name !== n);
-          art[n] = n === "poses" || n === "crew"
-            ? await characterTexture(im, n === "poses").catch(() => im) : im;
+          art[n] = n === "poses" ? await characterTexture(im).catch(() => im) : im;
           resolve();
         };
         im.onerror = () => {
           if (!tries++) {
-            setTimeout(() => { im.src = url + "?retry=1" }, 600);
+            setTimeout(() => { im.src = url + revision + (revision ? "&" : "?") + "retry=1" }, 600);
             return;
           }
           loaded.delete(n);
@@ -1152,7 +1131,8 @@ function loadArt(n) {
           resolve();
         };
         const url = "assets/art/spring/" + n + ".webp";
-        im.src = window.springBundle?.[url] ?? url;
+        const revision = n === "poses" || n === "crew" ? "?v=055" : "";
+        im.src = window.springBundle?.[url] ?? url + revision;
       }),
     );
   return loaded.get(n);

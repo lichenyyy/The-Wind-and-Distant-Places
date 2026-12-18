@@ -70,7 +70,7 @@ with session() as (browser, url):
         page.screenshot(path=str(out/f"after-{fallback}.jpg"),quality=95)
         height, head, torso, boots=page.evaluate(CHECK)
         print("source height, minimum covered pixels", height,head,torso,boots)
-        assert height==(360 if fallback else 736)
+        assert height==(720 if fallback else 1472)
         assert head>500 and torso>500 and boots>45
         page.close()
     print("PASS 400 poses and post-film handoff including forced image fallback")

@@ -53,6 +53,12 @@ const Company = (() => {
     g.drawImage(img, u, v, w, h, -w * anchor, -h, w, h);
     g.restore();
   }
+  function profilePaint(g, image, x, y, w, h, dx, dy, dw, dh) {
+    // The doubled side painting is packed below the original pose sheet.
+    if (image.naturalHeight > 1024)
+      g.drawImage(image, (x - 130) * 2, 1024 + y * 2, w * 2, h * 2, dx, dy, dw, dh);
+    else g.drawImage(image, x, y, w, h, dx, dy, dw, dh);
+  }
   // Each articulated strip retains the original cloth, shoes and cuff.
   function strip(g, im, box, ax, ay, bx, by, width) {
     const d = Math.hypot(bx - ax, by - ay);
@@ -62,7 +68,7 @@ const Company = (() => {
     g.beginPath();
     g.roundRect(-width / 2, -4, width, d + 8, width * 0.42);
     g.clip();
-    g.drawImage(im, ...box, -width / 2, -4, width, d + 8);
+    profilePaint(g, im, ...box, -width / 2, -4, width, d + 8);
     g.restore();
   }
   function shape(g, path, fill, outline, width = 0.48) {
@@ -114,7 +120,7 @@ const Company = (() => {
     g.translate(-205 * 0.28, -117 * 0.28);
     g.scale(0.28, 0.28);
     g.clip(new Path2D("M181 124Q185 91 207 97Q235 101 222 150L224 180Q231 189 221 196L188 199Q177 189 186 177Z"));
-    g.drawImage(im, 177, 93, 54, 108, 177, 93, 54, 108);
+    profilePaint(g, im, 177, 93, 54, 108, 177, 93, 54, 108);
     g.restore();
     g.translate(0, 19.8);
     g.rotate(-bend);
@@ -131,7 +137,7 @@ const Company = (() => {
     } else {
       g.rotate(-0.055 * weight);
       g.clip(new Path2D("M-2.1 14L2 14L3 19L2.2 23Q0 26 -2.4 23L-3 20Z"));
-      g.drawImage(im, 201, 241, 28, 48, -3.6, 14, 7.7, 12.1);
+      profilePaint(g, im, 201, 241, 28, 48, -3.6, 14, 7.7, 12.1);
     }
     g.restore();
   }
@@ -143,7 +149,7 @@ const Company = (() => {
     g.translate(-210, -225);
     g.save();
     g.clip(new Path2D("M175 75H251V254H219L216 198L226 165L228 114L209 98L184 111L179 150Z"));
-    g.drawImage(im, 169, 75, 90, 180, 169, 75, 90, 180);
+    profilePaint(g, im, 169, 75, 90, 180, 169, 75, 90, 180);
     g.restore();
     const wool = g.createLinearGradient(181, 100, 225, 125);
     wool.addColorStop(0, "#51463e");
@@ -151,23 +157,34 @@ const Company = (() => {
     wool.addColorStop(1, "#303639");
     shape(g, "M181 110Q195 88 214 100Q231 112 224 153L228 201L181 195Q190 176 181 131Z", wool, "#4b3830", 1.7);
     shape(g,"M183 196L224 200L222 209L183 205Z","#764731","#4a3228",1.6);
-    g.drawImage(im, 224, 207, 18, 46, 188, 205, 34, 44);
+    profilePaint(g, im, 224, 207, 18, 46, 188, 205, 34, 44);
     g.translate(210, 80);
     g.rotate(nod);
     g.translate(-210, -80);
-    g.drawImage(im, 167, 6, 91, 82, 167, 6, 91, 82);
+    profilePaint(g, im, 167, 6, 91, 82, 167, 6, 91, 82);
     g.restore();
   }
   function walk(g, im, t, m, clock = 0) {
     const { legs, hip, run, weight, phase } = Traveller.pose(m, t);
     const lift = ease((clock - 17.15) / 1.32) * (1 - ease((clock - 21.9) / 1.14));
     const flick = Tale.wave(clock), delay = Tale.wave(clock, 0.065);
-    const strideAngle = Math.sin(phase * 2 * Math.PI - 0.12);
-    const swing = strideAngle * weight * (0.52 + 0.19 * run);
+    const strideAngle = Math.sin(phase * 2 * Math.PI - 0.25);
+    const swing = strideAngle * weight * (0.36 + 0.29 * run);
+    const landing = Math.cos(phase * 4 * Math.PI - 0.16) * weight;
+    const turn = Traveller.turnFront(m.turn);
+    if (turn >= 0.5) {
+      g.save();
+      g.scale(0.77 + 0.23 * turn, 1);
+      sprite(g, im, [500, 6, 149, 495], 0, 0, 136);
+      g.restore();
+      return;
+    }
+    g.save();
+    if (turn) g.scale(1 - turn * 0.35, 1);
     const waist = hip + 9;
     const lean = weight * (0.06 + 0.12 * run) + lift * (0.031 + 0.023 * flick);
     function upper() {
-      g.translate(0, -waist - 0.38 * Math.sin(2.1 * t));
+      g.translate(0.9 * weight + landing * 0.66, -waist + landing * 0.64 - 0.36 * Math.sin(2.1 * t));
       g.rotate(lean);
     }
     g.save();
@@ -182,20 +199,15 @@ const Company = (() => {
       g.save();
       g.translate(l.x, l.y);
       g.rotate(l.pitch);
-      g.drawImage(im, 177, 453, 81, 47, -6, -7, 22, 13);
+      profilePaint(g, im, 177, 453, 81, 47, -6, -7, 22, 13);
       g.restore();
     }
     g.save();
     upper();
-    torso(g, im, -lean * 0.6 + 0.014 * Math.sin(t * 2.1) + 0.045 * lift);
+    torso(g, im, -lean * 0.31 + 0.012 * Math.sin(t * 2.1) + 0.006 * landing + 0.034 * lift);
     arm(g, im, true, swing + 0.018 * Math.sin(t * 1.7), run, weight, lift, flick, delay);
     g.restore();
-    if (m.turn > 0) {
-      g.save();
-      g.globalAlpha = ease(1 - Math.abs(m.turn * 2 - 1));
-      sprite(g, im, [500, 6, 149, 495], 0, 0, 136);
-      g.restore();
-    }
+    g.restore();
   }
   const standing = Traveller.create();
   function fan(g, im, x, y, t, n) {

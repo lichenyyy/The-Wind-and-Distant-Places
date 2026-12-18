@@ -7,8 +7,8 @@ const sources = ["tale", "traveller", "journey", "chapter", "company", "atlas"].
   (name) =>
     readFileSync(new URL("../src/" + name + ".js", import.meta.url), "utf8"),
 );
-const { Traveller, Chapter, Company, Atlas } = runInNewContext(
-  sources.join("\n") + "\n;({Traveller,Chapter,Company,Atlas})",
+const { Traveller, Chapter, Company, Atlas, Journey } = runInNewContext(
+  sources.join("\n") + "\n;({Traveller,Chapter,Company,Atlas,Journey})",
   { Path2D: class {} },
 );
 
@@ -20,7 +20,7 @@ for (const area of regions) {
   total += hi - lo;
   const entries = Chapter.gates.filter(g => g.area === area).map(g => g.x).sort((a,b) => a-b);
   for (let i=1; i<entries.length; i++) {
-    assert.ok(entries[i]-entries[i-1] >= (area === "road" ? 800 : 570));
+    assert.ok(entries[i]-entries[i-1] >= (area === "road" ? 470 : 570));
   }
   const seen = new Set([area]);
   for (const current of seen) {
@@ -36,6 +36,13 @@ for (const area of regions) {
   assert.equal(seen.size, regions.length);
 }
 assert.equal(total, 8440);
+const roadGates = Chapter.gates.filter(gate => gate.area === "road");
+for (const gate of roadGates)
+  for (const spot of Journey.stops)
+    assert.ok(
+      Math.abs((spot.trigger ?? spot.x) - gate.x) > spot.radius + Chapter.gateRadius("road"),
+      gate.title + " overlaps " + spot.id,
+    );
 const bad = { x: 301, moments: [] };
 Chapter.restore(bad, {
   story: ["meet", "echo", "summit", "__proto__"],

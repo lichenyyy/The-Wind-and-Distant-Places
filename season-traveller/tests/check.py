@@ -145,8 +145,12 @@ with session() as (browser, url):
     keys.press('e')
     page.wait_for_function("__windDebug().narration.time > 4")
     assert not state()['narration']['muted']
-    scene_time = state()['opening']['clock'] * page.evaluate('Prologue.secondsPerSceneSecond')
-    assert abs(state()['narration']['time'] - scene_time) < .35
+    # Sample both clocks together after the media element completes its seek.
+    page.wait_for_function("""() => {
+      const {opening, narration} = __windDebug();
+      return opening && Math.abs(narration.time -
+        opening.clock * Prologue.secondsPerSceneSecond) < .35;
+    }""", timeout=5000)
     keys.press('f')
     page.wait_for_timeout(800)
     assert state()['narration']['paused'] and state()['narration']['time']==0

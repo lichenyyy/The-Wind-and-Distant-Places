@@ -261,7 +261,7 @@ const Traveller = (() => {
   const sole = new Path2D("M210 632 L247 631 L249 649 Q251 670 283 677 Q305 680 302 704 L205 707 Z");
   clips.boot = clips.farBoot = sole;
   // Source boxes in drawing coordinates. The prepared atlas keeps the original
-  // 876 x 360 poses intact and packs the masked pieces below the seated pose.
+  // 876 x 360 layout intact and packs the masked pieces below the seated pose.
   const boxes = {
     pack: [148,176,110,146], torso: [213,139,124,182],
     arm: [224,158,74,156], hand: [246,302,60,124],
@@ -275,11 +275,16 @@ const Traveller = (() => {
     parts[name] = [right, top, w, h, x, y, w, h];
     right += w + 4;
   }
+  const density = (image) => (image.naturalWidth || image.width) / 876;
+  function drawPose(g, image, x, y, w, h, dx, dy, dw, dh) {
+    const k = density(image);
+    g.drawImage(image, x * k, y * k, w * k, h * k, dx, dy, dw, dh);
+  }
   function mask(ctx, source, name) {
     const [x,y,w,h] = boxes[name];
     ctx.save();
     ctx.clip(clips[name]);
-    ctx.drawImage(source, x/2, y/2, w/2, h/2, x, y, w, h);
+    drawPose(ctx, source, x/2, y/2, w/2, h/2, x, y, w, h);
     if (name === "farBoot") {
       ctx.fillStyle = "#3a22274a";
       ctx.fill(sole);
@@ -288,10 +293,12 @@ const Traveller = (() => {
   }
   function prepare(source) {
     const sheet = document.createElement("canvas");
-    sheet.width = 876;
-    sheet.height = 736;
+    const k = density(source);
+    sheet.width = 876 * k;
+    sheet.height = 736 * k;
     const ctx = sheet.getContext("2d", { willReadFrequently: true });
     ctx.drawImage(source, 0, 0);
+    ctx.scale(k, k);
     for (const [name, [u,v,,,x,y]] of Object.entries(parts)) {
       ctx.save();
       ctx.translate(u-x,v-y);
@@ -302,7 +309,7 @@ const Traveller = (() => {
   }
   function part(g, im, name) {
     // The original image remains a working fallback if decoding the sheet fails.
-    if (im.naturalHeight === 736) g.drawImage(im, ...parts[name]);
+    if (im.naturalHeight === 736 * density(im)) drawPose(g, im, ...parts[name]);
     else mask(g, im, name);
   }
   function arm(g, im, near, swing, p, reach) {
@@ -310,7 +317,7 @@ const Traveller = (() => {
     g.save();
     g.translate(near ? 258 : 280, 191);
     const back = weight * (0.13 + run * 0.31);
-    const flex = weight * (0.36 + run * 0.96 + 0.13 * Math.sin(tau * p.phase - 0.38));
+    const flex = weight * (0.29 + run * 0.85) + weight * Math.max(0, -swing) * 0.31;
     g.rotate(mix(back + swing, 0.09 - (near ? 0.51 : 0.64), reach));
     g.translate(-263, -191);
     part(g, im, "arm");
@@ -322,13 +329,15 @@ const Traveller = (() => {
   }
   function profile(g, im, p, reach = 0, look = 0) {
     const { phase, run, weight, hip, t, legs } = p;
-    const sway = weight * Math.sin(phase * tau + 0.18) * (0.53 + 0.22 * run)
-      + (1 - weight) * 0.024 * Math.sin(1.9 * t);
+    const strideSway = Math.sin(phase * tau - 0.17);
+    const sway = weight * strideSway * (0.37 + 0.31 * run)
+      + (1 - weight) * 0.022 * Math.sin(1.9 * t);
+    const landing = weight * Math.cos(2 * phase * tau - 0.14);
     const wave =
       Math.sin(t * 3.8) + weight * 1.25 * Math.sin(2 * phase * tau - 0.45);
     const lean = weight * (0.062 + run * 0.169) + reach * 0.055;
     const body = () => {
-      g.translate(weight * 1.4, -hip);
+      g.translate(weight * 1.1 + landing * 0.55, -hip + landing * 0.52);
       g.rotate(lean);
       g.scale(0.182, 0.182 + 0.002 * (1 - weight) * Math.sin(t * 2.5));
       g.translate(-260, -339);
@@ -343,7 +352,10 @@ const Traveller = (() => {
     g.save();
     body();
     g.save();
-    g.translate(-weight * 7, wave * 3);
+    g.translate(-weight * 6, wave * (2 + 0.85 * run));
+    g.translate(236, 196);
+    g.rotate(0.015 * wave + 0.034 * strideSway * weight);
+    g.translate(-236, -196);
     part(g, im, "pack");
     g.restore();
     part(g, im, "torso");
@@ -369,8 +381,8 @@ const Traveller = (() => {
   function view(g, im, index, t) {
     const anchor = [236, 190, 152][index];
     const scale = 0.181 + 0.001 * Math.sin(t * 2.3);
-    g.drawImage(
-      im,
+    drawPose(
+      g, im,
       240 + 212 * index,
       0,
       212,
@@ -423,7 +435,7 @@ const Traveller = (() => {
     g.save();
     g.scale(0.181, 0.181);
     g.translate(-152, -710);
-    const sprite = () => g.drawImage(im, 664, 0, 212, 360, 0, 0, 424, 720);
+    const sprite = () => drawPose(g, im, 664, 0, 212, 360, 0, 0, 424, 720);
     g.save();
     g.beginPath();
     g.rect(0, 235, 424, 485);
@@ -432,8 +444,8 @@ const Traveller = (() => {
     // Cloth in the lap behind the moving forearm.
     g.save();
     g.clip(new Path2D("M124 365L182 359L209 398L253 413L254 428L157 429L120 401Z"));
-    g.drawImage(im, 740, 220, 44, 26, 119, 386, 138, 46);
-    g.drawImage(im, 749, 164, 9, 25, 119, 352, 69, 44);
+    drawPose(g, im, 740, 220, 44, 26, 119, 386, 138, 46);
+    drawPose(g, im, 749, 164, 9, 25, 119, 352, 69, 44);
     g.restore();
     g.restore();
     g.save();
@@ -458,14 +470,14 @@ const Traveller = (() => {
     g.rotate(Math.atan2(139 - elbowX, elbowY - 295));
     g.scale(1, Math.hypot(elbowX - 139, elbowY - 295) / 91);
     g.clip(new Path2D("M-21 -5Q-11 -38 11 -17Q24 -5 23 33L24 76L21 93L-18 96Q-27 52 -21 -5Z"));
-    g.drawImage(im, 720, 132, 32, 67, -27, -31, 64, 134);
+    drawPose(g, im, 720, 132, 32, 67, -27, -31, 64, 134);
     g.restore();
     g.save();
     g.translate(elbowX, elbowY);
     g.rotate(Math.atan2(wristY - elbowY, wristX - elbowX));
     g.save();
     g.clip(new Path2D("M-13 -18Q-12 -24 4 -21L9 -16V16L-6 21Q-20 18 -13 -18Z"));
-    g.drawImage(im, 739, 182, 19, 20, -17, -21, 32, 42);
+    drawPose(g, im, 739, 182, 19, 20, -17, -21, 32, 42);
     g.restore();
     const length = Math.hypot(wristX - elbowX, wristY - elbowY);
     g.scale(length / 89, 1);
@@ -564,15 +576,17 @@ const Traveller = (() => {
         g.globalAlpha = 1;
       }
     }
-    const front = ease(1 - Math.abs(m.turn * 2 - 1) * 1.4);
+    const front = sit || look ? 0 : turnFront(m.turn);
+    const turning = front >= 0.5;
     const change = Math.max(
-      front,
+      turning ? 1 : 0,
       ease((sit - 0.29) / 0.42),
       ease((look - 0.3) / 0.45),
     );
     if (change < 1) {
       g.save();
       g.globalAlpha = 1 - change ** 2;
+      if (front) g.scale(1 - front * 0.35, 1);
       if (sit) {
         p.hip -= sit * 19;
         for (const l of p.legs) {
@@ -592,7 +606,7 @@ const Traveller = (() => {
     if (change > 0) {
       g.globalAlpha = 1 - (1 - change) ** 2;
       if (sit) g.translate(0, -(1 - sit) * 8);
-      if (front && !sit && !look) g.scale(m.face, 1);
+      if (turning) g.scale(m.face * (0.77 + 0.23 * front), 1);
       if (tea && sit) teaBreak(g, im, v, t);
       else view(g, im, sit ? 2 : look ? 1 : 0, t);
       if (!tea && sit === 1 && v.time > 1) {
@@ -697,5 +711,10 @@ const Traveller = (() => {
     }
     g.restore();
   }
-  return { create, move, pose, draw, peony, prepare };
+  // Keep the fully turned profile readable. The front only takes over during
+  // the middle of the pivot, after the near foot has come to rest.
+  function turnFront(progress) {
+    return ease((0.32 - Math.abs(progress - 0.5)) / 0.23);
+  }
+  return { create, move, pose, draw, peony, prepare, turnFront };
 })();

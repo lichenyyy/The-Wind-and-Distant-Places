@@ -15,18 +15,19 @@ const Chapter = (() => {
     area === "road"
       ? Math.max(0, Math.min(2720, x - 640))
       : ((clamp(area, x) - 145) * 160) / 1150;
-  const gateRadius = 64;
+  const gateRadius = (area) => area === "road" ? 52 : 64;
+  const roadEntries = { grove: 1090, quay: 2074, square: 2548, shortcut: 3060 };
   const gates = [];
   function connect(from, x, to, y, title, back) {
     gates.push({ area: from, x, to, y, title });
     if (back) gates.push({ area: to, x: y, to: from, y: x, title: back });
   }
-  connect("road", 620, "pavilion", 150, "樱花林", "樱花道路");
+  connect("road", roadEntries.grove, "pavilion", 150, "樱花林", "樱花道路");
   connect("pavilion", 1290, "ridge", 150, "登上山坡", "旧灯亭");
-  connect("ridge", 1290, "road", 620, "下山近路");
-  connect("road", 1430, "quay", 150, "旧码头", "湖滨");
-  connect("road", 2230, "square", 150, "湖滨广场", "湖滨");
-  connect("road", 3030, "quay", 1290, "栈桥捷径", "小镇街巷");
+  connect("ridge", 1290, "road", roadEntries.grove, "下山近路");
+  connect("road", roadEntries.quay, "quay", 150, "旧码头", "湖滨");
+  connect("road", roadEntries.square, "square", 150, "湖滨广场", "湖滨");
+  connect("road", roadEntries.shortcut, "quay", 1290, "栈桥捷径", "小镇街巷");
   connect("square", 1290, "quay", 720, "去栈桥", "去广场");
   const stops = [
     ["road", "letter", 400, 47, "翻看未寄出的明信片", 1.22, 0],
@@ -53,7 +54,7 @@ const Chapter = (() => {
   }));
   function nearest(s) {
     const gate = gates.find(
-      (p) => p.area === s.area && Math.abs(p.x - s.x) <= gateRadius,
+      (p) => p.area === s.area && Math.abs(p.x - s.x) <= gateRadius(p.area),
     );
     if (gate)
       return {
@@ -290,7 +291,13 @@ const Chapter = (() => {
     if (done("summit")) return "路线画好啦。可以在春谷继续散步，按 M 看地图。";
     if (!s.together)
       return "时屿在" + areas[s.wait.area] + "等你。按 C 或点「时屿跟随」就能一起走。";
-    return "沿主路向左，从林口进入樱花林，过旧灯亭向右登坡，一起看湖。";
+    if (s.area === "pavilion") return "沿林间小路过旧灯亭，向右登坡，一起看湖。";
+    if (s.area === "ridge") return "往山坡中央走，在观景台一起看湖。";
+    if (s.area !== "road") return "循路牌回到春谷主路，再前往樱花林和山坡。";
+    if (Math.abs(s.x - roadEntries.grove) <= gateRadius("road"))
+      return "在这里按 E 进入樱花林，过旧灯亭向右登坡。";
+    const direction = s.x < roadEntries.grove ? "右" : "左";
+    return "沿主路向" + direction + "，从垂樱右侧的小径进樱花林，一起登坡看湖。";
   }
   return {
     areas,
@@ -299,6 +306,7 @@ const Chapter = (() => {
     cam,
     gates,
     gateRadius,
+    roadEntries,
     nearest,
     scenes,
     restore,

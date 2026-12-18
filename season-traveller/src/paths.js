@@ -6,7 +6,7 @@ const Paths = (() => {
     for (const gate of Chapter.gates) {
       if (gate.area !== s.area) continue;
       const x = gate.x - cam,
-        close = Math.abs(gate.x - s.x) <= Chapter.gateRadius;
+        close = Math.abs(gate.x - s.x) <= Chapter.gateRadius(gate.area);
       if (x < -95 || x > 1375) continue;
       g.save();
       g.translate(x, s.area === "square" ? 595 : 570);
