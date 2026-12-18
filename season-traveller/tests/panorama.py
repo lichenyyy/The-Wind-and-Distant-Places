@@ -12,7 +12,7 @@ OUT.mkdir(exist_ok=True, parents=True)
 OFFLINE = os.getenv("WIND_OFFLINE") == "1"
 
 
-def start(browser, url, area, x, *, mobile=False, fail_art=False):
+def start(browser, url, area, x, *, mobile=False, fail_art=False, together=True, poems=()):
     page = browser.new_page(
         viewport={"width": 800 if mobile else 1280, "height": 450 if mobile else 720},
         has_touch=mobile, is_mobile=mobile, reduced_motion="reduce" if mobile else "no-preference",
@@ -22,7 +22,7 @@ def start(browser, url, area, x, *, mobile=False, fail_art=False):
     if fail_art:
         page.route("**/view-lake.webp*", lambda route: route.abort())
     saved = dict(version=4, area=area, x=x, quality="low", introSeen=True,
-                 story=["meet"], together=True, wait=dict(area=area, x=x-50))
+                 story=["meet"], together=together, poems=poems, wait=dict(area=area, x=x-50))
     page.add_init_script(CLOCK)
     page.add_init_script("localStorage.setItem('wind.seasons.dev.v2', " + json.dumps(json.dumps(saved)) + ");")
     errors = []
@@ -52,6 +52,8 @@ with session() as (browser, url):
         page, errors = start(browser, url, area, x, mobile=name == "pier")
         assert page.locator("#scenic").is_visible()
         before = state(page)
+        if name == "lake":
+            assert before["poems"] == ["lake"]
         if name == "pier":
             tap(page, "scenic")
         else:
@@ -62,6 +64,10 @@ with session() as (browser, url):
         assert page.locator("#panoramaTitle").is_visible()
         assert state(page)["panorama"]["spot"] == name
         page.screenshot(path=OUT / f"{name}.jpg", quality=93)
+        old_pixels = page.locator("#panoramaView").evaluate("(canvas) => canvas.toDataURL()")
+        page.evaluate("stepFrames(60)")
+        new_pixels = page.locator("#panoramaView").evaluate("(canvas) => canvas.toDataURL()")
+        assert (old_pixels == new_pixels) == (name == "pier")
         page.keyboard.press("e")
         if name == "pier":
             tap(page, "lookRight")
@@ -88,12 +94,19 @@ with session() as (browser, url):
             touch.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
             assert state(page)["panorama"]["target"] < 0
 
+        for _ in range(4):
+            page.keyboard.press("ArrowRight")
+        page.evaluate("stepFrames(80)")
+        endpoint = state(page)["panorama"]
+        assert endpoint["target"] == 1 and endpoint["angle"] > .99 and endpoint["companion"]
+        if name == "lake":
+            page.screenshot(path=OUT / "shiyu.jpg", quality=93)
         page.keyboard.press("p")
         assert page.locator("#photoHint").is_visible() and page.locator("#panoramaControls").is_hidden()
         with page.expect_download() as exported:
             page.keyboard.press("Space")
         if os.getenv("WIND_SCENIC_PHOTOS") == "1":
-            exported.value.save_as(OUT / f"{name}-hd.png")
+            exported.value.save_as(OUT / f"{name}-right.png")
         with exported.value.path().open("rb") as f:
             header = f.read(24)
             assert header.startswith(b"\x89PNG") and struct.unpack(">II", header[16:24]) == (1920, 1080)
@@ -109,7 +122,23 @@ with session() as (browser, url):
         page.evaluate("stepFrames(72)")
         assert not state(page)["visit"] and not errors, errors
         page.close()
-        print("PASS", name, "first-person, pan, 1080p photograph and return")
+        print("PASS", name, "first-person, motion preference, right end with companion, 1080p photo and return")
+
+    page, errors = start(browser, url, "road", 1900, together=False, poems=("lake",))
+    assert state(page)["poems"] == ["lake"]
+    assert page.locator("#verse").is_hidden()
+    page.keyboard.press("v")
+    page.wait_for_function("!!__windDebug().panorama", polling=40)
+    for _ in range(3):
+        page.keyboard.press("ArrowRight")
+    page.evaluate("stepFrames(90)")
+    endpoint = state(page)["panorama"]
+    assert endpoint["angle"] > .99 and not endpoint["companion"] and not errors
+    page.keyboard.press("Escape")
+    page.keyboard.press("j")
+    assert page.get_by_text("题诗 · 四季湖", exact=True).is_visible()
+    page.close()
+    print("PASS solo right end and returning poem in the journal")
 
     if not OFFLINE:
         page, errors = start(browser, url, "road", 1900, fail_art=True)

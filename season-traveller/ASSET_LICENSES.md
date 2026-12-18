@@ -139,3 +139,14 @@
 |view-lake.webp|exec-f9680763-c8c2-4514-85f8-202e3831298d|湖滨绳栏与白帆|
 |view-summit.webp|exec-50daa380-32ef-4263-b0ba-1e5ac9346ef6|山坡远望四季湖|
 |view-pier.webp|exec-b12bf5ef-5fb4-4bf7-ac35-01ea51f9bef1|旧码头浅滩和纸船|
+
+## 0.5.7 · 观景扩图与侧脸
+
+三个全景的右侧使用本项目原图作参考扩画，混合重叠区域后以 2350 × 941 的 WebP 输出。时屿侧脸以本项目成年时屿的立姿为参考，裁掉多余透明区域。纸船由原码头插画拆出，船身和水纹沿独立轨迹绘制。帆船、涟漪和飘落花瓣由项目代码绘制。
+
+|运行资源|OpenAI 图像生成记录|
+|---|---|
+|view-lake.webp|exec-f6e9ca19-2ee2-4d28-bdcc-60250633107d|
+|view-summit.webp|exec-81de2ec3-e01c-4d86-969e-5582f6a9f30e|
+|view-pier.webp|exec-02765c7a-043a-4bd7-b8e2-7a021ee76dbc|
+|view-shiyu.webp|exec-264a6bd6-8310-457f-8a48-e914a2565383|

@@ -529,7 +529,11 @@ async function enterPanorama() {
   const button = $("scenic");
   button.disabled = true;
   button.lastElementChild.textContent = "载入风景…";
-  await loadArt(view.asset, true);
+  await Promise.all([
+    loadArt(view.asset, true),
+    s.together && loadArt("view-shiyu", true),
+    view.paper && loadArt(view.paper, true),
+  ]);
   if (pendingPanorama === current) {
     pendingPanorama = null;
     button.disabled = false;
@@ -541,7 +545,8 @@ async function enterPanorama() {
     notify("风景未能载入，可再试一次。");
     return;
   }
-  panorama = Panorama.enter(current.spot.id, art[view.asset]);
+  panorama = Panorama.enter(current.spot.id, art[view.asset],
+    s.together ? art["view-shiyu"] : null, art[view.paper]);
   $("panoramaTitle").textContent = view.title;
   panoramaCanvas.setAttribute("aria-label", view.title + "的第一视角风景");
   SpringSound.scene(true, false);
@@ -1100,7 +1105,7 @@ panoramaCanvas.addEventListener("pointerdown", (event) => {
 panoramaCanvas.addEventListener("pointermove", (event) => {
   if (!panorama || panoramaDrag?.id !== event.pointerId || paused || photoMode) return;
   const distance = (panoramaDrag.x - event.clientX) / panoramaCanvas.clientWidth;
-  panScenery(panoramaDrag.angle + distance * 5 - panorama.target);
+  panScenery(panoramaDrag.angle + distance * 3 - panorama.target);
 });
 panoramaCanvas.addEventListener("lostpointercapture", () => { panoramaDrag = null; });
 $("hold").onclick = () => pause(true);
@@ -1155,7 +1160,8 @@ window.__windDebug = () => ({
   cam,
   paused,
   photoMode,
-  panorama: panorama ? { spot: panorama.spot, angle: panorama.angle, target: panorama.target } : null,
+  panorama: panorama ? { spot: panorama.spot, angle: panorama.angle, target: panorama.target,
+    companion: !!panorama.companion, time: panorama.time } : null,
   quality: s.quality,
   cards: [...s.cards],
   posted: [...s.posted],
@@ -1232,7 +1238,7 @@ function loadArt(n, optional = false) {
           resolve();
         };
         const url = "assets/art/spring/" + n + ".webp";
-        const revision = n.startsWith("view-") ? "?v=056" :
+        const revision = n.startsWith("view-") ? "?v=057" :
           n === "poses" || n === "crew" ? "?v=055" : "";
         im.src = window.springBundle?.[url] ?? url + revision;
       }),
