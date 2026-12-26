@@ -100,6 +100,7 @@ const SpringSound = (() => {
   byId("mute").checked = settings.mute;
   byId("mute").onchange = (e) => {
     settings.mute = e.target.checked;
+    if (!settings.mute) prepare();
     update();
   };
   function update() {
@@ -142,6 +143,7 @@ const SpringSound = (() => {
           blend === 1 ? 0 : Math.cos(blend * Math.PI / 2);
         const target = playing ? (settings[type] / 100) * gain *
           (id === "water" ? 0.37 : id === "ambience" ? 0.61 : 1) *
+          (type === "ambience" && ["winter","peak"].includes(terrain) ? 0 : 1) *
           (type === "music" ? (duck ? 0.35 : audible() ? 0.57 : 1) : 1) : 0;
         const delta = target - sound.volume;
         if (Math.abs(delta) > step) {
@@ -157,6 +159,7 @@ const SpringSound = (() => {
     if (!byId("loading").hidden || !byId("intro").hidden ||
         e.repeat || (active && !message.textContent)) return;
     active = true;
+    prepare();
     message.textContent = "";
     mix();
   }
@@ -168,7 +171,85 @@ const SpringSound = (() => {
     bus,
     musicBus,
     notes = 0;
+  // Continuous, unpitched wind uses a shared noise buffer. The wind bus
+  // follows ambience, short ground contacts follow the effects control.
+  let noise, air, terrain = "road", contacts = 0;
+  function noiseSource() {
+    if (!noise) {
+      const rate = context.sampleRate;
+      noise = context.createBuffer(1, rate * 3, rate);
+      const data = noise.getChannelData(0);
+      for (let i=0;i<data.length;i++) data[i] = Math.random()*2-1;
+    }
+    const source = context.createBufferSource();
+    source.buffer = noise;
+    return source;
+  }
+  function breeze() {
+    if (!context) return;
+    const snow = terrain === "winter" || terrain === "peak";
+    const field = terrain === "autumn" || terrain === "mill";
+    const level = snow ? terrain === "peak" ? .37 : .23 : field ? .11 : 0;
+    const target = active && !film && !document.hidden && !paused && !settings.mute ?
+      level * settings.ambience/100 : 0;
+    if (!air && !target) return;
+    if (!air) {
+      const source = noiseSource();
+      source.loop = true;
+      const filter = context.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.Q.value = .78;
+      const gain = context.createGain();
+      gain.gain.value = 0;
+      source.connect(filter).connect(gain).connect(context.destination);
+      source.start();
+      const gust = context.createOscillator();
+      gust.frequency.value = .127;
+      const depth = context.createGain();
+      depth.gain.value = 110;
+      gust.connect(depth).connect(filter.frequency);
+      gust.start();
+      air = {source, filter, gain, gust};
+    }
+    const now = context.currentTime;
+    const {filter,gain} = air;
+    const base = snow ? 352 : 1070;
+    filter.frequency.setTargetAtTime(base,now,.46);
+    gain.gain.setTargetAtTime(target,now,target ? .6 : .035);
+    if (!target) {
+      air.source.stop(now+.22);
+      air.gust.stop(now+.22);
+      air = null;
+    }
+  }
+  const surfaces = {
+    road: [740,.055,.108], ridge: [680,.06,.14], square: [520,.045,.11],
+    pavilion: [1280,.045,.17], ferry: [640,.06,.107], quay: [310,.105,.12],
+    summer: [295,.12,.13], shoal: [1330,.052,.17], autumn: [1610,.04,.17],
+    mill: [970,.045,.18], winter: [2200,.043,.205], peak: [1890,.051,.19],
+  };
+  function footstep(area, speed, side, second) {
+    if (!bus || film || !active || settings.mute || !settings.effects ||
+        document.hidden || paused || !Object.hasOwn(surfaces,area)) return;
+    const [cutoff, level, duration] = surfaces[area];
+    const at = context.currentTime;
+    const power = level * (second ? .46 : 1) * (.62 + Math.min(1,speed/330)*.55);
+    const filter = context.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.Q.value = cutoff < 400 ? 3.8 : .82;
+    filter.frequency.setValueAtTime(cutoff * (side ? .94 : 1.08),at);
+    filter.frequency.exponentialRampToValueAtTime(cutoff*.48,at+duration);
+    const amp = context.createGain();
+    amp.gain.setValueAtTime(0,at);
+    amp.gain.linearRampToValueAtTime(power,at+.012);
+    amp.gain.exponentialRampToValueAtTime(.0001,at+duration);
+    const src = noiseSource();
+    src.connect(filter).connect(amp).connect(bus);
+    src.start(at, Math.random()*2.7, duration);
+    contacts++;
+  }
   function effectsGain() {
+    breeze();
     if (!bus) return;
     musicBus.gain.setTargetAtTime(
       settings.mute || document.hidden || paused ? 0 : settings.music / 100,
@@ -348,6 +429,7 @@ const SpringSound = (() => {
     startFilm() {
       cut();
       prepare();
+      terrain = "road";
       film = active = true;
       paused = duck = holding = false;
       lake = true;
@@ -377,13 +459,15 @@ const SpringSound = (() => {
     phrase,
     cue,
     foley,
-    scene(isLake, quiet) {
-      if (isLake === lake && duck === quiet) return;
+    footstep,
+    scene(isLake, quiet, area = "road") {
+      if (isLake === lake && duck === quiet && area === terrain) return;
+      terrain = area;
       lake = isLake;
       duck = quiet;
       mix();
     },
-    effects: () => ({ ...counts, notes, state: context?.state ?? "unused" }),
+    effects: () => ({ ...counts, notes, contacts, terrain, breeze: !!air, state: context?.state ?? "unused" }),
     pause(value) {
       paused = value;
       mix();

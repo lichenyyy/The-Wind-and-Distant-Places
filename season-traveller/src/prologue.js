@@ -72,6 +72,7 @@ const Prologue = (() => {
     function finish() {
       if (done) return;
       done = true;
+      view.dispose();
       SpringSound.stopFilm();
       if (paused) SpringSound.holdFilm(false);
       intro.hidden = true;

@@ -53,7 +53,7 @@ const Passport = (() => {
       button.onclick = () => {
         const [, ,x,r,label] = Shores.stops.find(([,id]) => id === card.id);
         const route = [
-          "从春谷旧码头沿路牌前往风邮渡口",
+          "从南岸旧码头沿路牌前往风邮渡口",
           "沿夏屿船坞向右到流萤沙洲",
           "在秋穗原麦田小站中央",
           "沿雪夜灯街向右登上云上灯塔",

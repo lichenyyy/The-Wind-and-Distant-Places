@@ -122,7 +122,7 @@ const Weather = (() => {
       planted[0] = [];
       planted[1] = [];
     }
-    if (!["shoal","winter","peak"].includes(s.area)) return;
+    const soft = ["shoal","winter","peak"].includes(s.area);
     while (prints.length && t - prints[0].born > 10) prints.shift();
     function imprint(actor, motion, x, y) {
       if (!motion || motion.amount < .55 || motion.turn) {
@@ -133,7 +133,8 @@ const Weather = (() => {
       for (let i=0;i<2;i++) {
         const foot = legs[i];
         if (foot.planted && planted[actor][i] === false) {
-          prints.push({x:x + motion.face * (foot.anchor+3), y:y + (i ? -3 : 2),
+          SpringSound.footstep(s.area, motion.speed, i, actor === 1);
+          if (soft) prints.push({x:x + motion.face * (foot.anchor+3), y:y + (i ? -3 : 2),
             born:t, face:motion.face, angle:i ? .12 : -.12});
         }
         planted[actor][i] = foot.planted;

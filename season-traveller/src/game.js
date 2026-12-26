@@ -604,7 +604,7 @@ async function enterPanorama() {
     s.together ? art["view-shiyu"] : null, art[view.paper]);
   $("panoramaTitle").textContent = view.title;
   panoramaCanvas.setAttribute("aria-label", view.title + "的第一视角风景");
-  SpringSound.scene(true, false);
+  SpringSound.scene(true, false, s.area);
   panels();
   draw();
   $("panoramaBack").focus({ preventScroll: true });
@@ -612,7 +612,7 @@ async function enterPanorama() {
 function exitPanorama() {
   if (!panorama) return;
   panorama = panoramaDrag = null;
-  SpringSound.scene(lakeSound(), false);
+  SpringSound.scene(lakeSound(), false, s.area);
   panels();
   story();
   draw();
@@ -636,7 +636,7 @@ async function paintCard(name, id) {
     await loadArt(place.area, true);
     if (cardRequests.get(id) !== name) return;
     if (!art[place.area]) {
-      notify("明信片暂时无法载入，请重试。");
+      if (id !== "stamp") notify("明信片暂时无法载入，请重试。");
       return;
     }
   }
@@ -912,7 +912,7 @@ function beginOpening(replay) {
     }
     last = 0;
     SpringSound.scene(lakeSound(),
-      visit?.seq === "meet" && visit.clock > 11 && visit.clock < 21);
+      visit?.seq === "meet" && visit.clock > 11 && visit.clock < 21, s.area);
     panels();
     draw();
     if (!replay) notify("沿樱花路向右，去钟楼下的临湖站台搭乘湖光号");
@@ -995,7 +995,7 @@ function tick(now) {
     );
   }
   SpringSound.scene(lakeSound(),
-    visit?.seq === "meet" && visit.clock > 11 && visit.clock < 21);
+    visit?.seq === "meet" && visit.clock > 11 && visit.clock < 21, s.area);
   if (!visit?.spot.replay) Company.update(s, visit, dt, motion);
   Weather.step(s, motion, Company.motion, sim);
   ambient(dt);

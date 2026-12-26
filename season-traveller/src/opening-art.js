@@ -61,12 +61,34 @@ const OpeningArt = (() => {
       g.font = '600 ' + size + 'px "Kaiti SC","KaiTi","Noto Serif CJK SC",serif';
       g.fillText(text, x, y);
     }
+    // Only three soft light profiles occur in the film. Build small, immutable
+    // textures once. A lost surface falls back to the analytical gradient.
+    const lights = new Map();
     function glow(x, y, r, color) {
-      const light = g.createRadialGradient(x, y, 0, x, y, r);
-      light.addColorStop(0, color);
-      light.addColorStop(1, "#fff2c800");
-      g.fillStyle = light;
-      g.fillRect(x-r, y-r, r*2, r*2);
+      function paint(ctx, u, v, radius) {
+        const light = ctx.createRadialGradient(u, v, 0, u, v, radius);
+        light.addColorStop(0, color);
+        light.addColorStop(1, "#fff2c800");
+        ctx.fillStyle = light;
+        ctx.fillRect(u-radius, v-radius, radius*2, radius*2);
+      }
+      if (!lights.has(color)) {
+        let image = null;
+        if (typeof OffscreenCanvas !== "undefined") {
+          try {
+            const canvas = new OffscreenCanvas(320,320);
+            const ctx = canvas.getContext("2d");
+            if (ctx && canvas.transferToImageBitmap) {
+              paint(ctx,160,160,160);
+              if (!ctx.isContextLost?.()) image = canvas.transferToImageBitmap();
+            }
+          } catch { /* Optional acceleration. */ }
+        }
+        lights.set(color,image);
+      }
+      const image = lights.get(color);
+      if (image) g.drawImage(image,x-r,y-r,r*2,r*2);
+      else paint(g,x,y,r);
     }
     function shadow(blur) {
       g.shadowColor = "#401e1e66";
@@ -443,7 +465,12 @@ const OpeningArt = (() => {
       }
       g.restore();
     }
-    return { draw };
+    function dispose() {
+      for (const image of lights.values()) image?.close();
+      lights.clear();
+      back.width = 0;
+    }
+    return { draw, dispose };
   }
   return { create };
 })();

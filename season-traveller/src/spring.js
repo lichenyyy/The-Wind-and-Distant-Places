@@ -297,14 +297,16 @@ const Spring = (() => {
       panorama?.image?.close();
       panorama = { scale, image: compose(scale) };
     }
-    const image = scale >= 1 && panorama?.image;
+    // The half-resolution prologue camera can sample the existing full road.
+    // Source rectangles stay in bitmap pixels, independent of the destination.
+    const image = panorama?.image;
     if (image) {
       g.drawImage(
         image,
-        Math.round(cam * scale),
+        Math.round(cam * panorama.scale),
         0,
-        W * scale,
-        H * scale,
+        W * panorama.scale,
+        H * panorama.scale,
         0,
         0,
         W,
