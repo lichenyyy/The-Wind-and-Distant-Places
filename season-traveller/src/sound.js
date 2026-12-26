@@ -81,6 +81,7 @@ const SpringSound = (() => {
   const themes = {
     summer:"summer", shoal:"summer", autumn:"autumn",
     mill:"autumn", winter:"winter", peak:"winter",
+    grotto:"summer", terrace:"autumn", onsen:"winter",
   };
   const levels = new Map();
   function channel(id,filename) {
@@ -177,7 +178,7 @@ const SpringSound = (() => {
           lakeGain * (type === "music" ? spring : 1);
         const target = playing ? (settings[type] / 100) * gain *
           (id === "water" ? 0.37 : id === "ambience" ? 0.61 : 1) *
-          (type === "ambience" && ["winter","peak"].includes(terrain) ? 0 : 1) *
+          (type === "ambience" && ["winter","peak","onsen"].includes(terrain) ? 0 : 1) *
           (type === "music" ? (duck ? 0.35 : audible() ? 0.57 : 1) : 1) : 0;
         const delta = target - sound.volume;
         if (Math.abs(delta) > step) {
@@ -221,8 +222,8 @@ const SpringSound = (() => {
   }
   function breeze() {
     if (!context) return;
-    const snow = terrain === "winter" || terrain === "peak";
-    const field = terrain === "autumn" || terrain === "mill";
+    const snow = terrain === "winter" || terrain === "peak" || terrain === "onsen";
+    const field = terrain === "autumn" || terrain === "mill" || terrain === "terrace";
     const level = snow ? terrain === "peak" ? .37 : .23 : field ? .11 : 0;
     const target = active && !film && !document.hidden && !paused && !settings.mute ?
       level * settings.ambience/100 : 0;
@@ -259,6 +260,7 @@ const SpringSound = (() => {
   const surfaces = {
     road: [740,.055,.108], ridge: [680,.06,.14], square: [520,.045,.11],
     pavilion: [1280,.045,.17], ferry: [640,.06,.107], quay: [310,.105,.12],
+    creek:[665,.065,.1], grotto:[1260,.045,.14], terrace:[1530,.045,.15], onsen:[315,.095,.12],
     summer: [295,.12,.13], shoal: [1330,.052,.17], autumn: [1610,.04,.17],
     mill: [970,.045,.18], winter: [2200,.043,.205], peak: [1890,.051,.19],
   };

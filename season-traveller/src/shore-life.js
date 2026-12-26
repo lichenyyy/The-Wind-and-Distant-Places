@@ -133,11 +133,65 @@ const ShoreLife = (() => {
       g.beginPath();g.ellipse(x,y,1.35,2.15,sin(i*32),0,7);g.fill();
     }
   }
+  function rings(g,x,y,t,max) {
+    const u=t%1;
+    g.strokeStyle="#fffbd3";
+    for (const i of [0,.21]) {
+      const r=(u-i)*max;
+      if (r<=0) continue;
+      g.globalAlpha=.68*(1-u);
+      g.beginPath();g.ellipse(x,y,r,r*.18,0,0,7);g.stroke();
+    }
+  }
+  function cascade(g,x,y,dx,dy,t) {
+    g.fillStyle="#f4ffff";
+    for (let i=0;i<28;i++) {
+      const u=(t*1.6+i*.618034)%1;
+      g.globalAlpha=.4+.28*sin(t*4+i*32);
+      g.fillRect(x+dx*u+dx*.21*sin(i*43)*u,y+dy*u*u,1.5,1+u*6);
+    }
+    rings(g,x+dx,y+dy,t*1.67,Math.abs(dx)*1.54);
+  }
+  function cave(g,t) {
+    g.fillStyle="#ecffff";
+    for (const [x,y,base,delay] of [[1613,265,473,0],[1530,105,446,.62],[1886,122,421,.29]]) {
+      const phase=(t*.43+delay)%1;
+      if (phase<.32) {
+        const u=phase/.32;
+        g.globalAlpha=.83;
+        g.beginPath();g.ellipse(x,y+(base-y)*u*u,1.4,1+3*u,0,0,7);g.fill();
+      } else rings(g,x,base,(phase-.32)/.68,51);
+    }
+    g.globalCompositeOperation="lighter";
+    puff(g,128,355,63,.36+.1*sin(t*3.6));
+    for (let i=0;i<6;i++) puff(g,950+i*94,40+23*cos(i+t),61,.12+.08*sin(t+i));
+  }
+  function pool(g,t) {
+    cascade(g,1703,391,-56,117,t);
+    for (let i=0;i<25;i++) {
+      const u=(i*.618034+t*.142)%1;
+      const x=615+(i*397)%1050+36*u+24*sin(t*.53+i);
+      const y=535-138*u-31*(i%2);
+      puff(g,x,y,39+90*u,.14*sin(u*PI));
+    }
+    g.globalCompositeOperation="lighter";
+    for (const [x,y] of [[274,161],[541,264],[1996,363]]) puff(g,x,y,66,.33+.09*sin(x+t*2));
+  }
   function scene(g,area,t,cam,wide,light=0,steam=0) {
     g.save();
     g.translate(-cam,0);
     const onScreen=x=>wide || (x>cam-230 && x<cam+1530);
     switch(area) {
+      case "creek":
+        if (onScreen(444)) cascade(g,432,389,17,68,t);
+        if (onScreen(1819)) puff(g,1835,303,50,.22+.11*cos(2*t));
+        break;
+      case "grotto": cave(g,t); break;
+      case "terrace":
+        g.globalCompositeOperation="lighter";
+        puff(g,1410,171,100,.23+.045*cos(t));
+        break;
+      case "onsen": pool(g,t); break;
       case "ferry":
         flock(g,t,false);
         if (onScreen(1886)) chimney(g,1886,248,t,false,steam);

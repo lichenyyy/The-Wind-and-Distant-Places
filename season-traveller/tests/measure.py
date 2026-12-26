@@ -53,7 +53,7 @@ with session() as (browser, url):
 
         # Repeat the run at a representative foreground-heavy point on each
         # shore. Restore the player via the same v4 migration as a normal load.
-        for area in ("ferry", "shoal", "mill", "winter"):
+        for area in ("ferry", "shoal", "mill", "winter", "creek", "grotto", "terrace", "onsen"):
             page = browser.new_page(viewport={'width':w,'height':h})
             page.on('pageerror',lambda e:errors.append(str(e)))
             entry = dict(version=4, area=area, x=205, quality=quality,

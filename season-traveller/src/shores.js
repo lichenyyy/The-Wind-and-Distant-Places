@@ -15,6 +15,10 @@ const Shores = (() => {
     mill:   [2, "银杏水车坊"],
     winter: [3, "雪夜灯街"],
     peak:   [3, "云上灯塔"],
+    creek:  [0, "紫藤溪"],
+    grotto: [1, "蓝潮洞"],
+    terrace:[2, "柿子坡"],
+    onsen:  [3, "雪中温泉"],
   };
   const port = area => ports[routes[area]?.[0] ?? 0];
   const wide = area => Object.hasOwn(routes, area);
@@ -29,6 +33,14 @@ const Shores = (() => {
     ["mill", right, "winter", left, "去冬灯岭", "回秋穗原"],
     ["winter", right, "peak", left, "登上雪岭", "雪夜灯街"],
     ["peak", right, "ferry", 1090, "下山回春", "北岸山路"],
+    ["road", 600, "creek", left, "紫藤溪", "樱花道路"],
+    ["creek", right, "ferry", 780, "风邮渡口", "紫藤溪"],
+    ["summer", 780, "grotto", left, "蓝潮洞", "灯塔船坞"],
+    ["grotto", right, "shoal", 795, "流萤沙洲", "蓝潮洞"],
+    ["autumn", 1400, "terrace", left, "柿子坡", "麦田小站"],
+    ["terrace", right, "mill", 780, "水车坊", "柿子坡"],
+    ["winter", 785, "onsen", left, "雪中温泉", "雪夜灯街"],
+    ["onsen", right, "peak", 790, "云上灯塔", "雪中温泉"],
   ];
   // Short side stories are independent of the chapter clock. A solo walker
   // never hears dialogue from a companion who stayed on another shore.
@@ -99,6 +111,46 @@ const Shores = (() => {
     "我拉下铜环。灯亮起来的时候，云海上也多了一圈金色。",
     "从春谷的山坡能看到吗？", "下次带上望远镜，我们一起去找。");
 
+  // Preserve the first four passport stamps and souvenir composition.
+  const stamps = [...cards];
+  for (const c of stamps) vistas[c.id].bird = true;
+  stop("creek", 442, "dipper", "一瓢春水", "听竹筒落水",
+    "水钵里的花瓣沿着石壁打转。最小的那一片，转到第三圈才找到出口。",
+    "你也蹲在这里等过它呀。", "我每回都挑一片最小的。");
+  stop("creek", 1130, "bridge", "桥那头的春天", "在藤花下望红桥",
+    "刚刚桥上走过一把黄伞。山里还在下雨吗？",
+    "说不准。也许有人想接一伞花回家。", "下次借我一把。我要倒过来拿。", "过了红桥，请替我接一伞紫藤花。");
+  stop("creek", 1790, "iris", "白花的名字", "读石灯边的小牌",
+    "木牌正面写着白鸢尾。翻过来，背面还有四个小字，别拔我呀。");
+
+  stop("grotto", 408, "rope", "蓝白相间的小船", "看缆绳上的结",
+    "船身刷了三遍白漆，还能看出以前的名字。是「小满」的满字。",
+    "船头那一截是我补的。看，铁钉钉歪了。", "原来你也有钉歪的时候。");
+  stop("grotto", 1015, "blue", "藏在石头里的海", "从洞口看白城",
+    "日头照进来，水把一座蓝色的小城，又盖在了洞顶上。",
+    "哪一扇窗是你的？", "会开会关的那一扇。浪一来，它就亮了。", "把这张卡片举高一点，就能看见洞顶的海。");
+  stop("grotto", 1650, "drops", "回声慢半拍", "听洞顶滴水",
+    "这边滴答一声，对岸就轻轻地答一声。我试着敲了两下，竟然也有人回我。");
+
+  stop("terrace", 350, "drying", "檐下的日历", "数晒柿子的绳结",
+    "每根绳子挂十二只柿子。最靠窗的这串只剩十一个。",
+    "少的是哪一个月？", "就是今天。我的手指上还有糖霜呢。");
+  stop("terrace", 1280, "sundial", "梯田留晚照", "沿着田埂找落日",
+    "太阳从这块田滑进下一块田，再滚到湖里。好像有人把一枚铜钱存进了水里。",
+    "要许个愿吗？", "这么大一枚，够我们一人许一个。", "山下的湖面替我们存了一枚金色的太阳。");
+  stop("terrace", 1845, "ladder", "写在梯子上的身高", "寻找梯边的刻痕",
+    "梯子上有人一年一年地刻下身高。最后一条旁边，歪歪地画了一只踮起脚的小猫。");
+
+  stop("onsen", 344, "towel", "叠好的毛巾", "翻开汤屋留言簿",
+    "上一位客人说，毛巾在雪地里冻成了小桥。我把我的往怀里收了收。");
+  stop("onsen", 1090, "vapour", "雪落无声", "隔着水汽看雪山",
+    "每回我擦干净眼镜，山就往前走了一步。",
+    "我怎么从没见你戴过眼镜？", "刚从窗台借的。两块圆圆的玻璃，是老板做的看雪镜。", "等水汽散了，把远处那盏灯认作我家。");
+  stop("onsen", 1670, "spout", "热水的来路", "听木槽里的泉水",
+    "水从山腰一路跑下来，穿过了这么长的雪地，竟然还烫手。",
+    "木槽底下包了稻草。", "难怪。它是裹着被子下山的。");
+  const detours=cards.slice(stamps.length);
+
   function choose(s, id) {
     return s.together && scenes[id + "Pair"] ? id + "Pair" : id;
   }
@@ -109,5 +161,5 @@ const Shores = (() => {
     const [, , x, r, label] = remaining.sort((a,b) => Math.abs(a[2]-s.x) - Math.abs(b[2]-s.x))[0];
     return (Math.abs(x-s.x) <= r ? "就在这里按 E，" : x > s.x ? "往右走，" : "往左走，") + label + "。";
   }
-  return { port, ports, wide, areas, width, links, stops, scenes, cards, vistas, choose, done, hint };
+  return { port, ports, wide, areas, width, links, stops, scenes, cards, stamps, detours, vistas, choose, done, hint };
 })();

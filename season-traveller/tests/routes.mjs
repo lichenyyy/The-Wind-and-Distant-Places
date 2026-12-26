@@ -13,14 +13,14 @@ const { Traveller, Chapter, Shores, Company, Atlas, Journey, Guide } = runInNewC
 );
 
 const regions = Object.keys(Chapter.areas);
-assert.equal(regions.length, 12);
+assert.equal(regions.length, 16);
 let total = 0;
 for (const area of regions) {
   const [lo, hi] = Chapter.bounds(area);
   total += hi - lo;
   const entries = Chapter.gates.filter(g => g.area === area).map(g => g.x).sort((a,b) => a-b);
   for (let i=1; i<entries.length; i++) {
-    assert.ok(entries[i]-entries[i-1] >= (area === "quay" ? 175 : area === "road" ? 470 : 570));
+    assert.ok(entries[i]-entries[i-1] >= (area === "quay" ? 175 : area === "road" ? 470 : area === "ferry" ? 300 : 570));
   }
   const seen = new Set([area]);
   for (const current of seen) {
@@ -41,7 +41,7 @@ for (const area of regions) {
   }
   assert.equal(seen.size, regions.length);
 }
-assert.equal(total, 8440 + 7 * 1980);
+assert.equal(total, 8440 + 11 * 1980);
 for (const [area, id, x, r] of Shores.stops) {
   for (const offset of [-r, 0, r]) assert.equal(Chapter.nearest({area, x:x+offset}).id, id);
   for (const together of [true,false]) {
@@ -146,4 +146,4 @@ for (const dest of Guide.places) {
     }
   }
 }
-console.log("PASS",walks,"directed walking routes from all twelve areas");
+console.log("PASS",walks,"directed walking routes from all sixteen areas");

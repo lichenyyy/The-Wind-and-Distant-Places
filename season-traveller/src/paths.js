@@ -9,7 +9,7 @@ const Paths = (() => {
         close = Math.abs(gate.x - s.x) <= Chapter.gateRadius(gate.area);
       if (x < -95 || x > 1375) continue;
       g.save();
-      g.translate(x, s.area === "square" ? 595 : 570);
+      g.translate(x, s.area === "square" ? 595 : s.area === "creek" ? 607 : 570);
       const left = gate.x < 260;
       g.fillStyle = "#543e36";
       g.fillRect(-5, -112, 10, 112);

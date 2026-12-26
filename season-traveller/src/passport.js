@@ -34,14 +34,14 @@ const Passport = (() => {
     g.restore();
   }
   function count(s) {
-    return Shores.cards.filter(card => s.cards.includes(card.name)).length;
+    return Shores.stamps.filter(card => s.cards.includes(card.name)).length;
   }
   function render(s, root, hint, download) {
     root.replaceChildren();
     const collected = count(s);
     download.hidden = collected < 4;
     hint.textContent = collected === 4 ? "四岸集齐了，留一张纪念吧。" : "四岸集章　" + collected + " / 4　·　点印章查看路线";
-    for (const [i,card] of Shores.cards.entries()) {
+    for (const [i,card] of Shores.stamps.entries()) {
       const active = s.cards.includes(card.name);
       const button = document.createElement("button");
       const icon = document.createElement("canvas");
@@ -67,7 +67,7 @@ const Passport = (() => {
   }
   // The four landscapes are rendered from the actual walking paintings.
   // This canvas is independent of the live scene and the six recent photos.
-  function souvenir(art) {
+  function souvenir(art, deck = Shores.stamps) {
     const sheet = document.createElement("canvas");
     sheet.width = 1920;
     sheet.height = 1280;
@@ -79,14 +79,14 @@ const Passport = (() => {
     g.strokeRect(26,26,1868,1228);
     g.fillStyle = "#214745";
     g.font = "bold 54px " + serif;
-    g.fillText("四 季 湖　·　四 岸 漫 游",75,112);
+    g.fillText(deck === Shores.stamps ? "四 季 湖　·　四 岸 漫 游" : "四 季 湖　·　小 路 拾 遗",75,112);
     g.font = "30px " + serif;
     g.fillStyle = "#866439";
     g.textAlign = "right";
     g.fillText("风与远方　 /　 四季旅人",1846,109);
     g.textAlign = "left";
     g.imageSmoothingQuality = "high";
-    for (const [i,card] of Shores.cards.entries()) {
+    for (const [i,card] of deck.entries()) {
       const x = 74 + i%2*905, y = 156 + Math.floor(i/2)*538;
       const img = art[card.area];
       const sw = 1620;

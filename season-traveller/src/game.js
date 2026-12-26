@@ -377,7 +377,8 @@ function play(v, dt) {
     if (card && !s.cards.includes(card.name)) {
       s.cards.push(card.name);
       const n = Passport.count(s);
-      notify(n === 4 ? "集齐四岸　·　按 J 保存纪念卡" : "新印章　·　" + card.name + "　" + n + " / 4");
+      if (Shores.detours.includes(card)) notify("支路明信片　·　"+card.name);
+      else notify(n === 4 ? "集齐四岸　·　按 J 保存纪念卡" : "新印章　·　" + card.name + "　" + n + " / 4");
       save();
     }
     showPoem(v);
@@ -525,6 +526,23 @@ function pageNotes() {
   }
   if (Tale.solo(s.thread))
     entry("风与远方", ["寻找四季中散落的思念。", "把家书和照片带给时屿的父母。", "继续未走完的路。"]);
+  const side=Shores.detours.filter(card=>s.cards.includes(card.name));
+  const detours=entry("小路拾遗　"+side.length+" / 4",
+    ["四条小路各藏一张明信片。点地点开始指路，收齐后可以保存纪念卡。"]);
+  for (const card of Shores.detours) {
+    const button=document.createElement("button");
+    button.className="sideCard";
+    button.textContent=(side.includes(card)?"✓ ":"○ ")+Shores.areas[card.area]+" · "+card.name;
+    button.onclick=()=>guideTo(card.id);
+    detours.append(button);
+  }
+  if (side.length===4) {
+    const button=document.createElement("button");
+    button.id="saveDetours";
+    button.textContent="保存小路拾遗纪念卡";
+    button.onclick=()=>exportSheet(button,Shores.detours,"小路拾遗");
+    detours.append(button);
+  }
   entry(...Lantern.note(s));
   Birds.journal(s,entry);
   entry("随身的小本子 · 十二张", ["一年一张，写给时屿。地址都空着，等我亲手交给他。"]);
@@ -637,7 +655,7 @@ function pause(v) {
 }
 function lakeSound() {
   return (visit?.spot.id === "lake" && visit.stage === "stay") ||
-    ["summer", "shoal", "ferry", "mill"].includes(s.area);
+    ["summer", "shoal", "ferry", "mill", "creek", "grotto", "onsen"].includes(s.area);
 }
 function setPhoto(v) {
   photoMode = v;
@@ -657,8 +675,8 @@ async function enterPanorama() {
     loadArt(view.asset, true),
     s.together && loadArt("view-shiyu", true),
     view.paper && loadArt(view.paper, true),
-    view.shore && loadArt("birds", true),
-    view.shore && loadArt("perches", true),
+    view.bird && loadArt("birds", true),
+    view.bird && loadArt("perches", true),
   ]);
   if (pendingPanorama === current) {
     pendingPanorama = null;
@@ -674,7 +692,7 @@ async function enterPanorama() {
   panorama = Panorama.enter(current.spot.id, art[view.asset],
     s.together ? art["view-shiyu"] : null, art[view.paper]);
   panorama.beacon = Shores.done(s,"beacon");
-  panorama.perches = view.shore && art.perches;
+  panorama.perches = view.bird && art.perches;
   panorama.birds = panorama.perches && art.birds;
   $("panoramaTitle").textContent = view.title;
   panoramaCanvas.setAttribute("aria-label", view.title + "的第一视角风景");
@@ -948,22 +966,23 @@ function downloadPNG(source, name) {
     setTimeout(() => URL.revokeObjectURL(url), 1500);
   }, "image/png");
 }
-$("saveSouvenir").onclick = async () => {
-  if (!reading || Passport.count(s) < 4) return;
-  const button = $("saveSouvenir");
+$("saveSouvenir").onclick = () => exportSheet($("saveSouvenir"),Shores.stamps,"四岸");
+async function exportSheet(button,deck,title) {
+  if (!reading || !deck.every(card=>s.cards.includes(card.name))) return;
   button.disabled = true;
   try {
-    await Promise.all(Shores.cards.map(card => loadArt(card.area, true)));
+    await Promise.all(deck.map(card => loadArt(card.area, true)));
     if (!reading) return;
-    if (Shores.cards.some(card => !art[card.area])) {
-      $("stampHint").textContent = "缺少一幅风景，请重新点按保存。";
+    if (deck.some(card => !art[card.area])) {
+      button.textContent = "缺少一幅风景，点此重试";
       return;
     }
-    downloadPNG(Passport.souvenir(art), "四季旅人-四岸纪念卡.png");
+    button.textContent="保存"+title+"纪念卡";
+    downloadPNG(Passport.souvenir(art,deck), "四季旅人-"+title+"纪念卡.png");
   } finally {
     button.disabled = false;
   }
-};
+}
 function photo() {
   if (!ready) return;
   try {

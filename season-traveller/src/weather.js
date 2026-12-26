@@ -7,6 +7,10 @@ const Weather = (() => {
     depth: .52 + (i * .618034 % 1) * 1.04,
   }));
   const water = {
+    creek: [[989,490,271,70],[405,455,90,6]],
+    grotto: [[619,350,692,130],[1373,372,327,32],[1047,489,210,56]],
+    terrace: [[1298,266,155,38]],
+    onsen: [[670,482,670,69],[1540,506,202,43]],
     ferry: [[665, 391, 853, 61]],
     summer: [[600, 409, 305, 109], [905, 467, 565, 55], [1480, 410, 380, 106]],
     shoal: [[652, 389, 1060, 169], [827, 577, 755, 40]],
@@ -63,10 +67,10 @@ const Weather = (() => {
   function paint(g, area, t, cam, high, wide) {
     g.save();
     const end = wide ? Shores.width : 1280;
-    const snowy = area === "winter" || area === "peak";
+    const snowy = area === "winter" || area === "peak" || area === "onsen";
     const dark = area === "shoal";
-    const field = area === "autumn" || area === "mill";
-    const spring = area === "ferry";
+    const field = area === "autumn" || area === "mill" || area === "terrace";
+    const spring = area === "ferry" || area === "creek";
     // Broken reflections are constrained to the open water of each painting.
     g.fillStyle = dark ? "#98ffff" : "#fffde0";
     for (const [l, top, w, h] of water[area] || []) {
@@ -100,7 +104,7 @@ const Weather = (() => {
         g.rotate(a + t*.87);
         g.scale(d, d*Math.cos(t*1.72 + a));
         g.globalAlpha = .82;
-        g.fillStyle = spring ? "#ffd2df" : ["#ec7a21","#c33b16","#ffd248"][i%3];
+        g.fillStyle = spring ? (area === "creek" ? "#e8c6ff" : "#ffd2df") : ["#ec7a21","#c33b16","#ffd248"][i%3];
         g.fill(spring ? blossom : leaf);
         g.restore();
       } else {
@@ -125,7 +129,7 @@ const Weather = (() => {
       planted[0] = [];
       planted[1] = [];
     }
-    const soft = ["shoal","winter","peak"].includes(s.area);
+    const soft = ["shoal","grotto","winter","peak"].includes(s.area);
     while (prints.length && t - prints[0].born > 10) prints.shift();
     function imprint(actor, motion, x, y) {
       if (!motion || motion.amount < .55 || motion.turn) {
@@ -148,7 +152,7 @@ const Weather = (() => {
   }
   function tracks(g,area,t,cam) {
     if (previousArea !== area || !prints.length) return;
-    const sand = area === "shoal";
+    const sand = area === "shoal" || area === "grotto";
     g.save();
     for (const mark of prints) {
       const age = t - mark.born;
@@ -174,7 +178,7 @@ const Weather = (() => {
   const rows = [[0,318],[332,280],[634,303],[955,288]];
   const clusters = [[46,680,130],[670,485,86],[1250,560,100],[1820,532,102],[2375,700,122]];
   function rim(g, image, area, cam, t) {
-    if (!image) return;
+    if (!image || area==="grotto") return;
     const index = Shores.ports.indexOf(Shores.port(area));
     const [v,h] = rows[index];
     for (const [i,[world,width,height]] of clusters.entries()) {

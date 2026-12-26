@@ -43,5 +43,8 @@ def use_local_files(context, url):
             route.abort()
         else:
             route.fulfill(path=str(file))
+    # Large, embedded copies are transferred through the Playwright protocol.
+    # Allow that transport time only for offline navigation, never for input.
+    context.set_default_navigation_timeout(120000)
     context.route('**/*', local)
     context.set_offline(True)

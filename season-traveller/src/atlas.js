@@ -79,6 +79,7 @@ const Atlas = (() => {
   }
   const springLabels = [
     [137, 696, "樱花道路", "letter"],
+    [181, 575, "紫藤溪", "bridge"],
     [335, 583, "看花", "bloom"],
     [548, 594, "观湖", "lake"],
     [228, 351, "旧灯亭", "bell"],

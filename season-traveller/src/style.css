@@ -1163,3 +1163,13 @@ main { width:min(100vw,177.77777vh); width:min(100vw,177.77777dvh); }
 #guideTo {font-size:.9em}
 #guideStep {grid-column:1;color:#ffdf9e}
 #guide span:last-child {grid-area:1/2/3/3;font-size:1.4em}
+#chapters .sideCard,#saveDetours {
+  display:block;
+  margin:.42em 0;
+  padding:.52em .9em;
+  color:#18514d;
+  border:1px solid #ba936480;
+  border-radius:.45em;
+  font:600 .92em/1.36 var(--serif);
+}
+#chapters .sideCard:hover,#saveDetours {background:#255550;color:#fffaeb}

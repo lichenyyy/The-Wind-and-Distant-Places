@@ -630,6 +630,7 @@ const Spring = (() => {
       }
       g.restore();
     }
+    if (s.area === "creek") g.translate(0,36);
     Company.draw(g, art, cam, t, s, v, shadow);
     if (s.area === "quay") Paths.launch(g, cam, t, v);
     if (motion) Traveller.draw(
@@ -642,6 +643,7 @@ const Spring = (() => {
       v,
       s.moments?.includes("peony"),
     );
+    if (s.area === "creek") g.translate(0,-36);
     if (main)
       for (const [name, x, base, w, h, flip] of garden)
         stamp(
