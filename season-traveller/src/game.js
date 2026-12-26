@@ -53,6 +53,7 @@ function restoreJourney(a) {
   s.posted = cleanList(a.posted, s.cards);
   Chapter.restore(s, a);
   s.rubbings = cleanList(a.rubbings, Rubbings.ids);
+  s.skies = a.skies === true;
   if (Guide.resolve(a.guide,s)) s.guide=a.guide;
   // A graphics preference alone should not skip the prologue.
   s.introSeen = a.introSeen === true || s.thread.day >= 1 ||
@@ -69,6 +70,16 @@ function readJourney() {
   return restoreJourney({});
 }
 const s = readJourney();
+let skyAmount=Number(s.skies);
+function switchSky() {
+  if (!ready || opening || transition || visit || mapping || photoMode || paused || reading || rubbing.paused()) return;
+  s.skies=!s.skies;
+  $("skySwitch").setAttribute("aria-pressed",String(s.skies));
+  notify(s.skies ? Skies.title(s.area) : "恢复原景");
+  save();
+}
+$("skySwitch").setAttribute("aria-pressed",String(s.skies));
+$("skySwitch").onclick=switchSky;
 let replacing = false;
 const luggage = Luggage.install(K,s,restoreJourney,()=>{ replacing = true; });
 let opening = null;
@@ -715,11 +726,12 @@ async function enterPanorama() {
   panorama = Panorama.enter(current.spot.id, art[view.asset],
     s.together ? art["view-shiyu"] : null, art[view.paper]);
   panorama.beacon = Shores.done(s,"beacon");
+  panorama.skyAmount = Number(s.skies);
   panorama.perches = view.bird && art.perches;
   panorama.birds = panorama.perches && art.birds;
   $("panoramaTitle").textContent = view.title;
   panoramaCanvas.setAttribute("aria-label", view.title + "的第一视角风景");
-  SpringSound.scene(true, false, s.area);
+  SpringSound.scene(true, false, s.area,s.skies);
   panels();
   draw();
   $("panoramaBack").focus({ preventScroll: true });
@@ -727,7 +739,7 @@ async function enterPanorama() {
 function exitPanorama() {
   if (!panorama) return;
   panorama = panoramaDrag = null;
-  SpringSound.scene(lakeSound(), false, s.area);
+  SpringSound.scene(lakeSound(), false, s.area,s.skies);
   panels();
   story();
   draw();
@@ -1041,7 +1053,7 @@ function beginOpening(replay) {
     }
     last = 0;
     SpringSound.scene(lakeSound(),
-      visit?.seq === "meet" && visit.clock > 11 && visit.clock < 21, s.area);
+      visit?.seq === "meet" && visit.clock > 11 && visit.clock < 21, s.area,s.skies);
     panels();
     draw();
     if (!replay) notify("沿樱花路向右，去钟楼下的临湖站台搭乘湖光号");
@@ -1054,6 +1066,8 @@ document.addEventListener("visibilitychange", () => {
 function draw() {
   if (panorama) {
     Panorama.paint(panoramaContext, panorama, reducedMotion.matches);
+    Skies.foreground(panoramaContext,s.area,reducedMotion.matches?0:panorama.time,
+      panorama.angle*440,panorama.skyAmount);
     if (panorama.birds) {
       const title = Panorama.views[panorama.spot].title + "　｜　" + Birds.hint(panorama);
       if ($("panoramaTitle").textContent !== title) $("panoramaTitle").textContent = title;
@@ -1066,10 +1080,11 @@ function draw() {
     art,
     cam,
     sim,
-    { ...s, social: listening ? socialClock : 0, clean: photoMode, still: reducedMotion.matches },
+    { ...s, skyAmount, social: listening ? socialClock : 0, clean: photoMode, still: reducedMotion.matches },
     motion,
     visit,
   );
+  Skies.foreground(g,s.area,reducedMotion.matches?0:sim,cam,skyAmount);
   if (errors.length) {
     g.fillStyle = "#472828dc";
     g.fillRect(0, 0, W, 30);
@@ -1103,6 +1118,8 @@ function tick(now) {
     requestAnimationFrame(tick);
     return;
   }
+  const skyDelta=Number(s.skies)-skyAmount;
+  skyAmount+=reducedMotion.matches?skyDelta:Math.sign(skyDelta)*Math.min(Math.abs(skyDelta),dt/1.2);
   sim += dt;
   let d =
     Number(keys.has("d") || keys.has("arrowright")) -
@@ -1131,7 +1148,7 @@ function tick(now) {
     );
   }
   SpringSound.scene(lakeSound(),
-    visit?.seq === "meet" && visit.clock > 11 && visit.clock < 21, s.area);
+    visit?.seq === "meet" && visit.clock > 11 && visit.clock < 21, s.area,s.skies);
   if (!visit?.spot.replay) Company.update(s, visit, dt, motion);
   Weather.step(s, motion, Company.motion, sim);
   ambient(dt);
@@ -1174,7 +1191,7 @@ function tick(now) {
   underfoot(spot);
   guideStep(spot);
   const shore = Shores.port(s.area);
-  const tag = shore.name + " · " + shore.side;
+  const tag = shore.name + " · " + shore.side + (s.skies ? " · " + Skies.title(s.area) : "");
   if ($("shoreName").textContent !== tag) $("shoreName").textContent = tag;
   const region =
     s.area !== "road"
@@ -1236,6 +1253,10 @@ addEventListener("keydown", (e) => {
   }
   if (k === "m" && !paused && !photoMode) {
     mapOpen(true);
+    return;
+  }
+  if (k === "t") {
+    switchSky();
     return;
   }
   if (k === "c") {

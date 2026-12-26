@@ -32,6 +32,7 @@ const Weather = (() => {
     const light = s.area === "peak" && (Shores.done(s, "beacon") ? 1 :
       v?.spot.id === "beacon" ? v.pose : 0);
     const steam = !s.still && v?.spot.id === "wake" ? v.time : 0;
+    Skies.landscape(g,s.area,t,cam,s.skyAmount);
     ShoreLife.scene(g,s.area,t,cam,false,light,steam);
     g.save();
     g.translate(-cam, 0);

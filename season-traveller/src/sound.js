@@ -208,7 +208,7 @@ const SpringSound = (() => {
     notes = 0;
   // Continuous, unpitched wind uses a shared noise buffer. The wind bus
   // follows ambience, short ground contacts follow the effects control.
-  let noise, air, terrain = "road", contacts = 0;
+  let noise, air, terrain = "road", contacts = 0, weather = false;
   function noiseSource() {
     if (!noise) {
       const rate = context.sampleRate;
@@ -224,7 +224,12 @@ const SpringSound = (() => {
     if (!context) return;
     const snow = terrain === "winter" || terrain === "peak" || terrain === "onsen";
     const field = terrain === "autumn" || terrain === "mill" || terrain === "terrace";
-    const level = snow ? terrain === "peak" ? .37 : .23 : field ? .11 : 0;
+    const rain = weather && !snow && !field;
+    const heavy = rain && ["summer", "shoal", "grotto"].includes(terrain);
+    let level = 0;
+    if (snow) level = (terrain === "peak" ? .37 : .23) + (weather ? .11 : 0);
+    if (field) level = weather ? .25 : .11;
+    if (rain) level = heavy ? .105 : .049;
     const target = active && !film && !document.hidden && !paused && !settings.mute ?
       level * settings.ambience/100 : 0;
     if (!air && !target) return;
@@ -248,7 +253,7 @@ const SpringSound = (() => {
     }
     const now = context.currentTime;
     const {filter,gain} = air;
-    const base = snow ? 352 : 1070;
+    const base = snow ? 352 : rain ? (terrain==="grotto"?1160:3200) : 1070;
     filter.frequency.setTargetAtTime(base,now,.46);
     gain.gain.setTargetAtTime(target,now,target ? .6 : .035);
     if (!target) {
@@ -529,8 +534,9 @@ const SpringSound = (() => {
     landmark,
     foley,
     footstep,
-    scene(isLake, quiet, area = "road") {
-      if (isLake === lake && duck === quiet && area === terrain) return;
+    scene(isLake, quiet, area = "road", skies = false) {
+      if (isLake === lake && duck === quiet && area === terrain && skies===weather) return;
+      weather=skies;
       const theme = themes[area];
       if (area !== terrain && theme && channels.get(theme)?.error) {
         channels.delete(theme);

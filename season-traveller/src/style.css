@@ -1245,3 +1245,4 @@ main { width:min(100vw,177.77777vh); width:min(100vw,177.77777dvh); }
   #lensBar button {min-width:2.2em;padding:0 .35em}
   #lensBar #zoomLevel {min-width:3.9em}
 }
+nav #skySwitch[aria-pressed=true] {color:#fff1c3;background:#176760ed;border-color:#ffe9af}

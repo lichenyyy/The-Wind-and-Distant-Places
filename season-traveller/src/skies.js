@@ -1,0 +1,163 @@
+"use strict";
+// One optional weather layer per shore. Screen-space precipitation stays
+// distinct from the distant sky and splashes anchored to the painted world.
+const Skies = (() => {
+  const {sin,cos,PI} = Math;
+  const season=area=>Shores.ports.indexOf(Shores.port(area));
+  const names=["太阳雨","海上阵雨","枫叶风","极光飞雪"];
+  const title=area=>area==="grotto" ? "洞外听雨" : names[season(area)];
+  const wrap=(v,len)=>((v%len)+len)%len;
+  const seeds=Array.from({length:330},(_,i)=>({
+    x:(i*.754877666%1)*1472,
+    y:(i*.569840296%1)*840,
+    phase:2*PI*(i*.61803398875%1),
+    depth:.35+(i*.324717957%1)*1.05,
+  }));
+  function rainbow(g) {
+    const sky=g.createRadialGradient(1290,524,421,1290,524,467);
+    for (const [i,color] of ["#965BFB00","#8363ff52","#4aebff61","#75ff9361",
+        "#fffc7c74","#ffb4576d","#ff797568","#ff528000"].entries())
+      sky.addColorStop(i/7,color);
+    g.fillStyle=sky;
+    for (let y=0;y<215;y+=3) {
+      g.save();
+      g.globalAlpha*=1-Journey.ease((y-105)/110);
+      g.fillRect(832,y,914,3);
+      g.restore();
+    }
+  }
+
+  let curtain;
+  function aurora(g,area,t) {
+    // Paint two folded curtains at quarter resolution. Each column has a
+    // narrow luminous lower edge and faint violet rays reaching upwards.
+    if (!curtain) {
+      curtain=document.createElement("canvas");
+      curtain.width=540;curtain.height=52;
+    }
+    const brush=curtain.getContext("2d");
+    brush.clearRect(0,0,540,52);
+    const [start,end,base]=area==="winter"?[115,428,27]:
+      area==="onsen"?[186,417,23]:[144,510,32];
+    for(let j=0;j<2;j++){
+      const glow=brush.createLinearGradient(0,-39,0,2);
+      glow.addColorStop(0,"#cd68ff00");
+      glow.addColorStop(.38,"#ad80fc62");
+      glow.addColorStop(.79,"#4affe89f");
+      glow.addColorStop(.94,"#9bffccee");
+      glow.addColorStop(1,"#66ffe000");
+      brush.fillStyle=glow;
+      for(let i=start;i<end;i++){
+        const u=(i-start)/(end-start);
+        const wave=u*10-j*1.8+t*.32;
+        const ray=sin(2.6*wave+u*4)+.45*cos(7*wave-j);
+        const edge=base-9*j+8*sin(wave)+3*ray;
+        brush.globalAlpha=sin(u*PI)**.65*(.63+.14*cos(i*4.41+t)+.13*sin(3*wave))*(j ? .58 : 1);
+        brush.setTransform(1,0,.18,1,i,edge);
+        brush.fillRect(0,-39,1.2,41);
+      }
+      brush.resetTransform();
+    }
+    g.globalCompositeOperation="screen";
+    g.drawImage(curtain,0,0,2160,208);
+  }
+  function ground(g,area,t) {
+    const cave=area==="grotto";
+    const n=cave?30:area==="ferry"?17:38;
+    for(let i=0;i<n;i++) {
+      const u=wrap(t*(1.13+(i%3)*.43)+i*.618,1);
+      const x=cave?588+(i*271.31)%569:(i*283.56)%2160;
+      const y=cave?354+(i*57.37)%125:569+(i*39.1)%93;
+      const r=2+u*(cave?24:13);
+      g.strokeStyle="rgba(231,254,255,"+(.59*(1-u)**2)+")";
+      g.beginPath();g.ellipse(x,y,r,r*.24,0,0,2*PI);g.stroke();
+      if(u<.35) {
+        g.fillStyle="#ebfbffb0";
+        const lift=7*sin(u/.35*PI);
+        g.fillRect(x-r*.65,y-lift,1.4,2);
+        g.fillRect(x+r*.7,y-lift*.62,1.7,1.7);
+      }
+    }
+  }
+  function landscape(g,area,t,cam,amount) {
+    if (!amount) return;
+    g.save();
+    g.translate(-cam,0);
+    g.globalAlpha=amount;
+    if (season(area)===3) aurora(g,area,t);
+    if (area==="ferry") rainbow(g);
+    if (area==="grotto") {
+      g.save();
+      rain(g,t,0,false,true);
+      g.restore();
+    }
+    if (season(area)===1 || area==="ferry") ground(g,area,t);
+    g.restore();
+  }
+  function rain(g,t,cam,heavy,cave) {
+    if (cave) {
+      // The roof shelters the walkers. Rain is visible through the mouth.
+      g.beginPath();
+      g.moveTo(535,327);g.lineTo(640,231);g.lineTo(822,166);
+      g.lineTo(967,189);g.lineTo(1174,299);g.lineTo(1186,330);g.closePath();g.clip();
+    }
+    const n=cave?52:heavy?95:42;
+    const gust=(heavy?-.23:-.09)+sin(t*.83)*.05;
+    for(let k=0;k<3;k++){
+      const len=(heavy?16:9)*(1+.5*k);
+      g.lineWidth=.8+.36*k;
+      g.strokeStyle=["#d7f6ff47","#d9f5ff62","#fffff582"][k];
+      g.beginPath();
+      for(let i=0;i<n;i++){
+        const p=seeds[3*i+k];
+        const speed=(heavy?700:545)*(1+.24*k)*(.92+.11*p.depth);
+        const y=wrap(p.y+t*speed,840)-60;
+        const x=wrap(p.x-cam*(.52+k*.39)+gust*y,1472)-81;
+        g.moveTo(x,y);
+        g.lineTo(x+len*gust,y+len);
+      }
+      g.stroke();
+    }
+  }
+  const maple=new Path2D("M0 9L-1 5L-6 6L-5 4L-11 0L-8 -1L-9 -5L-4 -3L-5 -10L-2 -7L0 -14L3 -7L5 -9L4 -2L9 -5L9 -1L12 0L6 3L7 6L1 5L1 9Z");
+  function gale(g,t,cam,snow,amount) {
+    const count=snow?172:39;
+    const drift=132*t-45*cos(1.1*t);
+    for(let i=0;i<count;i++){
+      const p=seeds[i],d=p.depth,a=p.phase;
+      const x=wrap(p.x+d*(drift-cam)+sin(a+t*2)*22,1472)-94;
+      if (x< -36 || x>1316) continue;
+      const y=wrap(p.y+t*d*(snow?98:56)+cos(a+t*1.69)*31,840)-60;
+      g.globalAlpha=amount*(.52+.27*d);
+      if (snow) {
+        g.fillStyle="#fbffff";
+        g.beginPath();g.ellipse(x,y,3.8*d,2.13*d,.58,0,2*PI);g.fill();
+      } else {
+        g.save();
+        g.translate(x,y);g.rotate(a+t*d*1.82);
+        g.scale(d*1.12,d*sin(a+t*2.05));
+        g.fillStyle=["#983119","#d44718","#f89f28","#eda326"][i%4];
+        g.fill(maple);
+        g.strokeStyle="#ffe29e9c";
+        g.beginPath();g.moveTo(0,8);g.lineTo(0,-10);g.stroke();
+        g.restore();
+      }
+    }
+  }
+  function foreground(g,area,t,cam,amount) {
+    if (!amount) return;
+    const i=season(area);
+    g.save();
+    g.setTransform(g.canvas.width/1280,0,0,g.canvas.height/720,0,0);
+    g.globalAlpha=amount;
+    const sky=g.createLinearGradient(0,0,0,720);
+    sky.addColorStop(0,["#ffce6550","#11294f94","#c33e153b","#111b5e54"][i]);
+    sky.addColorStop(.62,["#fff5d416","#40739649","#ffc14320","#3182aa22"][i]);
+    sky.addColorStop(1,["#cf9e7e0e","#35618453","#bb483c26","#b5ebff50"][i]);
+    g.fillStyle=sky;g.fillRect(0,0,1280,720);
+    if (i<2 && area!=="grotto") rain(g,t,cam,i===1,false);
+    if (i>=2) gale(g,t,cam,i===3,amount);
+    g.restore();
+  }
+  return {landscape,foreground,title};
+})();

@@ -53,11 +53,15 @@ with session() as (browser, url):
 
         # Repeat the run at a representative foreground-heavy point on each
         # shore. Restore the player via the same v4 migration as a normal load.
-        for area in ("ferry", "shoal", "mill", "winter", "creek", "grotto", "terrace", "onsen"):
+        skies = os.getenv("WIND_SKIES") == "1"
+        areas = ["ferry", "shoal", "mill", "winter", "creek", "grotto", "terrace", "onsen"]
+        if skies:
+            areas.extend(["summer", "autumn", "peak"])
+        for area in areas:
             page = browser.new_page(viewport={'width':w,'height':h})
             page.on('pageerror',lambda e:errors.append(str(e)))
             entry = dict(version=4, area=area, x=205, quality=quality,
-                         together=True, story=["meet"])
+                         together=True, story=["meet"], skies=skies)
             page.add_init_script("localStorage.setItem('wind.seasons.dev.v2',JSON.stringify("
                                  + json.dumps(entry) + "))")
             page.goto(url)
@@ -69,5 +73,5 @@ with session() as (browser, url):
             page.keyboard.up('d')
             page.keyboard.up('Shift')
             assert not errors and page.evaluate("__windDebug().area") == area
-            print(json.dumps(dict(area=area,height=h,run=run)),flush=True)
+            print(json.dumps(dict(area=area,height=h,run=run,skies=skies)),flush=True)
             page.close()

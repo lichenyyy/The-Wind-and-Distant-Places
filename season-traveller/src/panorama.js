@@ -177,6 +177,7 @@ const Panorama = (() => {
     ctx.scale(scale, scale);
     if (shore) {
       ctx.scale(view.image.naturalWidth / Shores.width, view.image.naturalHeight / 720);
+      Skies.landscape(ctx,views[view.spot].asset,time,0,view.skyAmount);
       ShoreLife.scene(ctx,views[view.spot].asset,time,0,true,view.beacon ? 1 : 0);
       Weather.paint(ctx, views[view.spot].asset, time, 0, true, true);
     } else if (!still) ripples(ctx, view);
