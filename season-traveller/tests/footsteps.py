@@ -33,16 +33,22 @@ with session() as (browser, url):
         count=state()['effects']['contacts']-old
         assert (count==0 if quiet else 2<=count<=18),count
     run(False)
+    assert all(name not in state()['sound'] for name in ('summer','autumn','winter'))
     for n,area in [('2','summer'),('3','autumn'),('4','winter'),('1','road')]:
         arrive(n,area)
         windy = area in ['winter','autumn']
         assert state()['effects']['breeze']==windy
         run(False)
+        track='music' if area=='road' else area
+        page.wait_for_function("id=>{const t=__windDebug().sound[id];return t && !t.error && !t.paused && t.time>0 && Math.abs(t.volume-.30)<.001}",arg=track,timeout=12000)
+        page.wait_for_function("id=>['music','piano','summer','autumn','winter'].every(k=>id===k || !__windDebug().sound[k]?.volume)",arg=track,timeout=9000)
         keys.press('Escape')
+        assert all(v['paused'] and not v['volume'] for v in state()['sound'].values())
         assert not state()['effects']['breeze']
         page.locator("#mute").check()
         keys.press('Escape')
         run(True)
+        assert not state()['sound'][track]['volume']
         keys.press('Escape')
         page.locator("#mute").uncheck()
         keys.press('Escape')

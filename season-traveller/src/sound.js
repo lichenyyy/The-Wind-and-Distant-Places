@@ -78,10 +78,12 @@ const SpringSound = (() => {
     fade = 0;
   let lake = false, blend = 0, duck = false;
   const volumes = { music: "music", ambience: "ambience", piano: "music", water: "ambience" };
-  for (const [id, filename] of [
-    ["ambience", Tale.poems.spring.air], ["music", Tale.poems.spring.track],
-    ["piano", Tale.poems.lake.track], ["water", Tale.poems.lake.air],
-  ]) {
+  const themes = {
+    summer:"summer", shoal:"summer", autumn:"autumn",
+    mill:"autumn", winter:"winter", peak:"winter",
+  };
+  const levels = new Map();
+  function channel(id,filename) {
     const media = new Audio();
     media.preload = "none";
     media.loop = true;
@@ -89,6 +91,20 @@ const SpringSound = (() => {
     const url = "assets/audio/" + filename + ".ogg";
     media.src = window.springBundle?.[url] ?? url;
     channels.set(id, media);
+    return media;
+  }
+  channel("ambience",Tale.poems.spring.air);
+  channel("music",Tale.poems.spring.track);
+  channel("piano",Tale.poems.lake.track);
+  channel("water",Tale.poems.lake.air);
+  // Request one regional score only upon arrival. Keep the spring music
+  // audible while the browser buffers or if the destination track fails.
+  function arrive(id) {
+    if (!id || channels.has(id)) return;
+    levels.set(id,0);
+    volumes[id]="music";
+    const media = channel(id,Tale.poems[id].track);
+    media.onplaying = media.onwaiting = media.onerror = mix;
   }
   for (const id of ["ambience", "music", "effects", "narrator"]) {
     byId(id).value = settings[id];
@@ -114,10 +130,13 @@ const SpringSound = (() => {
     volume();
     effectsGain();
     const playing = active && !settings.mute && !document.hidden && !paused;
+    const theme = themes[terrain];
+    if (playing && settings.music) arrive(theme);
     // Keep both loops rolling at their own phase during a short detour.
     // Fade gains instead of seeking or restarting media at a path boundary.
     for (const [id, sound] of channels) {
-      if (!playing || settings[volumes[id]] === 0) {
+      if (!playing || settings[volumes[id]] === 0 || sound.error ||
+          (levels.has(id) && id !== theme && levels.get(id) === 0)) {
         sound.pause();
         sound.volume = 0;
       } else if (sound.paused) {
@@ -137,10 +156,25 @@ const SpringSound = (() => {
       const step = dt * 1.25;
       blend += Math.sign(+lake - blend) * Math.min(Math.abs(+lake - blend), dt / 2.25);
       let more = blend !== +lake;
+      const song = channels.get(theme);
+      const available = song && !song.error && !song.paused && song.readyState >= 3;
+      let sum = 0;
+      for (const [id,level] of levels) {
+        const goal = id === theme && available ? 1 : 0;
+        const diff = goal-level;
+        const next = Math.abs(diff) <= dt/1.8 ? goal : level + Math.sign(diff)*dt/1.8;
+        levels.set(id,next);
+        sum += next;
+        if (next !== goal) more = true;
+        if (!next && theme !== id) channels.get(id).pause();
+      }
+      const spring = Math.sqrt(Math.max(0,1-sum));
       for (const [id, sound] of channels) {
         const type = volumes[id];
-        const gain = ["piano", "water"].includes(id) ? Math.sin(blend * Math.PI / 2) :
+        const lakeGain = ["piano", "water"].includes(id) ? Math.sin(blend * Math.PI / 2) :
           blend === 1 ? 0 : Math.cos(blend * Math.PI / 2);
+        const gain = levels.has(id) ? Math.sqrt(levels.get(id)) :
+          lakeGain * (type === "music" ? spring : 1);
         const target = playing ? (settings[type] / 100) * gain *
           (id === "water" ? 0.37 : id === "ambience" ? 0.61 : 1) *
           (type === "ambience" && ["winter","peak"].includes(terrain) ? 0 : 1) *
@@ -462,6 +496,12 @@ const SpringSound = (() => {
     footstep,
     scene(isLake, quiet, area = "road") {
       if (isLake === lake && duck === quiet && area === terrain) return;
+      const theme = themes[area];
+      if (area !== terrain && theme && channels.get(theme)?.error) {
+        channels.delete(theme);
+        levels.delete(theme);
+        message.textContent = "";
+      }
       terrain = area;
       lake = isLake;
       duck = quiet;
