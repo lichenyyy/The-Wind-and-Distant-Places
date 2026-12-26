@@ -24,8 +24,33 @@ const Finds = (() => {
       ["berry","冬青果","找积雪枝头的红果子",2051,355,88,84],
     ],
   };
-  const rows=Object.entries(scenes);
-  const ids=rows.flatMap(([,items])=>items.map(([id])=>id));
+  const detours = {
+    bridge: [
+      ["bambooSpout","引水竹筒","找一截引泉水入石钵的竹筒",360,365,105,49],
+      ["redBridge","溪上红桥","哪道红弧跨过了溪水？",1176,306,97,46],
+      ["stoneLamp","花窗石灯","樱树下有一盏石头做的灯",1864,309,88,103],
+    ],
+    blue: [
+      ["moored","系缆小舟","找一条靠岸的白色小船",445,423,135,59],
+      ["whiteTown","海角白城","白墙挤在海角，找最高的钟楼",1076,228,63,62],
+      ["stalactite","滴水钟乳石","哪一根石钟乳正往海里滴水？",1620,211,45,75],
+    ],
+    sundial: [
+      ["persimmons","檐下柿饼","哪一排柿子在屋檐下晒太阳？",268,304,153,81],
+      ["fieldRoof","田间瓦屋","找木栏左边，红叶下的灰瓦屋",993,440,66,47],
+      ["orchardSteps","木梯","谁把梯子靠在了柿子树上？",1942,386,62,130],
+    ],
+    vapour: [
+      ["paperLamp","花纸灯","找汤屋梁下画着花的大灯笼",275,157,58,62],
+      ["village","山中人家","山谷里藏着一串暖黄的灯火",1300,328,121,41],
+      ["snowTap","木槽","从哪里流出了热腾腾的泉水？",1772,390,80,48],
+    ],
+  };
+  const books=[
+    {name:"沿途寻物",button:"saveFinds",label:"保存寻物图鉴",rows:Object.entries(scenes)},
+    {name:"小路寻物",button:"savePathFinds",label:"保存小路图鉴",rows:Object.entries(detours)},
+  ];
+  const ids=books.flatMap(book=>book.rows.flatMap(([,items])=>items.map(([id])=>id)));
   function install({state,save,load,route,download,redraw}) {
     const by=id=>document.getElementById(id);
     const button=by("findStart"), panel=by("findPanel"), cursor=by("findCursor");
@@ -42,7 +67,7 @@ const Finds = (() => {
     function update(current,cover) {
       if (view!==current) {
         view=current;
-        items=view && scenes[view.spot];
+        items=view && (scenes[view.spot]||detours[view.spot]);
         active=false;
         pos=point=null;
       }
@@ -67,31 +92,44 @@ const Finds = (() => {
     }
     function project() {
       if (!active||covered||!point) return;
-      const rect=Panorama.layout(by("panoramaView"),view);
-      const u=(point.x*rect.scale+rect.left)/1920;
-      const v=(point.y*rect.scale+rect.top)/1080;
-      cursor.hidden=u<0||u>1||v<0||v>1;
-      cursor.style.left=u*100+"%";
-      cursor.style.top=v*100+"%";
+      const canvas=by("panoramaView");
+      const rect=Panorama.layout(canvas,view);
+      const u=(point.x*rect.scale+rect.left)/canvas.width;
+      const v=(point.y*rect.scale+rect.top)/canvas.height;
+      const outside=u<0||u>1||v<0||v>1;
+      if (cursor.hidden!==outside) cursor.hidden=outside;
+      if (outside) return;
+      const left=(u*100).toFixed(3)+"%",top=(v*100).toFixed(3)+"%";
+      if (cursor.style.left!==left) cursor.style.left=left;
+      if (cursor.style.top!==top) cursor.style.top=top;
     }
     function aim(x,y) {
-      const {scale,left,top}=Panorama.layout(by("panoramaView"),view);
-      point={x:(x*1920-left)/scale,y:(y*1080-top)/scale};
+      const canvas=by("panoramaView");
+      const {scale,left,top}=Panorama.layout(canvas,view);
+      point={x:(x*canvas.width-left)/scale,y:(y*canvas.height-top)/scale};
       cursor.classList.remove("correct");
       project();
     }
     function check() {
       if (!point||cursor.hidden||!next()) return;
-      const [id,name,,x,y,w,h]=next();
-      if (((point.x-x)/w)**2+((point.y-y)/h)**2>1.12) {
+      // Each clue is a suggestion. Accept a different find in the same
+      // painting, including when the player is panning from the east.
+      const hit=items.find(([,,,x,y,w,h])=>((point.x-x)/w)**2+((point.y-y)/h)**2<=1.12);
+      if (!hit) {
         message("再看一眼吧。需要时按 H 提示方向。");
+        return;
+      }
+      const [id,name]=hit;
+      if (found(hit)) {
+        message("已找到"+name+"，再看看别处吧。");
         return;
       }
       cursor.classList.add("correct");
       state.finds.push(id);
       save();
       help=false;
-      const all=state.finds.length===ids.length;
+      const book=books.find(b=>b.rows.some(([,group])=>group===items));
+      const all=book.rows.every(([,group])=>group.every(found));
       message("✓ "+name+"　"+(all?"已集齐，离开后按 J 保存图鉴":next()?"已记入手账":"离开后按 J 查看图鉴"));
     }
     function tap(x,y) {
@@ -103,14 +141,15 @@ const Finds = (() => {
     function suggest() {
       if (!active||covered||!next()) return;
       const [,,,x,y]=next();
-      const {left,scale}=Panorama.layout(by("panoramaView"),view);
-      const u=(left+x*scale)/1920;
+      const canvas=by("panoramaView");
+      const {left,top,scale}=Panorama.layout(canvas,view);
+      const u=(left+x*scale)/canvas.width;
       if (u<.045 || u>.955) {
         message(u<.5?"在画面左侧，按 A 向左看":"在画面右侧，按 D 向右看");
         return;
       }
       if (help) {
-        pos={x:u,y:y*scale/1080};
+        pos={x:u,y:(top+y*scale)/canvas.height};
         aim(pos.x,pos.y);
         message("找到了吗？按 E 或点圆圈里面。");
       } else {
@@ -156,7 +195,12 @@ const Finds = (() => {
     button.onclick=toggle;
     hint.onclick=suggest;
     function journal(entry) {
-      const page=entry("沿途寻物　"+state.finds.length+" / "+ids.length,
+      for (const book of books) chapter(entry,book);
+    }
+    function chapter(entry,book) {
+      const {rows,name,label}=book;
+      const list=rows.flatMap(([,group])=>group);
+      const page=entry(name+"　"+list.filter(found).length+" / "+list.length,
         ["到以下地点按 E 停稳，按 V 环顾，再按 F 寻物。按 A 或 D 转动视线，按 H 看方向。"]);
       for (const [id,items] of rows) {
         const link=document.createElement("button");
@@ -167,11 +211,11 @@ const Finds = (() => {
         note.textContent=items.map(item=>found(item)?"✓ "+item[1]:"○ 未发现").join("　");
         page.append(link,note);
       }
-      if (!ids.every(id=>state.finds.includes(id))) return;
+      if (!list.every(found)) return;
       const exportButton=document.createElement("button");
       exportButton.className="saveDeck";
-      exportButton.id="saveFinds";
-      exportButton.textContent="保存寻物图鉴";
+      exportButton.id=book.button;
+      exportButton.textContent=label;
       exportButton.onclick=async()=>{
         exportButton.disabled=true;
         try {
@@ -181,7 +225,7 @@ const Finds = (() => {
           const serif='"Noto Serif CJK SC",SimSun,serif';
           g.fillStyle="#fcf5e3";g.fillRect(0,0,1500,1830);
           g.strokeStyle="#b78c53";g.lineWidth=3;g.strokeRect(28,28,1444,1774);
-          g.fillStyle="#244b48";g.font="bold 58px "+serif;g.fillText("四季湖　/　沿途寻物",89,129);
+          g.fillStyle="#244b48";g.font="bold 58px "+serif;g.fillText("四季湖　/　"+name,89,129);
           g.font="30px "+serif;g.fillText("四季旅人　·　十二件小事",1040,122);
           for (const [i,[spot,items]] of rows.entries()) {
             const v=Shores.vistas[spot], image=await load(v.asset,true);
@@ -201,8 +245,8 @@ const Finds = (() => {
               g.font="29px "+serif;g.fillText("0"+(j+1)+"   "+name,dx,top+313);
             }
           }
-          download(sheet,"四季旅人-沿途寻物.png");
-          exportButton.textContent="保存寻物图鉴";
+          download(sheet,"四季旅人-"+name+".png");
+          exportButton.textContent=label;
         } finally { exportButton.disabled=false; }
       };
       page.append(exportButton);

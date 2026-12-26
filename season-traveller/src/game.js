@@ -1356,7 +1356,8 @@ addEventListener("keydown", (e) => {
   if (rubbing.key(e)) return;
   let k = e.key.toLowerCase();
   if (following && ["a","d","arrowleft","arrowright"].includes(k)) stopFollowing();
-  if (k==="g" && !e.ctrlKey && !e.altKey && !e.metaKey && !e.repeat && s.guide && !reading) {
+  if (k==="g" && !e.ctrlKey && !e.altKey && !e.metaKey && !e.repeat && s.guide &&
+      !reading && !photoMode && !opening && !panorama && !paused && !mapping && !visit) {
     toggleFollowing();
     return;
   }

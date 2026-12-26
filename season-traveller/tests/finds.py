@@ -1,11 +1,13 @@
 """Hit painted details at physical screen positions with a touch and keyboard."""
 import os
 import struct
+import sys
 from pathlib import Path
 from browser import session, use_local_files
 from record import CLOCK
 
-out=Path(os.getenv("WIND_TEST_OUT","test-output"))/"finds"
+paths="--paths" in sys.argv
+out=Path(os.getenv("WIND_TEST_OUT","test-output"))/("path-finds" if paths else "finds")
 out.mkdir(exist_ok=True,parents=True)
 with session() as (browser,url):
     page=browser.new_page(has_touch=True,viewport={'width':844,'height':390},is_mobile=True)
@@ -13,11 +15,16 @@ with session() as (browser,url):
     errors=[]
     page.on('pageerror',lambda err:errors.append(err.stack))
     page.add_init_script(CLOCK.replace('frame*1000/60','frame*1000/15'))
-    page.add_init_script("""if(!localStorage.getItem("wind.seasons.dev.v2"))
+    initial="""if(!localStorage.getItem("wind.seasons.dev.v2"))
         localStorage.setItem("wind.seasons.dev.v2",JSON.stringify({
           version:4,area:"glasshouse",x:1090,story:["meet"],together:true,
           finds:["fake",null],found:["glasshouse","reef","fair","falls"]
-        }))""")
+        }))"""
+    if paths:
+        initial=initial.replace('"glasshouse",x:1090','"creek",x:1130').replace(
+            '["glasshouse","reef","fair","falls"]','["creek","grotto","terrace","onsen"]').replace(
+            'finds:["fake",null]', 'finds:["fake",null,"can","can"]')
+    page.add_init_script(initial)
     page.goto(url,timeout=120000)
     run=page.evaluate
     key=page.keyboard.press
@@ -34,7 +41,7 @@ with session() as (browser,url):
         assert b,selector
         page.touchscreen.tap(b['x']+b['width']/2,b['y']+b['height']/2)
     def count():
-        return run("s.finds.length")
+        return run("s.finds.length")-int(paths)
     def hit(x,y):
         b=page.locator('#panoramaView').bounding_box()
         # 2172 x 724 source, with top 1/1.32 displayed and both edges reachable.
@@ -51,6 +58,13 @@ with session() as (browser,url):
         ('fair',[(245,359),(1280,365),(1760,305)]),
         ('falls',[(293,280),(918,130),(2045,347)]),
     ]
+    if paths:
+        places=[
+            ("creek",[(355,365),(1176,306),(1864,309)]),
+            ("grotto",[(445,430),(1078,224),(1620,208)]),
+            ("terrace",[(250,303),(997,437),(1944,402)]),
+            ("onsen",[(272,156),(1311,324),(1788,392)]),
+        ]
     for i,(area,points) in enumerate(places):
         if i:
             key('m')
@@ -67,7 +81,7 @@ with session() as (browser,url):
         tick(3)
         tap('#findStart')
         assert run("panorama.search && !findPanel.hidden")
-        hit(1000,300)
+        hit(897,304)
         assert count()==i*3
         key('h')
         assert '左' in page.locator('#findTip').inner_text()
@@ -79,8 +93,14 @@ with session() as (browser,url):
             page.mouse.move(280,250,steps=3)
             page.mouse.up()
             assert count()==0 and run("findCursor.hidden")
-        for j,(x,y) in enumerate(points):
-            if j:
+        order=[2,1,0] if paths and not i else [0,1,2]
+        for j,index in enumerate(order):
+            x,y=points[index]
+            if paths:
+                for _ in range(6):key("a")
+                for _ in range(index*3):key("d")
+                tick(24)
+            elif j:
                 for _ in range(3 if j==1 and area!='glasshouse' else 6):key('d')
                 tick(22)
             if i==3 and j==1:
@@ -114,18 +134,22 @@ with session() as (browser,url):
     page.reload(timeout=120000)
     boot()
     assert count()==12
-    assert run("Luggage.parse(Luggage.serialize(s),restoreJourney).finds.length===12")
+    assert run("Luggage.parse(Luggage.serialize(s),restoreJourney).finds.length")==12+int(paths)
     key('j')
-    page.locator('#chapters summary').filter(has_text="沿途寻物").dispatch_event("click")
+    chapter=page.locator("#chapters details").filter(has_text="小路寻物" if paths else "沿途寻物").first
+    chapter.locator("summary").dispatch_event("click")
+    assert "12 / 12" in chapter.locator("summary").inner_text()
+    if paths:
+        assert run("s.finds.includes('can') && !document.querySelector('#saveFinds')")
     tick(4)
     shot("journal")
     with page.expect_download() as result:
-        page.locator('#saveFinds').dispatch_event("click")
+        page.locator("#savePathFinds" if paths else "#saveFinds").dispatch_event("click")
     sheet=out/'finds.png'
     result.value.save_as(sheet)
     assert struct.unpack('>II',sheet.read_bytes()[16:24])==(1500,1830)
-    assert run("Object.keys(art).filter(Shores.wide).length<=3 && !!art.falls")
-    page.locator('.findRoute').first.dispatch_event("click")
-    assert run("s.guide==='roseWindow' && !reading") and not errors,errors
+    assert run("Object.keys(art).filter(Shores.wide).length<=3 && !!art[s.area]")
+    chapter.locator('.findRoute').first.dispatch_event("click")
+    assert run("!reading && s.guide")==("bridge" if paths else "roseWindow") and not errors,errors
     print('PASS illustrated sheet, guided return, storage and portable save')
     page.close()
