@@ -59,23 +59,26 @@ const Lantern = (() => {
     return ["四季灯　" + count + " / 4", [tip, ...entries.map(([id,r]) =>
       (s.story.includes(r.id) ? "✓ " : "○ ") + Shores.areas[id] + " · " + r.name + "　" + r.item)]];
   }
+  const villagers={...residents,...Relay.people};
   function resident(g, art, cam, t, s, v, shadow) {
-    const guest = residents[s.area];
-    if (!guest || !art.residents || s.print) return;
+    const guest = villagers[s.area];
+    const courier=Relay.people[s.area];
+    const sheet=courier?art.couriers:art.residents;
+    if (!guest || !sheet || s.print) return;
     const x = guest.x - cam;
     if (x < -60 || x > 1340) return;
     const [u,w] = guest.frame;
-    const chat = v?.seq === guest.id && !v.finished;
+    const chat = v?.spot?.person === guest.id && !v.finished;
     const breath = Math.sin(t*2.38+u);
     const h = guest.height+.52*breath;
     const width = guest.height*w/887;
-    const base = 585;
+    const base = s.area==="creek" ? 621 : 585;
     shadow(x,base-2,38,6,.44);
     g.save();
     g.translate(x,base);
     if (s.x > guest.x + 40 && !v) g.scale(-1,1);
     if (chat) g.rotate(-.018 * Math.sin(v.clock*2.25));
-    g.drawImage(art.residents,u,0,w,887,-width/2,-h,width,h);
+    g.drawImage(sheet,u,0,w,887,-width/2,-h,width,h);
     if (s.area === "winter") {
       const glow = g.createRadialGradient(-14,-60,1,-14,-60,42);
       glow.addColorStop(0,"#fff1a1cf");
@@ -84,7 +87,7 @@ const Lantern = (() => {
       g.globalAlpha = .72 + .18*breath;
       g.fillRect(-57,-103,86,86);
     }
-    if (!s.clean && !v && !s.story.includes(guest.id)) {
+    if (!s.clean && !v && (courier ? courier===Relay.next(s) : !s.story.includes(guest.id))) {
       g.translate(0,-h-21+Math.sin(t*2)*2);
       g.rotate(Math.PI/4);
       g.fillStyle = "#1c534b";
@@ -151,5 +154,5 @@ const Lantern = (() => {
     }
     g.restore();
   }
-  return { residents, scenes, offer, completed, stand, note, resident, lamp };
+  return { residents, villagers, scenes, offer, completed, stand, note, resident, lamp };
 })();

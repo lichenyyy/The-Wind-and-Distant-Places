@@ -327,7 +327,11 @@ function finishSequence(v) {
     Company.join(s);
   }
   archive(id);
-  if (first && v.spot.errand) {
+  if (first && Relay.steps.includes(id)) {
+    SpringSound.foley("paper");
+    notify(Relay.notice(s));
+  }
+  if (first && v.spot.errand && Lantern.residents[s.area]) {
     const material = Lantern.residents[s.area].item;
     SpringSound.foley("paper");
     notify(Lantern.completed(s) ? "四样材料齐了　·　回樱花林旧灯亭挂灯" : "已收好　·　" + material);
@@ -402,7 +406,7 @@ function play(v, dt) {
   if (v.stage !== "stay") return;
   if (!v.initialized) {
     v.initialized = true;
-    if (s.guide && s.guide===(v.spot.errand||v.spot.id)) {
+    if (s.guide && s.guide===(v.spot.person||v.spot.id)) {
       delete s.guide;
       save();
     }
@@ -521,13 +525,16 @@ function ambient(dt) {
   const txt = actor + "　" + line;
   if (bubble.textContent !== txt) bubble.textContent = txt;
 }
+function localGuest(spot) {
+  return Lantern.offer(s,spot) || Relay.offer(s,spot);
+}
 function underfoot(spot) {
   rubbing.offer(transition ? null : spot);
-  const guest = Lantern.offer(s, spot);
+  const guest = localGuest(spot);
   const chat = $("chat");
   chat.hidden = !guest || !!transition;
   if (guest) {
-    const text = "Q　和" + guest.name + "聊聊" + (s.story.includes(guest.id) ? "" : " · " + guest.item);
+    const text = guest.seq ? "Q　"+guest.name+" · "+guest.action : "Q　和" + guest.name + "聊聊" + (s.story.includes(guest.id) ? "" : " · " + guest.item);
     if (chat.textContent !== text) chat.textContent = text;
   }
   $("replay").hidden = !Tale.canJoin(s) || spot?.id !== "station";
@@ -580,6 +587,7 @@ function pageNotes() {
   }
   entry(...Lantern.note(s));
   rubbing.journal(entry);
+  Relay.journal(s,entry,guideTo,loadArt,downloadPNG);
   Birds.journal(s,entry);
   entry("随身的小本子 · 十二张", ["一年一张，写给时屿。地址都空着，等我亲手交给他。"]);
   for (const id of s.poems) {
@@ -889,9 +897,9 @@ function interact(replay = false) {
   }
   let spot = nearby();
   if (replay === "chat") {
-    const guest = Lantern.offer(s, spot);
+    const guest = localGuest(spot);
     if (!guest) return;
-    spot = { ...spot, errand:guest.id, zoom:.64, depth:26 };
+    spot = { ...spot, errand:guest.seq || guest.id, person:guest.id, zoom:.64, depth:26 };
   }
   if (replay === true && spot?.id === "station" && Tale.canJoin(s))
     spot = { ...spot, reunion: true, replay: true };
@@ -1316,7 +1324,7 @@ addEventListener("keydown", (e) => {
     rubbing.open();
     return;
   }
-  if (k === "q" && !visit && Lantern.offer(s, nearby())) {
+  if (k === "q" && !visit && localGuest(nearby())) {
     interact("chat");
     return;
   }
@@ -1513,7 +1521,7 @@ async function characterTexture(image) {
   await prepared.decode();
   return prepared;
 }
-const shoreExtras = new Set(["edges","residents","birds","perches","plates"]);
+const shoreExtras = new Set(["edges","residents","birds","perches","plates","couriers"]);
 // Keep at most three wide shore paintings (~18 MiB at RGBA8) reachable
 // through the game cache. Protect both sides of a fade from late requests.
 const shoreScenes = new Set();
@@ -1570,6 +1578,7 @@ function loadArea(id, optional = false) {
   if (id === "road") return Promise.resolve();
   if (Shores.wide(id)) loadArt("edges", true);
   if (Lantern.residents[id]) loadArt("residents", true);
+  if (Relay.people[id]) loadArt("couriers", true);
   return loadArt(id, optional);
 }
 $("sceneProgress").max = ASSETS.length + (s.area === "road" ? 0 : 1);

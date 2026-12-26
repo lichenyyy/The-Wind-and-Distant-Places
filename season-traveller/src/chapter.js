@@ -95,6 +95,7 @@ const Chapter = (() => {
   const scenes = {
     ...Shores.scenes,
     ...Lantern.scenes,
+    ...Relay.scenes,
     letter: [
       "未寄出的明信片",
       [0, "寻枝", "一张、两张……十二张，全都好好地夹在这里。"],
@@ -216,6 +217,7 @@ const Chapter = (() => {
       s.story = s.story.filter((id) => id !== "flower");
     if (s.moments.includes("peony") && !s.story.includes("flower"))
       s.story.push("flower");
+    Relay.restore(s);
     if (!Lantern.completed(s)) s.story = s.story.filter(id => id !== "fourLights");
     const legacy = a.version !== 4;
     if (legacy) {

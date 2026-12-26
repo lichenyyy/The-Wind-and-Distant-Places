@@ -103,6 +103,8 @@ const Atlas = (() => {
     [941, 865, "听水", "pier"],
     [355,222,"四季灯","fourLights"],
   ];
+  // Keep long names clear of the right-hand exit on the two hillside paths.
+  const guestLabel = guest => Math.min(guest.x,1660);
   function pick(s,x,y) {
     const trail=Shores.wide(s.area);
     const points=[];
@@ -122,8 +124,8 @@ const Atlas = (() => {
       if (!Guide.resolve(p.id,s)) continue;
       if (trail) {
         if (s.area!==p.area) continue;
-        const guest=p.chat && Lantern.residents[p.area];
-        const pos=guest?guest.x:p.x;
+        const guest=p.chat && Lantern.villagers[p.area];
+        const pos=guest?guestLabel(guest):p.x;
         add(p.area,pos,p.id,guest||p.id==="millBox"?810:876,117,48);
         if (!guest) add(p.area,pos,p.id,747,45,38);
       } else if (!Shores.wide(p.area)) add(p.area,p.x,p.id,0,41,40);
@@ -207,8 +209,17 @@ const Atlas = (() => {
       }
       for (const a of Chapter.gates.filter(a => a.area === s.area))
         mark(a.x, a.title, "#724732", 15, 810);
-      const guest = Lantern.residents[s.area];
-      if (guest) mark(guest.x, guest.name, port.color, 8, 810);
+      const guest = Lantern.villagers[s.area];
+      if (guest) {
+        const [x,y]=position(s.area,guest.x);
+        const [labelX]=position(s.area,guestLabel(guest));
+        if (labelX!==x) {
+          g.beginPath();g.moveTo(x,y);g.lineTo(labelX,794);
+          g.lineWidth=2;g.strokeStyle=port.color;g.stroke();
+        }
+        dot(x,y,port.color,8);
+        label(labelX,810,guest.name,31,port.color);
+      }
       if (s.area === "mill") mark(1758, "邮筒", "#963521", 12, 810);
       for (const [,id,x] of stops)
         mark(x, Shores.scenes[id][0], Shores.done(s,id) ? port.color : "#756c5d", 11, 876);

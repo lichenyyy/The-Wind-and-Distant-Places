@@ -580,7 +580,8 @@ const Spring = (() => {
       const letter = v.spot.id === "letter";
       const tea = v.spot.id === "tea";
       const focus = tea ? 8 : letter ? 218 : v.spot.focus + close * 244;
-      const height = tea ? 592 : letter ? 552 : v.spot.kind === "look" ? 383 : 471 + close * 38;
+      const height = v.spot.person ? (s.area==="creek" ? 598 : 540) :
+        tea ? 592 : letter ? 552 : v.spot.kind === "look" ? 383 : 471 + close * 38;
       g.translate(-focus * k, -height * k);
       g.scale(1 + k, 1 + k);
     }

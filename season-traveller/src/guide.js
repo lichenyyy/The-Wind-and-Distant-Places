@@ -8,7 +8,7 @@ const Guide = (() => {
     {id:"millBox", area:"mill", x:1758, label:"银杏树下的邮筒"},
     {id:"fourLights", area:"pavilion", x:1025, label:"挂起四季灯"},
   ];
-  for (const [area,guest] of Object.entries(Lantern.residents)) {
+  for (const [area,guest] of Object.entries(Lantern.villagers)) {
     const parent=places.find(p=>p.id===guest.stop);
     places.push({area,x:parent.x,id:guest.id,chat:parent.id,label:guest.name+" · "+guest.item});
   }

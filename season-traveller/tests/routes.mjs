@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
-const sources = ["tale", "traveller", "journey", "shores", "rubbings", "lantern", "birds", "chapter", "guide", "company", "atlas", "circuit"].map(
+const sources = ["tale", "traveller", "journey", "shores", "rubbings", "relay", "lantern", "birds", "chapter", "guide", "company", "atlas", "circuit"].map(
   (name) =>
     readFileSync(new URL("../src/" + name + ".js", import.meta.url), "utf8"),
 );
