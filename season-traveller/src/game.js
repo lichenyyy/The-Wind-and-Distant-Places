@@ -119,6 +119,7 @@ let visit = null,
 let panorama = null, pendingPanorama = null, panoramaDrag = null;
 let mapping = false,
   worldMap = false,
+  circuitMap = false,
   transition = null;
 const rubbing = Rubbings.install({
   state:s, art, load:loadArt, save, route:guideTo, download:downloadPNG,
@@ -200,6 +201,7 @@ $("guideChoice").onchange=()=>{
 };
 $("guideStart").onclick=()=>guideTo($("guideChoice").value);
 $("mapPage").onclick = event => {
+  if (circuitMap) return;
   const rect = $("mapPage").getBoundingClientRect();
   const x = (event.clientX - rect.left) * 1536 / rect.width;
   const y = (event.clientY - rect.top) * 1024 / rect.height;
@@ -210,8 +212,11 @@ $("mapPage").onclick = event => {
   }
   departFor(Shores.ports.find(p => Math.abs(p.map[0]-x)<165 && Math.abs(p.map[1]+20-y)<85));
 };
-async function mapPage(world) {
+async function mapPage(world, circuit=false) {
   worldMap = world;
+  circuitMap = circuit;
+  $("stopList").hidden=!circuit;
+  $("circuitPage").setAttribute("aria-pressed",String(circuit));
   const key = world ? "atlas" : Shores.wide(s.area) ? s.area : "local";
   $("localMap").textContent = Shores.wide(s.area) ? "沿途步道" : "春谷步道";
   for (const [i, button] of [...$("destinations").children].entries()) {
@@ -219,10 +224,21 @@ async function mapPage(world) {
     button.setAttribute("aria-current", String(Shores.port(s.area) === Shores.ports[i]));
   }
   const ctx = $("mapPage").getContext("2d");
-  $("localMap").setAttribute("aria-pressed", String(!world));
+  $("localMap").setAttribute("aria-pressed", String(!world && !circuit));
   $("worldMap").setAttribute("aria-pressed", String(world));
   const waiting = !s.together && Tale.canJoin(s) ? "\n时屿在" + Chapter.areas[s.wait.area] + "等候。" : "";
   const tip = visit ? "离开停留点后可换岸。" : "按 1–4 或点地名直达。";
+  if (circuit) {
+    $("mapInfo").textContent=(visit?"请先离开停留点再重访。":"点已到访地点重访，点所在地点看步道。")+
+      waiting+"\n\n数字为沿途小记进度。";
+    Circuit.render($("stopList"),ctx,art,s,visit,stop=>{
+      if (!mapping || !circuitMap) return;
+      if (stop.action==="所在") mapPage(false);
+      else if (stop.id) guideTo(stop.id);
+      else departFor(stop);
+    });
+    return;
+  }
   $("mapInfo").textContent = world
     ? "所在 · " + Chapter.areas[s.area] + waiting + "\n\n" + tip
     : Chapter.areas[s.area] +
@@ -230,7 +246,7 @@ async function mapPage(world) {
       Chapter.hint(s) +
       waiting + "\n\n" + tip;
   await loadArt(key, true);
-  if (!mapping || world !== worldMap) return;
+  if (!mapping || circuitMap || world !== worldMap) return;
   if (art[key]) Atlas.paint(ctx, art, s, world);
   else $("mapInfo").textContent = "地图暂时无法读取，请合上地图。";
 }
@@ -1248,6 +1264,7 @@ addEventListener("keydown", (e) => {
   if (mapping) {
     if (/^[1-4]$/.test(k)) departFor(Shores.ports[Number(k) - 1]);
     if (["m", "escape"].includes(k)) mapOpen(false);
+    if (k==="b") mapPage(false,!circuitMap);
     if (["arrowleft", "arrowright", "q"].includes(k)) mapPage(!worldMap);
     return;
   }
@@ -1361,6 +1378,7 @@ $("mapButton").onclick = $("openAtlas").onclick = () => mapOpen(true);
 $("closeMap").onclick = () => mapOpen(false);
 $("localMap").onclick = () => mapPage(false);
 $("worldMap").onclick = () => mapPage(true);
+$("circuitPage").onclick = () => mapPage(false,true);
 $("chat").onclick = () => interact("chat");
 $("company").onclick = companion;
 $("discovery").onclick = interact;
@@ -1434,6 +1452,7 @@ window.__windDebug = () => ({
   transition: !!transition,
   mapping,
   worldMap,
+  circuitMap,
   found: [...s.found],
   pictures: s.pictures.length,
   errors: [...errors],

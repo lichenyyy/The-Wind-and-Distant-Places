@@ -204,11 +204,15 @@
       </section>
       <section id="atlas" role="dialog" aria-label="旅行地图" hidden>
         <div>
-          <canvas width="1536" height="1024" id="mapPage"></canvas>
+          <div id="mapSheet">
+            <canvas width="1536" height="1024" id="mapPage"></canvas>
+            <div id="stopList" role="group" aria-label="十六处步道" hidden></div>
+          </div>
           <aside>
             <h2>行路图</h2>
             <button id="localMap">春谷步道</button
             ><button id="worldMap">四季湖</button>
+            <button id="circuitPage" aria-pressed="false">B　环湖路线</button>
             <div id="destinations" aria-label="四岸直达"></div>
             <p id="mapInfo"></p>
             <button id="closeMap">Esc　收起</button>
@@ -347,6 +351,7 @@
     <script src="src/chapter.js"></script>
     <script src="src/guide.js"></script>
     <script src="src/atlas.js"></script>
+    <script src="src/circuit.js"></script>
     <script src="src/company.js"></script>
     <script src="src/paths.js"></script>
     <script src="src/spring.js"></script>

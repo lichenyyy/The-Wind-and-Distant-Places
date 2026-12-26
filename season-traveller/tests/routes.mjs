@@ -3,12 +3,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
-const sources = ["tale", "traveller", "journey", "shores", "rubbings", "lantern", "birds", "chapter", "guide", "company", "atlas"].map(
+const sources = ["tale", "traveller", "journey", "shores", "rubbings", "lantern", "birds", "chapter", "guide", "company", "atlas", "circuit"].map(
   (name) =>
     readFileSync(new URL("../src/" + name + ".js", import.meta.url), "utf8"),
 );
-const { Traveller, Chapter, Shores, Company, Atlas, Journey, Guide } = runInNewContext(
-  sources.join("\n") + "\n;({Traveller,Chapter,Shores,Company,Atlas,Journey,Guide})",
+const { Traveller, Chapter, Shores, Company, Atlas, Journey, Guide, Circuit } = runInNewContext(
+  sources.join("\n") + "\n;({Traveller,Chapter,Shores,Company,Atlas,Journey,Guide,Circuit})",
   { Path2D: class {} },
 );
 
@@ -147,3 +147,24 @@ for (const dest of Guide.places) {
   }
 }
 console.log("PASS",walks,"directed walking routes from all sixteen areas");
+
+assert.deepEqual(Object.keys(Circuit.stops).sort(),regions.sort());
+for (const area of regions) {
+  const state={area,x:Chapter.bounds(area)[0],found:[area],story:[],together:true};
+  for (const target of regions) {
+    const node=Circuit.destination(target,state);
+    if (area===target) {
+      assert.equal(node.action,"所在");
+      continue;
+    }
+    assert.equal(Guide.resolve(node.id,state).area,target);
+    const way=Circuit.trace({...state,guide:node.id});
+    assert.ok(way.size>0 && way.size<=regions.length);
+    for(const edge of way)
+      assert.ok(Chapter.gates.some(g=>edge===g.area+"-"+g.to));
+    const destination=Circuit.destination(target,{...state,found:regions});
+    const [lo,hi]=Chapter.bounds(target);
+    assert.ok(destination.x>=lo && destination.x<=hi);
+  }
+}
+console.log("PASS 16 stops, 240 guided walks and 240 return positions");

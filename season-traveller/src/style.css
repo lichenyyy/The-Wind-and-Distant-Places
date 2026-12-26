@@ -574,10 +574,11 @@ select {
   border-radius: 0.4em;
   overflow: hidden;
 }
-#mapPage {
+#mapSheet {
   width: 78%;
-  height: auto;
+  position:relative;
 }
+#mapPage {height:100%}
 #atlas aside {
   padding: 2.4em 1.5em;
   display: flex;
@@ -1246,3 +1247,33 @@ main { width:min(100vw,177.77777vh); width:min(100vw,177.77777dvh); }
   #lensBar #zoomLevel {min-width:3.9em}
 }
 nav #skySwitch[aria-pressed=true] {color:#fff1c3;background:#176760ed;border-color:#ffe9af}
+
+#stopList {position:absolute;inset:0}
+#atlas #stopList button {
+  position:absolute;
+  transform:translate(-50%,-50%);
+  display:grid;
+  place-content:center;
+  width:12.45%;
+  height:11.2%;
+  padding:0;
+  font:700 1.5cqw/1.4 var(--serif);
+  border:.12em dashed var(--shore);
+  color:#5b4d3a;
+  background:#fffbef;
+  border-radius:.5em;
+  box-shadow:0 .18em .28em #78572227;
+  white-space:nowrap;
+}
+#stopList small {font:600 .78em/1.5 system-ui,sans-serif;color:var(--shore)}
+#atlas #stopList .known {border-style:solid;color:var(--shore)}
+#atlas #stopList button:is(:hover,:focus-visible,[aria-current]) {
+  background:var(--shore);
+  color:#fffdf3;
+  outline:.11em solid #fff8da;
+  outline-offset:-.27em;
+}
+#stopList button:is(:hover,:focus-visible,[aria-current]) small {color:#ffefbd}
+#atlas #stopList button:disabled {opacity:.66;cursor:default}
+#atlas aside>button {padding:.29em .3em}
+#atlas aside>button:focus-visible {outline-offset:-2px}
