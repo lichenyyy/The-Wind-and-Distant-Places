@@ -19,7 +19,8 @@ with session() as (browser, url):
     p.add_init_script("""if (!localStorage.getItem('wind.seasons.dev.v2'))
       localStorage.setItem('wind.seasons.dev.v2',JSON.stringify({
         version:4, area:'mill', x:1758, story:['meet'], together:true,
-        cards:['樱花渡','流萤入夜','麦浪寄语','雪岭初明']
+        cards:['樱花渡','流萤入夜','麦浪寄语','桥那头的春天',
+               '藏在石头里的海','梯田留晚照','雪落无声','雪岭初明']
       }))""")
     def tick(n):
         p.evaluate('n=>stepFrames(n)', n)
@@ -72,10 +73,31 @@ with session() as (browser, url):
     assert p.locator("#seals button").count() == 4
     p.locator("#seals button").first.dispatch_event("click")
     assert "风邮渡口" in p.locator("#stampHint").inner_text()
-    with p.expect_download() as dl:
-        p.locator("#saveSouvenir").dispatch_event("click")
-    dl.value.save_as(out / "souvenir.png")
-    assert struct.unpack(">II", (out/"souvenir.png").read_bytes()[16:24]) == (1920,1280)
+    # Two exports, a postcard preview and the live area must coexist even
+    # though the walking cache only holds three full-size backgrounds.
+    downloads=[]
+    p.on("download",lambda file:downloads.append(file))
+    p.locator('#chapters summary').filter(has_text='小路拾遗').dispatch_event("click")
+    p.evaluate("""() => {
+      document.querySelector('#saveSouvenir').click();
+      document.querySelector('#saveDetours').click();
+      document.querySelector('#collection button').click();
+    }""")
+    for _ in range(200):
+        if len(downloads)==2:break
+        p.wait_for_timeout(50)
+    assert {dl.suggested_filename for dl in downloads}=={
+        '四季旅人-四岸纪念卡.png','四季旅人-小路拾遗纪念卡.png'},errors
+    for dl in downloads:
+        dest=out/("souvenir.png" if "四岸" in dl.suggested_filename else "detours.png")
+        dl.save_as(dest)
+        assert struct.unpack(">II", dest.read_bytes()[16:24]) == (1920,1280)
+    assert p.evaluate("""() => {
+        const canvas=document.querySelector('#print');
+        const pixel=canvas.getContext('2d').getImageData(300,200,1,1).data;
+        return pixel[3]===255 && !!art.mill && Object.keys(art).filter(Shores.wide).length<=3;
+    }""")
+    print("PASS overlapping export of two sheets and preview while retaining mill")
     assert state()["pictures"] == 0
     tap("#closeBook")
     tap("#mapButton")

@@ -46,6 +46,11 @@ with session() as (browser,url):
         p.wait_for_function("transition?.loaded",polling=50)
         tick(18)
         assert state()['area']==area and not state()['transition']
+        assert p.evaluate("""() => {
+            const scenes=Object.keys(art).filter(Shores.wide);
+            return scenes.length<=3 && (!Shores.wide(s.area) || scenes.includes(s.area)) &&
+                scenes.every(id=>loaded.has(id) && art[id].naturalWidth>0);
+        }""")
     p.goto(url,timeout=90000)
     boot()
     routes=[
@@ -93,6 +98,10 @@ with session() as (browser,url):
         enter(area)
         assert state()['together'] and state()['wait']['area']==area
         print("PASS",area,"gate pair, three stops, panorama, optional postcard")
+    peak=p.evaluate("""() => Object.keys(art).filter(Shores.wide)
+        .reduce((bytes,k)=>bytes+4*art[k].naturalWidth*art[k].naturalHeight,0)""")
+    assert 0<peak<=3*2172*724*4
+    print('PASS eleven shore backgrounds visited, final cached RGBA bytes',peak)
     p.reload(timeout=90000)
     boot()
     assert state()["area"]=="onsen" and len(state()['cards'])==5
@@ -107,6 +116,7 @@ with session() as (browser,url):
     dest=out/'side.png'
     dl.value.save_as(dest)
     assert struct.unpack(">II",dest.read_bytes()[16:24])==(1920,1280)
+    assert p.evaluate("Object.keys(art).filter(Shores.wide).length<=3 && !!art.onsen")
     p.locator(".sideCard").first.dispatch_event("click")
     tick(3)
     assert p.evaluate("s.guide==='bridge' && !reading")

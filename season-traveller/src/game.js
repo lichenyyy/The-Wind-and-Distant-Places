@@ -732,25 +732,29 @@ async function paintCard(name, id) {
   const place = places.find((p) => p.name === name) ?? places[0];
   const frame = $(id).getContext("2d");
   cardRequests.set(id, name);
-  if (place.area && !art[place.area]) {
-    frame.clearRect(0, 0, frame.canvas.width, frame.canvas.height);
-    await loadArt(place.area, true);
-    if (cardRequests.get(id) !== name) return;
-    if (!art[place.area]) {
+  let images = art;
+  if (place.area) {
+    if (!art[place.area]) frame.clearRect(0, 0, frame.canvas.width, frame.canvas.height);
+    const scene = await loadArt(place.area, true);
+    if (cardRequests.get(id) !== name) return false;
+    if (!scene) {
       if (id !== "stamp") notify("明信片暂时无法载入，请重试。");
-      return;
+      return false;
     }
+    // A simultaneous sheet export may have evicted this individual card.
+    if (art[place.area] !== scene) images = { ...art, [place.area]:scene };
   }
   // Redraw a postcard only when a page is opened, never every frame.
   const photo = { ...s, print: true, area: place.area || "road", x: place.x, quality: "low" };
   Spring.draw(
     frame,
-    art,
+    images,
     Chapter.cam(photo.area, photo.x),
     sim,
     photo,
     Traveller.create(),
   );
+  return true;
 }
 function nextCard() {
   if (visit?.spot.kind !== "mail" || (visit.posting && visit.post < 1)) return;
@@ -765,10 +769,9 @@ function nextCard() {
 async function previewMail(v) {
   const card = v.card;
   v.preview = "loading";
-  await paintCard(card, "stamp");
+  const painted = await paintCard(card, "stamp");
   if (visit !== v || v.card !== card) return;
-  const place = places.find(p => p.name === card);
-  v.preview = !place.area || art[place.area] ? "ready" : "failed";
+  v.preview = painted ? "ready" : "failed";
 }
 function journal(v) {
   reading = v;
@@ -980,14 +983,17 @@ async function exportSheet(button,deck,title) {
   if (!reading || !deck.every(card=>s.cards.includes(card.name))) return;
   button.disabled = true;
   try {
-    await Promise.all(deck.map(card => loadArt(card.area, true)));
-    if (!reading) return;
-    if (deck.some(card => !art[card.area])) {
+    // Keep the four images local to this export. The walking cache retains
+    // fewer scenes than a full sheet, and another sheet can load concurrently.
+    const images = await Promise.all(deck.map(card => loadArt(card.area, true)));
+    if (!reading || !button.isConnected) return;
+    if (images.some(image => !image)) {
       button.textContent = "缺少一幅风景，点此重试";
       return;
     }
     button.textContent="保存"+title+"纪念卡";
-    downloadPNG(Passport.souvenir(art,deck), "四季旅人-"+title+"纪念卡.png");
+    const scenes = Object.fromEntries(deck.map((card,i) => [card.area,images[i]]));
+    downloadPNG(Passport.souvenir(scenes,deck), "四季旅人-"+title+"纪念卡.png");
   } finally {
     button.disabled = false;
   }
@@ -1447,7 +1453,24 @@ async function characterTexture(image) {
   return prepared;
 }
 const shoreExtras = new Set(["edges","residents","birds","perches","plates"]);
+// Keep at most three wide shore paintings (~18 MiB at RGBA8) reachable
+// through the game cache. Protect both sides of a fade from late requests.
+const shoreScenes = new Set();
+function retainScene(name) {
+  if (!Shores.wide(name)) return;
+  shoreScenes.delete(name);
+  shoreScenes.add(name);
+  if (shoreScenes.size <= 3) return;
+  for (const older of shoreScenes) {
+    if (older === s.area || older === transition?.gate.to) continue;
+    shoreScenes.delete(older);
+    loaded.delete(older);
+    delete art[older];
+    break;
+  }
+}
 function loadArt(n, optional = false) {
+  if (art[n]) retainScene(n);
   if (!loaded.has(n))
     loaded.set(
       n,
@@ -1462,7 +1485,8 @@ function loadArt(n, optional = false) {
           }
           errors = errors.filter(name => name !== n);
           art[n] = n === "poses" ? await characterTexture(im).catch(() => im) : im;
-          resolve();
+          retainScene(n);
+          resolve(art[n]);
         };
         im.onerror = () => {
           if (!tries++) {

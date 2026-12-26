@@ -61,6 +61,7 @@ with session() as (browser, url):
             p.wait_for_timeout(30)
         assert state()["area"] == area and not state()["transition"], state()
         assert not state()["errors"], state()
+        assert p.evaluate("Object.keys(art).filter(Shores.wide).length<=3 && (!Shores.wide(s.area) || !!art[s.area])")
 
     def cross(area):
         assert state()["near"] == "to-" + area, state()
