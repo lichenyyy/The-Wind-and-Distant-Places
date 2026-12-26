@@ -51,6 +51,11 @@
             ><span id="shoreName">春谷 · 南岸</span>
           </div>
           <h1 id="region">樱花道路</h1>
+          <button id="guide" title="停止指路" hidden>
+            <span id="guideTo"></span>
+            <b id="guideStep"></b>
+            <span aria-hidden="true">×</span>
+          </button>
         </header>
         <nav aria-label="旅行工具">
           <button id="mapButton" title="四岸旅行地图 (M)" aria-label="旅行地图">
@@ -162,6 +167,10 @@
             <p id="goal"></p>
             <button id="openAtlas">M　展开地图</button>
             <button id="replayOpening">重看序章</button>
+            <div id="guideTools">
+              <select id="guideChoice" aria-label="选择步行目的地"></select>
+              <button id="guideStart">指路</button>
+            </div>
             <section id="passport" aria-label="四岸集章">
               <div id="seals"></div>
               <p id="stampHint" aria-live="polite"></p>
@@ -300,6 +309,7 @@
     <script src="src/shore-life.js"></script>
     <script src="src/weather.js"></script>
     <script src="src/chapter.js"></script>
+    <script src="src/guide.js"></script>
     <script src="src/atlas.js"></script>
     <script src="src/company.js"></script>
     <script src="src/paths.js"></script>

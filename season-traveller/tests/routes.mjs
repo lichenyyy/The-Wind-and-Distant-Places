@@ -3,12 +3,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
-const sources = ["tale", "traveller", "journey", "shores", "lantern", "birds", "chapter", "company", "atlas"].map(
+const sources = ["tale", "traveller", "journey", "shores", "lantern", "birds", "chapter", "guide", "company", "atlas"].map(
   (name) =>
     readFileSync(new URL("../src/" + name + ".js", import.meta.url), "utf8"),
 );
-const { Traveller, Chapter, Shores, Company, Atlas, Journey } = runInNewContext(
-  sources.join("\n") + "\n;({Traveller,Chapter,Shores,Company,Atlas,Journey})",
+const { Traveller, Chapter, Shores, Company, Atlas, Journey, Guide } = runInNewContext(
+  sources.join("\n") + "\n;({Traveller,Chapter,Shores,Company,Atlas,Journey,Guide})",
   { Path2D: class {} },
 );
 
@@ -112,3 +112,38 @@ for (const hz of [20, 30, 60, 120]) {
 console.log(
   "PASS routes, map alignment, migration, story dependencies, reversals",
 );
+
+// A route may only use gates that actually work from the walking lane.
+// Walk simulated gates from both ends and the midpoint of every area.
+let walks=0;
+const story=["ticketCut","wick","tassel","bamboo"];
+assert.equal(Guide.resolve("fourLights",{story:[]}),undefined);
+assert.equal(Guide.resolve("__proto__",{story}),undefined);
+for (const dest of Guide.places) {
+  for (const area of regions) {
+    const [lo,hi]=Chapter.bounds(area);
+    for (const x of [lo,(lo+hi)/2,hi]) {
+      const current={area,x,guide:dest.id,story,thread:{partner:"unmet"}};
+      const used=new Set();
+      while (true) {
+        const {step}=Guide.next(current);
+        assert.equal(step.area,current.area);
+        assert(!used.has(step),"repeated gate going to "+dest.id);
+        used.add(step);
+        current.x=step.x;
+        const near=Chapter.nearest(current);
+        if (!step.to) {
+          assert.equal(near?.id,dest.chat||dest.id,dest.id);
+          assert.match(Guide.describe(current,near),/到了/);
+          break;
+        }
+        assert.equal(near?.to,step.to);
+        assert.match(Guide.describe(current,near),/按 E/);
+        current.area=near.to;
+        current.x=near.y;
+      }
+      walks++;
+    }
+  }
+}
+console.log("PASS",walks,"directed walking routes from all twelve areas");

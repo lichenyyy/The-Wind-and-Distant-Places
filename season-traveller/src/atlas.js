@@ -77,6 +77,58 @@ const Atlas = (() => {
     }
     return path.at(-1).slice(1);
   }
+  const springLabels = [
+    [137, 696, "樱花道路", "letter"],
+    [335, 583, "看花", "bloom"],
+    [548, 594, "观湖", "lake"],
+    [228, 351, "旧灯亭", "bell"],
+    [397, 395, "樱花林"],
+    [768, 275, "山坡观景台", "summit"],
+    [576, 379, "下山近路"],
+    [473, 711, "湖滨长椅", "bench"],
+    [549, 519, "茶座", "tea"],
+    [680, 428, "湖滨广场", "neighbors"],
+    [829, 500, "邮局", "postoffice"],
+    [861, 700, "面包店"],
+    [989, 702, "花店", "shop"],
+    [1118, 596, "捷径"],
+    [1200, 696, "老许", "xu"],
+    [1305, 575, "钟楼", "station"],
+    [1388, 684, "邮筒", "post"],
+    [1452, 575, "站椅", "platform"],
+    [391, 799, "风邮渡口", "stub"],
+    [509, 853, "小满", "boat"],
+    [733, 904, "南岸旧码头"],
+    [941, 865, "听水", "pier"],
+    [355,222,"四季灯","fourLights"],
+  ];
+  function pick(s,x,y) {
+    const trail=Shores.wide(s.area);
+    const points=[];
+    function add(area,at,id,row,radius,span) {
+      const [u,v]=position(area,at);
+      const d=Math.hypot((x-u)/radius,(y-(row||v))/span);
+      if (d<=1) points.push({id,d});
+    }
+    if (!trail) {
+      for (const [u,v,text,id] of springLabels) {
+        if (!id || !Guide.resolve(id,s)) continue;
+        const d=Math.hypot((x-u)/(24+text.length*15),(y-v)/42);
+        if (d<=1) points.push({id,d});
+      }
+    }
+    for (const p of Guide.places) {
+      if (!Guide.resolve(p.id,s)) continue;
+      if (trail) {
+        if (s.area!==p.area) continue;
+        const guest=p.chat && Lantern.residents[p.area];
+        const pos=guest?guest.x:p.x;
+        add(p.area,pos,p.id,guest||p.id==="millBox"?810:876,117,48);
+        if (!guest) add(p.area,pos,p.id,747,45,38);
+      } else if (!Shores.wide(p.area)) add(p.area,p.x,p.id,0,41,40);
+    }
+    return points.sort((a,b)=>a.d-b.d)[0]?.id;
+  }
   function paint(g, art, s, world) {
     g.save();
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -162,7 +214,7 @@ const Atlas = (() => {
       if (!s.together && Tale.canJoin(s) && s.wait.area === s.area)
         mark(s.wait.x, "时屿", "#175477", 17, 640);
       mark(s.x, "寻枝", "#b3262c", 19, 689);
-      label(768, 964, "沿途小记　" + count + " / " + stops.length + "　　靠近路牌按 E 换道", 28);
+      label(768, 964, "沿途小记　" + count + " / " + stops.length + "　　点小记指路　·　路牌旁按 E 换道", 28);
     } else {
       const colors = ["#a75536", "#527859", "#527859", "#277981", "#906042"];
       Object.values(lines).forEach((path, i) => {
@@ -172,34 +224,12 @@ const Atlas = (() => {
       });
       for (const a of Chapter.gates) if (!Shores.wide(a.area))
         dot(...position(a.area, a.x), "#743e2c", 9);
-      for (const [x, y, title] of [
-        [137, 696, "樱花道路"],
-        [335, 583, "看花"],
-        [548, 594, "观湖"],
-        [228, 351, "旧灯亭"],
-        [397, 395, "樱花林"],
-        [768, 275, "山坡观景台"],
-        [576, 379, "下山近路"],
-        [473, 711, "湖滨长椅"],
-        [549, 519, "茶座"],
-        [680, 428, "湖滨广场"],
-        [829, 500, "邮局"],
-        [861, 700, "面包店"],
-        [989, 702, "花店"],
-        [1118, 596, "捷径"],
-        [1200, 696, "老许"],
-        [1305, 575, "钟楼"],
-        [1388, 684, "邮筒"],
-        [1452, 575, "站椅"],
-        [391, 799, "风邮渡口"],
-        [509, 853, "小满"],
-        [733, 904, "南岸旧码头"],
-        [941, 865, "听水"],
-      ])
-        label(x, y, title);
-      if (Lantern.completed(s)) label(355,222,"四季灯",30,"#a53220");
+      for (const [x,y,title,id] of springLabels) {
+        if (id==="fourLights" && !Lantern.completed(s)) continue;
+        label(x,y,title,28,id ? "#075f51" : "#735537");
+      }
       label(1142, 278, "春 谷 步 行 图", 43);
-      label(1142, 338, "实线为主路 · 圆点处换道", 24);
+      label(1142, 338, "点青色地名指路 · 圆点处换道", 24);
       function pin(a, x, txt, color, offset) {
         const [u, v] = position(a, x);
         dot(u, v, color, 14);
@@ -211,7 +241,24 @@ const Atlas = (() => {
         pin(s.wait.area, s.wait.x, "时屿", "#175477", 44);
       pin(s.area, s.x, "寻枝", "#b3262c", -18);
     }
+    if (!world && s.guide) {
+      const route=Guide.next(s);
+      if (route) {
+        const end=route.step.x;
+        const [u,v]=position(s.area,end);
+        const points=(lines[s.area]||[]).filter(([x])=>x>Math.min(s.x,end) && x<Math.max(s.x,end));
+        if (s.x>end) points.reverse();
+        g.save();
+        g.lineWidth=8;g.strokeStyle="#05705d";g.setLineDash([14,14]);
+        g.beginPath();g.moveTo(...position(s.area,s.x));
+        for (const [,a,b] of points) g.lineTo(a,b);
+        g.lineTo(u,v);g.stroke();g.restore();
+        g.strokeStyle="#fff7d5";g.lineWidth=12;
+        g.beginPath();g.arc(u,v,26,0,2*Math.PI);g.stroke();
+        g.strokeStyle="#05705d";g.lineWidth=7;g.stroke();
+      }
+    }
     g.restore();
   }
-  return { paint, position };
+  return { paint, position, pick };
 })();

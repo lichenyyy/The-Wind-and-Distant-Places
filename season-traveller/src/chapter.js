@@ -326,6 +326,7 @@ const Chapter = (() => {
     clamp,
     cam,
     gates,
+    stops,
     gateRadius,
     roadEntries,
     nearest,

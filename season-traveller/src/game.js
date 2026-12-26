@@ -52,6 +52,7 @@ function restoreJourney(a) {
     : [];
   s.posted = cleanList(a.posted, s.cards);
   Chapter.restore(s, a);
+  if (Guide.resolve(a.guide,s)) s.guide=a.guide;
   // A graphics preference alone should not skip the prologue.
   s.introSeen = a.introSeen === true || s.thread.day >= 1 ||
     !!(s.cards.length || s.moments.length || s.pictures.length || s.poems.length ||
@@ -153,11 +154,42 @@ for (const [i, port] of Shores.ports.entries()) {
   button.onclick = () => departFor(port);
   $("destinations").append(button);
 }
+function guideTo(id) {
+  const destination=Guide.resolve(id,s);
+  if (destination) s.guide=destination.id;
+  else delete s.guide;
+  save();
+  if (mapping) mapOpen(false);
+  if (reading) journal(false);
+  guideStep(nearby());
+}
+function guideStep(spot) {
+  const target=Guide.resolve(s.guide,s);
+  $("guide").hidden=!target || !!transition;
+  if (!target) return;
+  const label=Chapter.areas[target.area]+" · "+target.label;
+  const text=Guide.describe(s,spot);
+  if ($("guideTo").textContent!==label) {
+    $("guideTo").textContent=label;
+    $("guide").setAttribute("aria-label","停止指路 · "+label);
+  }
+  if ($("guideStep").textContent!==text) $("guideStep").textContent=text;
+}
+$("guide").onclick=()=>guideTo();
+$("guideChoice").onchange=()=>{
+  $("guideStart").disabled=!$("guideChoice").value && !s.guide;
+  $("guideStart").textContent=$("guideChoice").value ? "指路" : "取消指路";
+};
+$("guideStart").onclick=()=>guideTo($("guideChoice").value);
 $("mapPage").onclick = event => {
-  if (!worldMap) return;
   const rect = $("mapPage").getBoundingClientRect();
   const x = (event.clientX - rect.left) * 1536 / rect.width;
   const y = (event.clientY - rect.top) * 1024 / rect.height;
+  if (!worldMap) {
+    const id=Atlas.pick(s,x,y);
+    if (id) guideTo(id);
+    return;
+  }
   departFor(Shores.ports.find(p => Math.abs(p.map[0]-x)<165 && Math.abs(p.map[1]+20-y)<85));
 };
 async function mapPage(world) {
@@ -336,6 +368,10 @@ function play(v, dt) {
   if (v.stage !== "stay") return;
   if (!v.initialized) {
     v.initialized = true;
+    if (s.guide && s.guide===(v.spot.errand||v.spot.id)) {
+      delete s.guide;
+      save();
+    }
     if (!v.spot.errand) SpringSound.landmark(v.spot.id);
     const card = Shores.cards.find(p => p.id === v.spot.id);
     if (card && !s.cards.includes(card.name)) {
@@ -715,6 +751,8 @@ function journal(v) {
   $("route").textContent = s.visits.join("　·　") || "从樱花树下出发";
   $("snapshots").replaceChildren();
   pageNotes();
+  Guide.choices($("guideChoice"),s);
+  $("guideChoice").onchange();
   Passport.render(s, $("seals"), $("stampHint"), $("saveSouvenir"));
   const notes = $("notes");
   notes.replaceChildren();
@@ -1086,6 +1124,7 @@ function tick(now) {
   const recorded = !spot && (!near || s.cards.includes(near.name));
   if ($("discovery").hidden !== recorded) $("discovery").hidden = recorded;
   underfoot(spot);
+  guideStep(spot);
   const shore = Shores.port(s.area);
   const tag = shore.name + " · " + shore.side;
   if ($("shoreName").textContent !== tag) $("shoreName").textContent = tag;
@@ -1111,6 +1150,7 @@ function tick(now) {
 }
 addEventListener("keydown", (e) => {
   let k = e.key.toLowerCase();
+  if (reading && e.target === $("guideChoice") && !["escape","m","j"].includes(k)) return;
   if (!ready || transition) return;
   if (opening) {
     if (e.metaKey || e.ctrlKey || e.altKey || k === "tab") return;

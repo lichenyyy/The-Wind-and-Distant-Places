@@ -1140,3 +1140,26 @@ main { width:min(100vw,177.77777vh); width:min(100vw,177.77777dvh); }
 #panel #cards {min-height:0}
 #panel .paper:has(#travelControls:not([hidden])) #cards {display:none}
 #panel .paper:has(#travelControls:not([hidden])) #resume {margin-top:.6em}
+#guideTools {display:flex;gap:.5em;margin:.8em 0}
+#guideChoice {font-size:.95em;flex:1;min-width:0;background:#fffaf1}
+#guideStart {background:#245750;color:#fff8e3;padding:.35em .9em;border-radius:.32em}
+#guideStart:disabled {background:#777569;cursor:default}
+#guide {
+  display:grid;
+  grid-template-columns:1fr auto;
+  align-items:center;
+  text-align:left;
+  margin-top:.45em;
+  padding:.62em .85em;
+  gap:.23em .92em;
+  pointer-events:auto;
+  font:500 clamp(11px,1.18cqw,22px)/1.4 var(--serif);
+  color:#fffae9;
+  background:#133d3de6;
+  border-radius:.5em;
+  border-left:3px solid #ffd37b;
+}
+#guide:hover {background:#192f39}
+#guideTo {font-size:.9em}
+#guideStep {grid-column:1;color:#ffdf9e}
+#guide span:last-child {grid-area:1/2/3/3;font-size:1.4em}
