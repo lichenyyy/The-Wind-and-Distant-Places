@@ -107,5 +107,5 @@ const Passport = (() => {
     }
     return sheet;
   }
-  return { count, render, souvenir };
+  return { count, render, souvenir, seal };
 })();

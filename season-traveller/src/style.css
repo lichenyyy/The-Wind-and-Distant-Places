@@ -1326,3 +1326,60 @@ nav #skySwitch[aria-pressed=true] {color:#fff1c3;background:#176760ed;border-col
 #panorama:has(#findStart[aria-pressed=true]) #panoramaView {cursor:crosshair}
 #panoramaControls #findStart {background:#f5e1a4;color:#1b4343}
 #panoramaControls #findStart[aria-pressed=true] {background:#286b59;color:#fff8e5}
+
+#writeCard,#letterDesk button {
+  background:#285850;
+  color:#fff8ec;
+  padding:.52em .92em;
+  border-radius:.44em;
+  font-weight:600;
+}
+#writeCard {margin:0 0 1em;font-size:.92em}
+#letterDesk::backdrop {background:#102e35af;backdrop-filter:blur(3px)}
+#letterDesk[open] {
+  display:grid;
+  grid-template-columns:minmax(0,1.65fr) minmax(16em,1fr);
+  align-items:center;
+  width:min(94vw,157dvh);
+  max-height:94dvh;
+  padding:1.7em;
+  gap:2em;
+  background:#fff9ec;
+  color:var(--ink);
+  border:1px solid #cda471;
+  border-radius:1em;
+  font-size:clamp(12px,min(1.35vw,2.1dvh),21px);
+  text-align:left;
+  box-shadow:0 1em 3em #14293977;
+  overscroll-behavior:contain;
+}
+#letterDesk section {display:grid;gap:.55em}
+#letterDesk h2 {font:700 1.54em/1.45 var(--serif);margin:0 0 .2em}
+#letterDesk label {display:grid;grid-template-columns:3.8em 1fr;align-items:baseline}
+#letterDesk input,#letterDesk textarea {
+  min-width:0;width:100%;padding:.45em .66em;
+  font:500 1em/1.5 var(--serif);
+  resize:none;
+  background:#fffdf8;
+  color:#153634;
+  border:1px solid #caae89;border-radius:.44em;
+  user-select:text;
+  cursor:text;
+}
+#letterDesk small {color:#755537;line-height:1.5}
+#letterCount {text-align:right}
+#letterDesk section div {display:flex;flex-wrap:wrap;gap:.35em;margin-top:.4em}
+#letterDesk #letterCancel {background:transparent;color:#633f26}
+#letterDesk #letterExport {background:#984526}
+#letterDesk #letterExport:disabled {opacity:.55}
+#letterDesk button:hover,#writeCard:hover {filter:brightness(1.22)}
+#letterPrint {box-shadow:0 .4em 1.1em #5635163b}
+#postcard div {min-width:0}
+#postcard p,#notes p {overflow-wrap:anywhere}
+#postcard p {max-height:9.6em;overflow:auto}
+@media(max-width:620px),(max-height:380px) {
+  #letterDesk[open] {width:96vw;gap:1em;padding:1em}
+}
+@media(max-width:560px) and (orientation:portrait) {
+  #letterDesk[open] {grid-template-columns:1fr}
+}

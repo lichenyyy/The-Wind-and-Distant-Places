@@ -50,6 +50,7 @@ function restoreJourney(a) {
         ),
       ]
     : [];
+  s.notes = Postcards.restore(a.notes,s.cards);
   s.posted = cleanList(a.posted, s.cards);
   Chapter.restore(s, a);
   s.finds = cleanList(a.finds, Finds.ids);
@@ -122,6 +123,10 @@ let mapping = false,
   worldMap = false,
   circuitMap = false,
   transition = null;
+const postcards = Postcards.install({
+  state:s, places, paint:paintCard, save, download:downloadPNG,
+  refresh:name=>journal(true,name),
+});
 const finds = Finds.install({
   state:s, save, load:loadArt, route:guideTo, download:downloadPNG, redraw:draw,
 });
@@ -630,7 +635,9 @@ function pageNotes() {
     im.alt = (p.duo ? "和时屿 · " : "") + Chapter.areas[p.area];
     button.append(im);
     button.onclick = () => {
+      postcards.select(null);
       cardRequests.delete("print");
+      for (const card of $("collection").children) card.setAttribute("aria-pressed","false");
       if (im.naturalWidth)
         $("print").getContext("2d").drawImage(im, 0, 0, 640, 360);
       $("caption").textContent = im.alt;
@@ -800,7 +807,7 @@ async function paintCard(name, id) {
     const scene = await loadArt(place.area, true);
     if (cardRequests.get(id) !== name) return false;
     if (!scene) {
-      if (id !== "stamp") notify("明信片暂时无法载入，请重试。");
+      if (id === "print") notify("明信片暂时无法载入，请重试。");
       return false;
     }
     // A simultaneous sheet export may have evicted this individual card.
@@ -835,7 +842,7 @@ async function previewMail(v) {
   if (visit !== v || v.card !== card) return;
   v.preview = painted ? "ready" : "failed";
 }
-function journal(v) {
+function journal(v,selected) {
   reading = v;
   panels();
   if (!v) return;
@@ -860,7 +867,7 @@ function journal(v) {
     const p = document.createElement("p"),
       b = document.createElement("b");
     b.textContent = "已寄 · " + card;
-    p.append(b, places.find((a) => a.name === card).line);
+    p.append(b, Postcards.line(s,places.find((a) => a.name === card)));
     notes.append(p);
   }
   if (!notes.childElementCount)
@@ -868,6 +875,7 @@ function journal(v) {
   const collection = $("collection");
   collection.replaceChildren();
   function printCard(name) {
+    postcards.select(name);
     paintCard(name, "print");
     $("caption").textContent = name || "旅程的第一页";
     for (const button of collection.children)
@@ -879,7 +887,7 @@ function journal(v) {
     button.onclick = () => printCard(name);
     collection.append(button);
   }
-  printCard(s.cards.at(-1));
+  printCard(selected || s.cards.at(-1));
 }
 function interact(replay = false) {
   if (!ready || transition || mapping || paused || photoMode || reading) return;
@@ -983,7 +991,7 @@ function story() {
     label(
       "wish",
       card
-        ? places.find((p) => p.name === card).line
+        ? Postcards.line(s,places.find((p) => p.name === card))
         : s.cards.length
           ? "带来的明信片都寄出去了。"
           : "在喜欢的景点按 E 留一张明信片吧。",

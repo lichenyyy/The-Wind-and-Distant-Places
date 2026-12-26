@@ -169,6 +169,27 @@
           <button id="panoramaBack"><kbd>Esc</kbd> 返回</button>
         </div>
       </section>
+      <dialog id="letterDesk" aria-labelledby="letterTitle">
+        <div>
+          <canvas id="letterPhoto" width="1280" height="720" hidden></canvas>
+          <canvas id="letterPrint" width="1800" height="1200" aria-label="明信片预览"></canvas>
+          <span id="letterLoad" role="status"></span>
+          <button id="letterRetry" hidden>重试</button>
+        </div>
+        <section>
+          <h2 id="letterTitle"></h2>
+          <label>收件人<input type="text" id="letterTo" placeholder="远方" autocomplete="off"></label>
+          <label>寄语<textarea id="letterBody" rows="3"></textarea></label>
+          <small id="letterCount"></small>
+          <label>署名<input type="text" id="letterFrom" placeholder="寻枝" autocomplete="off"></label>
+          <div>
+            <button id="letterSave">存入手账</button>
+            <button id="letterExport">导出 PNG</button>
+            <button id="letterCancel">取消</button>
+          </div>
+          <small>保存在本机，随旅程存档导出。投递仅在游戏内生效。</small>
+        </section>
+      </dialog>
       <section
         id="journal"
         role="dialog"
@@ -184,6 +205,7 @@
               <canvas id="print" width="640" height="360"></canvas>
               <figcaption id="caption"></figcaption>
             </figure>
+            <button id="writeCard" hidden>写寄语与导出</button>
             <div id="collection"></div>
             <div id="snapshots"></div>
           </div>
@@ -365,6 +387,7 @@
     <script src="src/opening-art.js"></script>
     <script src="src/prologue.js"></script>
     <script src="src/panorama.js"></script>
+    <script src="src/postcards.js"></script>
     <script src="src/finds.js"></script>
     <script src="src/luggage.js"></script>
     <script src="src/framing.js"></script>
