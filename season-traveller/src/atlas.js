@@ -104,7 +104,7 @@ const Atlas = (() => {
     [355,222,"四季灯","fourLights"],
   ];
   // Keep long names clear of the right-hand exit on the two hillside paths.
-  const guestLabel = guest => Math.min(guest.x,1660);
+  const guestLabel = guest => Math.min(guest.x,1720);
   function pick(s,x,y) {
     const trail=Shores.wide(s.area);
     const points=[];

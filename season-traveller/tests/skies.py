@@ -81,7 +81,7 @@ with session() as (browser,url):
     look('ferry')
     for area,label,gate,side,x in [
         ('summer','海上阵雨',780,'grotto',1015),
-        ('autumn','枫叶风',1400,'terrace',1280),
+        ('autumn','枫叶风',1400,'terrace',1270),
         ('winter','极光飞雪',785,'onsen',1090)
     ]:
         key('m')

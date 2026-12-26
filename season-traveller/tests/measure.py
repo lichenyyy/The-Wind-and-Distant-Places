@@ -54,7 +54,8 @@ with session() as (browser, url):
         # Repeat the run at a representative foreground-heavy point on each
         # shore. Restore the player via the same v4 migration as a normal load.
         skies = os.getenv("WIND_SKIES") == "1"
-        areas = ["ferry", "shoal", "mill", "winter", "creek", "grotto", "terrace", "onsen"]
+        areas = ["ferry", "shoal", "mill", "winter", "creek", "grotto", "terrace", "onsen",
+                 "glasshouse", "reef", "fair", "falls"]
         if skies:
             areas.extend(["summer", "autumn", "peak"])
         for area in areas:

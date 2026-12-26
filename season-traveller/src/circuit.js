@@ -3,19 +3,23 @@
 // Nodes are ordinary buttons so a keyboard can follow the same rail as a tap.
 const Circuit = (() => {
   const stops = {
-    ferry: [138,360,"wake"],
-    summer: [348,360,"sketch"],
-    shoal: [558,360,"firefly"],
-    autumn: [768,360,"harvest"],
-    mill: [978,360,"ginkgo"],
-    winter: [1188,360,"lanterns"],
-    peak: [1398,360,"firstLight"],
-    grotto: [453,177,"blue"],
-    terrace: [873,177,"sundial"],
-    onsen: [1293,177,"vapour"],
-    creek: [138,660,"bridge"],
-    quay: [447,559,"pier"],
-    square: [775,559,"neighbors"],
+    ferry: [138,425,"wake"],
+    summer: [348,425,"sketch"],
+    shoal: [558,425,"firefly"],
+    autumn: [768,425,"harvest"],
+    mill: [978,425,"ginkgo"],
+    winter: [1188,425,"lanterns"],
+    peak: [1398,425,"firstLight"],
+    grotto: [453,264,"blue"],
+    terrace: [873,264,"sundial"],
+    onsen: [1293,264,"vapour"],
+    reef: [453,116,"seaArch"],
+    fair: [873,116,"moonBridge"],
+    falls: [1293,116,"iceCurtain"],
+    creek: [138,617,"bridge"],
+    glasshouse: [138,809,"roseWindow"],
+    quay: [447,608,"pier"],
+    square: [775,608,"neighbors"],
     road: [533,804,"letter"],
     pavilion: [1025,699,"bell"],
     ridge: [1333,834,"summit"],
@@ -62,8 +66,8 @@ const Circuit = (() => {
       g.strokeText(text,x,y);
       g.fillText(text,x,y);
     }
-    caption(183,149,"四 季 环 线",39,"#274b4a");
-    caption(183,205,"已到访　"+s.found.length+" / 16",30,"#794d38");
+    caption(173,154,"四 季 环 线",39,"#274b4a");
+    caption(173,212,"已到访　"+s.found.length+" / "+Object.keys(stops).length,30,"#794d38");
     const path=trace(s);
     const drawn=new Set();
     for (const gate of Chapter.gates) {
@@ -77,8 +81,8 @@ const Circuit = (() => {
       const line=new Path2D();
       line.moveTo(x,y);
       if (key==="peak-ferry") {
-        line.lineTo(x,94);line.quadraticCurveTo(x,56,x-48,56);
-        line.lineTo(72,56);line.quadraticCurveTo(36,56,36,94);
+        line.lineTo(1488,322);line.lineTo(1488,60);line.quadraticCurveTo(1488,25,1440,25);
+        line.lineTo(72,25);line.quadraticCurveTo(36,25,36,69);
         line.lineTo(36,231);line.quadraticCurveTo(36,259,64,259);
         line.lineTo(u-25,259);line.quadraticCurveTo(u,259,u,284);
         line.lineTo(u,v);
@@ -96,8 +100,8 @@ const Circuit = (() => {
         caption(894,966,"单向下山",26,ink);
       }
     }
-    caption(1215,527,"四 季 湖",46,"#335d62");
-    caption(1215,586,path.size?"青线 · 当前指路":"点未到访地点指路",28,"#325954");
+    caption(1215,555,"四 季 湖",46,"#335d62");
+    caption(1215,607,path.size?"青线 · 当前指路":"点未到访地点指路",28,"#325954");
     caption(266,953,"实线 · 两地均已到访",27,"#83502f");
     g.restore();
   }

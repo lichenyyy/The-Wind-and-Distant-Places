@@ -1,11 +1,13 @@
-"""Walk all four detours, both directions. Only the initial save and clock are injected."""
+"""Walk both sets of four side paths. Only the initial save and clock are injected."""
+import sys
 from pathlib import Path
 import os
 import struct
 from browser import session, use_local_files
 from record import CLOCK
 
-out=Path(os.getenv('WIND_TEST_OUT','test-output'))/'detours'
+hidden='--hidden' in sys.argv
+out=Path(os.getenv('WIND_TEST_OUT','test-output'))/('hidden' if hidden else 'detours')
 out.mkdir(parents=True,exist_ok=True)
 with session() as (browser,url):
     p=browser.new_page(viewport={"width":1280,"height":720})
@@ -63,15 +65,34 @@ with session() as (browser,url):
             key('m')
             enter(origin,str(i+1))
         walk(start)
+        if hidden:
+            enter(area)
+            west,new_area,east=[
+              (760,'glasshouse',1450),(750,'reef',1400),
+              (795,'fair',1460),(750,'falls',1410)][i]
+            origin,area,end=area,new_area,area
+            key('m')
+            tick(3)
+            shot(origin+'-map')
+            key('Escape')
+            walk(west)
         shot(area+'-gate')
         enter(area)
+        assert state()['x']==130
         enter(origin)
+        if hidden:assert state()['x']==west
         enter(area)
         for j,(_,id,x,*_) in enumerate(p.evaluate("a=>Shores.stops.filter(([area])=>area===a)",area)):
             walk(x)
             assert state()['near']==id,state()
+            if hidden:shot(area+'-spot'+str(j))
             if j==1:
                 shot(area)
+                if hidden:
+                    key('t')
+                    tick(24)
+                    assert p.evaluate("skyAmount===1")
+                    shot(area+'-sky')
                 key('m')
                 tick(2)
                 shot(area+'-map')
@@ -93,32 +114,39 @@ with session() as (browser,url):
             key('f')
             tick(14)
             assert visit['seq'] in state()['story']
+            if hidden and j==1:
+                key('t')
+                tick(24)
+                assert p.evaluate("!skyAmount")
         walk(2030)
         enter(end)
+        if hidden:assert state()['x']==east
         enter(area)
+        assert state()['x']==2030
         assert state()['together'] and state()['wait']['area']==area
         print("PASS",area,"gate pair, three stops, panorama, optional postcard")
     peak=p.evaluate("""() => Object.keys(art).filter(Shores.wide)
         .reduce((bytes,k)=>bytes+4*art[k].naturalWidth*art[k].naturalHeight,0)""")
     assert 0<peak<=3*2172*724*4
-    print('PASS eleven shore backgrounds visited, final cached RGBA bytes',peak)
+    print('PASS final cached RGBA bytes',peak)
     p.reload(timeout=90000)
     boot()
-    assert state()["area"]=="onsen" and len(state()['cards'])==5
+    assert state()["area"]==area and len(state()['cards'])==5
     key('j')
     assert p.locator('#saveSouvenir').is_hidden()
-    p.locator('#chapters summary').filter(has_text='小路拾遗').dispatch_event("click")
+    p.locator('#chapters summary').filter(has_text='四季秘境' if hidden else '小路拾遗').dispatch_event("click")
     tick(3)
-    p.wait_for_function("document.querySelector('#saveDetours')?.offsetWidth>0",polling=50)
+    save='#saveHidden' if hidden else '#saveDetours'
+    p.wait_for_function("id=>document.querySelector(id)?.offsetWidth>0",arg=save,polling=50)
     shot('album')
     with p.expect_download() as dl:
-        p.locator('#saveDetours').dispatch_event("click")
+        p.locator(save).dispatch_event("click")
     dest=out/'side.png'
     dl.value.save_as(dest)
     assert struct.unpack(">II",dest.read_bytes()[16:24])==(1920,1280)
-    assert p.evaluate("Object.keys(art).filter(Shores.wide).length<=3 && !!art.onsen")
-    p.locator(".sideCard").first.dispatch_event("click")
+    assert p.evaluate("Object.keys(art).filter(Shores.wide).length<=3 && !!art[s.area]")
+    p.locator("details[open] .sideCard").first.dispatch_event("click")
     tick(3)
-    assert p.evaluate("s.guide==='bridge' && !reading")
+    assert p.evaluate("!reading && s.guide")==('roseWindow' if hidden else 'bridge')
     print("PASS independent 1920 x 1280 print and walking route")
     p.close()

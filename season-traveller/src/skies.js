@@ -5,7 +5,7 @@ const Skies = (() => {
   const {sin,cos,PI} = Math;
   const season=area=>Shores.ports.indexOf(Shores.port(area));
   const names=["太阳雨","海上阵雨","枫叶风","极光飞雪"];
-  const title=area=>area==="grotto" ? "洞外听雨" : names[season(area)];
+  const title=area=>area==="grotto" ? "洞外听雨" : area==="glasshouse" ? "花窗听雨" : area==="falls" ? "山谷风雪" : names[season(area)];
   const wrap=(v,len)=>((v%len)+len)%len;
   const seeds=Array.from({length:330},(_,i)=>({
     x:(i*.754877666%1)*1472,
@@ -92,8 +92,27 @@ const Skies = (() => {
     g.save();
     g.translate(-cam,0);
     g.globalAlpha=amount;
-    if (season(area)===3) aurora(g,area,t);
+    if (season(area)===3 && area!=="falls") aurora(g,area,t);
     if (!baked && area==="ferry") rainbow(g);
+    if (area==="glasshouse") {
+      // Rain runs down individual panes, leaving the walkers sheltered.
+      g.save();
+      g.beginPath();
+      for (const x of [540,909,1272]) g.rect(x,138,333,301);
+      g.clip();
+      g.lineCap="round";
+      g.strokeStyle="#ebfdffac";
+      g.lineWidth=1.7;
+      g.beginPath();
+      for (let i=0;i<102;i++) {
+        const {x,y,depth}=seeds[i];
+        const u=wrap(y/840+t*(.19+.17*depth),1);
+        const sy=121+350*u*u, sx=526+x*.76+2*sin(u*12+i);
+        g.moveTo(sx,sy);g.lineTo(sx-1,sy-3-10*u);
+      }
+      g.stroke();
+      g.restore();
+    }
     if (area==="grotto") {
       g.save();
       rain(g,t,0,false,true);
@@ -194,7 +213,7 @@ const Skies = (() => {
     g.setTransform(g.canvas.width/1280,0,0,g.canvas.height/720,0,0);
     g.globalAlpha=amount;
     if (!baked) tint(g,i,1280);
-    if (i<2 && area!=="grotto") rain(g,t,cam,i===1,false);
+    if (i<2 && area!=="grotto" && area!=="glasshouse") rain(g,t,cam,i===1,false);
     if (i>=2) gale(g,t,cam,i===3,amount);
     g.restore();
   }

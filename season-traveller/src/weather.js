@@ -7,6 +7,10 @@ const Weather = (() => {
     depth: .52 + (i * .618034 % 1) * 1.04,
   }));
   const water = {
+    glasshouse: [[1064,361,360,38]],
+    reef: [[635,314,961,93],[680,451,864,78]],
+    fair: [[1110,399,246,16]],
+    falls: [[940,480,547,41]],
     creek: [[989,490,271,70],[405,455,90,6]],
     grotto: [[619,350,692,130],[1373,372,327,32],[1047,489,210,56]],
     terrace: [[1298,266,155,38]],
@@ -68,10 +72,10 @@ const Weather = (() => {
   function paint(g, area, t, cam, high, wide) {
     g.save();
     const end = wide ? Shores.width : 1280;
-    const snowy = area === "winter" || area === "peak" || area === "onsen";
+    const snowy = area === "winter" || area === "peak" || area === "onsen" || area === "falls";
     const dark = area === "shoal";
-    const field = area === "autumn" || area === "mill" || area === "terrace";
-    const spring = area === "ferry" || area === "creek";
+    const field = area === "autumn" || area === "mill" || area === "terrace" || area === "fair";
+    const spring = area === "ferry" || area === "creek" || area === "glasshouse";
     // Broken reflections are constrained to the open water of each painting.
     g.fillStyle = dark ? "#98ffff" : "#fffde0";
     for (const [l, top, w, h] of water[area] || []) {
@@ -130,7 +134,7 @@ const Weather = (() => {
       planted[0] = [];
       planted[1] = [];
     }
-    const soft = ["shoal","grotto","winter","peak"].includes(s.area);
+    const soft = ["shoal","grotto","winter","peak","falls"].includes(s.area);
     while (prints.length && t - prints[0].born > 10) prints.shift();
     function imprint(actor, motion, x, y) {
       if (!motion || motion.amount < .55 || motion.turn) {
@@ -179,7 +183,7 @@ const Weather = (() => {
   const rows = [[0,318],[332,280],[634,303],[955,288]];
   const clusters = [[46,680,130],[670,485,86],[1250,560,100],[1820,532,102],[2375,700,122]];
   function rim(g, image, area, cam, t) {
-    if (!image || area==="grotto") return;
+    if (!image || area==="grotto" || area==="glasshouse" || area==="reef") return;
     const index = Shores.ports.indexOf(Shores.port(area));
     const [v,h] = rows[index];
     for (const [i,[world,width,height]] of clusters.entries()) {

@@ -415,7 +415,8 @@ function play(v, dt) {
     if (card && !s.cards.includes(card.name)) {
       s.cards.push(card.name);
       const n = Passport.count(s);
-      if (Shores.detours.includes(card)) notify("支路明信片　·　"+card.name);
+      if (Shores.hidden.includes(card)) notify("秘境明信片　·　"+card.name);
+      else if (Shores.detours.includes(card)) notify("支路明信片　·　"+card.name);
       else notify(n === 4 ? "集齐四岸　·　按 J 保存纪念卡" : "新印章　·　" + card.name + "　" + n + " / 4");
       save();
     }
@@ -568,23 +569,27 @@ function pageNotes() {
   }
   if (Tale.solo(s.thread))
     entry("风与远方", ["寻找四季中散落的思念。", "把家书和照片带给时屿的父母。", "继续未走完的路。"]);
-  const side=Shores.detours.filter(card=>s.cards.includes(card.name));
-  const detours=entry("小路拾遗　"+side.length+" / 4",
-    ["四条小路各藏一张明信片。点地点开始指路，收齐后可以保存纪念卡。"]);
-  for (const card of Shores.detours) {
-    const button=document.createElement("button");
-    button.className="sideCard";
-    button.textContent=(side.includes(card)?"✓ ":"○ ")+Shores.areas[card.area]+" · "+card.name;
-    button.onclick=()=>guideTo(card.id);
-    detours.append(button);
+  function journalDeck(deck,title,id,description) {
+    const collected=deck.filter(card=>s.cards.includes(card.name));
+    const section=entry(title+"　"+collected.length+" / "+deck.length,[description]);
+    for (const card of deck) {
+      const button=document.createElement("button");
+      button.className="sideCard";
+      button.textContent=(collected.includes(card)?"✓ ":"○ ")+Shores.areas[card.area]+" · "+card.name;
+      button.onclick=()=>guideTo(card.id);
+      section.append(button);
+    }
+    if (collected.length===deck.length) {
+      const button=document.createElement("button");
+      button.id=id;
+      button.className="saveDeck";
+      button.textContent="保存"+title+"纪念卡";
+      button.onclick=()=>exportSheet(button,deck,title);
+      section.append(button);
+    }
   }
-  if (side.length===4) {
-    const button=document.createElement("button");
-    button.id="saveDetours";
-    button.textContent="保存小路拾遗纪念卡";
-    button.onclick=()=>exportSheet(button,Shores.detours,"小路拾遗");
-    detours.append(button);
-  }
+  journalDeck(Shores.detours,"小路拾遗","saveDetours","四条小路各藏一张明信片。点地点开始指路，收齐后可以保存纪念卡。");
+  journalDeck(Shores.hidden,"四季秘境","saveHidden","从小路的东口或西口进入秘境。点地点指路，收齐四张可保存纪念卡。");
   entry(...Lantern.note(s));
   rubbing.journal(entry);
   Relay.journal(s,entry,guideTo,loadArt,downloadPNG);
@@ -711,7 +716,7 @@ function pause(v) {
 }
 function lakeSound() {
   return (visit?.spot.id === "lake" && visit.stage === "stay") ||
-    ["summer", "shoal", "ferry", "mill", "creek", "grotto", "onsen"].includes(s.area);
+    ["summer", "shoal", "ferry", "mill", "creek", "grotto", "onsen", "reef", "falls"].includes(s.area);
 }
 function setPhoto(v) {
   photoMode = v;

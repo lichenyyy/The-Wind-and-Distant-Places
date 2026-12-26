@@ -1,4 +1,4 @@
-"""All sixteen route buttons, shortcuts, companion and map races."""
+"""All twenty route buttons, shortcuts, companion and map races."""
 from pathlib import Path
 import os
 from browser import session, use_local_files
@@ -43,7 +43,7 @@ with session() as (browser,url):
     key('m')
     key('b')
     tick(4)
-    assert p.locator('#stopList button').count()==16
+    assert p.locator('#stopList button').count()==20
     assert p.evaluate("""() => [...stopList.children].every(button=>{
       const b=button.getBoundingClientRect();
       return button.clientWidth>=button.scrollWidth-1 &&
@@ -93,5 +93,5 @@ with session() as (browser,url):
     key('Enter')
     arrived('quay',960)
     assert p.evaluate('s.together && s.wait.area==="quay"')
-    print('PASS 16 touch targets, guide overlay, return to waiting companion, visit lock, keyboard, party')
+    print('PASS 20 touch targets, guide overlay, return to waiting companion, visit lock, keyboard, party')
     p.close()

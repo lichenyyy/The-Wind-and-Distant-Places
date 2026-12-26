@@ -177,11 +177,86 @@ const ShoreLife = (() => {
     g.globalCompositeOperation="lighter";
     for (const [x,y] of [[274,161],[541,264],[1996,363]]) puff(g,x,y,66,.33+.09*sin(x+t*2));
   }
+  function butterflies(g,t) {
+    for (let i=0;i<7;i++) {
+      const a=t*(1+i*.031)+i*53;
+      g.save();
+      g.translate(314+i*236+92*sin(a)+16*sin(2.3*a),326+67*cos(1.32*a)+9*sin(4*a));
+      g.rotate(.3+.48*sin(2*a));
+      const wing=.16+.84*Math.abs(sin(a*12));
+      g.scale(wing,1);
+      for (const side of [-1,1]) {
+        g.fillStyle=i%2?"#fff6ad":"#fff7e8";
+        g.strokeStyle="#845034";g.lineWidth=.8;
+        g.beginPath();g.ellipse(5*side,-3,4,7,.74*side,0,2*PI);g.fill();g.stroke();
+        g.beginPath();g.ellipse(4*side,3,3,4,-.31*side,0,2*PI);g.fill();g.stroke();
+      }
+      g.fillStyle="#633830";g.fillRect(-.9,-3,1.8,8);
+      g.restore();
+    }
+  }
+  function shoal(g,t) {
+    // Fish weave around two outcrops, turning as their horizontal speed falls.
+    for (let i=0;i<15;i++) {
+      const a=t*.52+i*.13;
+      const x=1075+313*sin(a)+48*sin(i*3);
+      const y=406+38*sin(a*2)+22*cos(i*5+t*.6);
+      g.save();
+      g.translate(x,y);
+      g.scale(Math.tanh(6*cos(a))*(.8+.27*sin(i*36)),.84);
+      g.rotate(.12*sin(t*6+i*.72));
+      g.globalAlpha=.72;
+      g.fillStyle=i%4===0?"#ffc758":"#09607a";
+      g.beginPath();
+      g.ellipse(0,0,10,4,.04,0,2*PI);
+      const tail=-14+2*cos(12*t+i);
+      g.moveTo(-7,0);g.lineTo(tail,-4);g.lineTo(tail,4);g.closePath();g.fill();
+      g.fillStyle="#dffff9";g.fillRect(4,-2,1.7,1.7);
+      g.restore();
+    }
+  }
+  function harvestNight(g,t) {
+    chimney(g,237,282,t,true,0);
+    for(let i=0;i<9;i++) {
+      const u=(t*.046+i*.618)%1;
+      const x=1150+((i*83)%300)-90*u+12*sin(7*u+i), y=328-249*u;
+      const a=sin(u*PI);
+      g.save();
+      g.translate(x,y);g.rotate(.12*cos(2*t+i));
+      g.globalAlpha=a;
+      g.fillStyle="#ff8e49";g.fillRect(-4,-6,8,11);
+      g.fillStyle="#fff1a9";g.fillRect(-3,-3,6,7);
+      puff(g,0,0,11,a*.52);
+      g.restore();
+    }
+    g.globalCompositeOperation="lighter";
+    puff(g,270,449,64,.35+.09*sin(11*t)+.13*cos(8*t));
+    for (const [x,y] of [[511,85],[706,102],[910,52],[1588,63],[1807,104],[2012,115]])
+      puff(g,x,y,72,.19+.07*sin(t*2+x));
+  }
+  function ice(g,t) {
+    for(let i=0;i<16;i++){
+      const u=(i*.618+t*.18)%1;
+      puff(g,1085+i*21+37*u,468-u*48,44+39*u,.22*sin(PI*u));
+    }
+    g.globalCompositeOperation="lighter";
+    for (const [x,y] of [[818,313],[1079,186],[1165,124],[1264,367],[1479,145],[1583,248],[1735,107],[1801,229],[1901,131]]) {
+      const a=Math.max(0,cos(t*1.7+x))**12;
+      if (a<.04) continue;
+      puff(g,x,y,24,a*.54);
+      g.fillStyle="#e8fbff";g.globalAlpha=a;
+      g.fillRect(x-.9,y-12*a,1.8,24*a);g.fillRect(x-7*a,y-.75,14*a,1.5);
+    }
+  }
   function scene(g,area,t,cam,wide,light=0,steam=0) {
     g.save();
     g.translate(-cam,0);
     const onScreen=x=>wide || (x>cam-230 && x<cam+1530);
     switch(area) {
+      case "glasshouse": butterflies(g,t); break;
+      case "reef": shoal(g,t); break;
+      case "fair": harvestNight(g,t); break;
+      case "falls": ice(g,t); break;
       case "creek":
         if (onScreen(444)) cascade(g,432,389,17,68,t);
         if (onScreen(1819)) puff(g,1835,303,50,.22+.11*cos(2*t));

@@ -79,7 +79,8 @@ const Passport = (() => {
     g.strokeRect(26,26,1868,1228);
     g.fillStyle = "#214745";
     g.font = "bold 54px " + serif;
-    g.fillText(deck === Shores.stamps ? "四 季 湖　·　四 岸 漫 游" : "四 季 湖　·　小 路 拾 遗",75,112);
+    g.fillText(deck === Shores.stamps ? "四 季 湖　·　四 岸 漫 游" :
+      deck === Shores.hidden ? "四 季 湖　·　四 季 秘 境" : "四 季 湖　·　小 路 拾 遗",75,112);
     g.font = "30px " + serif;
     g.fillStyle = "#866439";
     g.textAlign = "right";

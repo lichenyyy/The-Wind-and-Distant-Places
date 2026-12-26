@@ -13,7 +13,7 @@ const { Traveller, Chapter, Shores, Company, Atlas, Journey, Guide, Circuit } = 
 );
 
 const regions = Object.keys(Chapter.areas);
-assert.equal(regions.length, 16);
+assert.equal(regions.length, 20);
 let total = 0;
 for (const area of regions) {
   const [lo, hi] = Chapter.bounds(area);
@@ -41,7 +41,16 @@ for (const area of regions) {
   }
   assert.equal(seen.size, regions.length);
 }
-assert.equal(total, 8440 + 11 * 1980);
+assert.equal(total, 8440 + 15 * 1980);
+for (const area of Shores.hidden.map(card=>card.area)) {
+  const [west,east]=Chapter.gates.filter(g=>g.area===area);
+  assert.equal(west.to,east.to);
+  // The opposite gate has the same name but is not the instructed exit.
+  const target=Guide.places.find(p=>p.area===west.to && p.x<west.y);
+  const s={area,x:west.x,guide:target.id,story:[]};
+  assert.equal(Guide.next(s).step,west);
+  assert.doesNotMatch(Guide.describe(s,east),/按 E/);
+}
 for (const [area, id, x, r] of Shores.stops) {
   for (const offset of [-r, 0, r]) assert.equal(Chapter.nearest({area, x:x+offset}).id, id);
   for (const together of [true,false]) {
@@ -138,6 +147,7 @@ for (const dest of Guide.places) {
           break;
         }
         assert.equal(near?.to,step.to);
+        assert.equal(near.x,step.x);
         assert.match(Guide.describe(current,near),/按 E/);
         current.area=near.to;
         current.x=near.y;
@@ -146,7 +156,7 @@ for (const dest of Guide.places) {
     }
   }
 }
-console.log("PASS",walks,"directed walking routes from all sixteen areas");
+console.log("PASS",walks,"directed walking routes from all twenty areas");
 
 assert.deepEqual(Object.keys(Circuit.stops).sort(),regions.sort());
 for (const area of regions) {
@@ -167,4 +177,4 @@ for (const area of regions) {
     assert.ok(destination.x>=lo && destination.x<=hi);
   }
 }
-console.log("PASS 16 stops, 240 guided walks and 240 return positions");
+console.log("PASS 20 stops, 380 guided walks and 380 return positions");

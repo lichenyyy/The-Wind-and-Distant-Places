@@ -66,7 +66,7 @@ const Guide = (() => {
     if (!step.to && spot?.id===(target.chat||target.id))
       return "到了　·　"+(target.chat?"Q 聊聊":Rubbings.ids.includes(target.id)?"R 拓印 · E 停留":"E 停留");
     const label=step.to ? step.title : target.label;
-    if (step.to && spot?.to===step.to) return "按 E　·　"+label;
+    if (step.to && spot?.to===step.to && spot.x===step.x) return "按 E　·　"+label;
     return (s.x<step.x?"向右 →　":"← 向左　")+label;
   }
   function choices(select,s) {

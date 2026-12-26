@@ -81,6 +81,7 @@ const SpringSound = (() => {
   const themes = {
     summer:"summer", shoal:"summer", autumn:"autumn",
     mill:"autumn", winter:"winter", peak:"winter",
+    reef:"summer", fair:"autumn", falls:"winter",
     grotto:"summer", terrace:"autumn", onsen:"winter",
   };
   const soundscapes = {
@@ -230,10 +231,10 @@ const SpringSound = (() => {
   }
   function breeze() {
     if (!context) return;
-    const snow = terrain === "winter" || terrain === "peak" || terrain === "onsen";
-    const field = terrain === "autumn" || terrain === "mill" || terrain === "terrace";
+    const snow = terrain === "winter" || terrain === "peak" || terrain === "onsen" || terrain === "falls";
+    const field = terrain === "autumn" || terrain === "mill" || terrain === "terrace" || terrain === "fair";
     const rain = weather && !snow && !field;
-    const heavy = rain && ["summer", "shoal", "grotto"].includes(terrain);
+    const heavy = rain && ["summer", "shoal", "grotto", "reef"].includes(terrain);
     let level = 0;
     if (snow) level = (terrain === "peak" ? .37 : .23) + (weather ? .11 : 0);
     if (field) level = weather ? .25 : .11;
@@ -273,6 +274,7 @@ const SpringSound = (() => {
   const surfaces = {
     road: [740,.055,.108], ridge: [680,.06,.14], square: [520,.045,.11],
     pavilion: [1280,.045,.17], ferry: [640,.06,.107], quay: [310,.105,.12],
+    glasshouse:[775,.052,.098], reef:[285,.104,.126], fair:[552,.059,.114], falls:[2120,.042,.217],
     creek:[665,.065,.1], grotto:[1260,.045,.14], terrace:[1530,.045,.15], onsen:[315,.095,.12],
     summer: [295,.12,.13], shoal: [1330,.052,.17], autumn: [1610,.04,.17],
     mill: [970,.045,.18], winter: [2200,.043,.205], peak: [1890,.051,.19],

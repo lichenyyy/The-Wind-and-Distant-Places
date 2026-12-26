@@ -19,6 +19,10 @@ const Shores = (() => {
     grotto: [1, "蓝潮洞"],
     terrace:[2, "柿子坡"],
     onsen:  [3, "雪中温泉"],
+    glasshouse: [0, "蔷薇温室"],
+    reef:   [1, "珊瑚浅湾"],
+    fair:   [2, "丰收夜市"],
+    falls:  [3, "冰瀑谷"],
   };
   const port = area => ports[routes[area]?.[0] ?? 0];
   const wide = area => Object.hasOwn(routes, area);
@@ -42,6 +46,18 @@ const Shores = (() => {
     ["winter", 785, "onsen", left, "雪中温泉", "雪夜灯街"],
     ["onsen", right, "peak", 790, "云上灯塔", "雪中温泉"],
   ];
+  // Each garden has two doors on the same lane. Entering from the east
+  // lands at the far end, so a return trip never requires retracing a walk.
+  const gardens = [
+    ["creek", 760, "glasshouse", 1450],
+    ["grotto", 750, "reef", 1400],
+    ["terrace", 795, "fair", 1460],
+    ["onsen", 750, "falls", 1410],
+  ];
+  for (const [parent,west,area,east] of gardens) {
+    links.push([parent,west,area,left,areas[area]+"西",areas[parent]+"西"]);
+    links.push([area,right,parent,east,areas[parent]+"东",areas[area]+"东"]);
+  }
   // Short side stories are independent of the chapter clock. A solo walker
   // never hears dialogue from a companion who stayed on another shore.
   const stops = [], scenes = {}, cards = [], vistas = {};
@@ -135,7 +151,7 @@ const Shores = (() => {
   stop("terrace", 350, "drying", "檐下的日历", "数晒柿子的绳结",
     "每根绳子挂十二只柿子。最靠窗的这串只剩十一个。",
     "少的是哪一个月？", "就是今天。我的手指上还有糖霜呢。");
-  stop("terrace", 1280, "sundial", "梯田留晚照", "沿着田埂找落日",
+  stop("terrace", 1270, "sundial", "梯田留晚照", "沿着田埂找落日",
     "太阳从这块田滑进下一块田，再滚到湖里。好像有人把一枚铜钱存进了水里。",
     "要许个愿吗？", "这么大一枚，够我们一人许一个。", "山下的湖面替我们存了一枚金色的太阳。");
   stop("terrace", 1845, "ladder", "写在梯子上的身高", "寻找梯边的刻痕",
@@ -151,6 +167,43 @@ const Shores = (() => {
     "木槽底下包了稻草。", "难怪。它是裹着被子下山的。");
   const detours=cards.slice(stamps.length);
 
+  stop("glasshouse", 336, "wateringCan", "一场小雨", "借用铜水壶",
+    "水壶嘴上的小孔堵住了一个。浇出来的雨里，刚好有一块地方给蚂蚁躲雨。",
+    "它往左走了。", "那我也往左挪一点。");
+  stop("glasshouse", 1090, "roseWindow", "花窗里的湖", "推开蔷薇花窗",
+    "有人在玻璃上描了一条细白线。我把下巴搁在窗框上，才发现那是远山的轮廓。",
+    "往我这边挪一点。", "咦，这里还画了一条船，正好停在湖心。", "趴在窗台上，能看见一条白船开进花丛。");
+  stop("glasshouse", 1810, "bouquet", "倒挂的春天", "挑一束干花",
+    "屋梁上每束花都系着一枚小纸签。翻到背面，写的是它开得最好的那一天。");
+
+  stop("reef", 396, "outrigger", "黄帆的影子", "看黄帆小船",
+    "船底下藏着一条小鱼。船往哪儿漂，它就往哪儿躲。",
+    "它在乘凉呢。", "那我们往后退一点，别把它的太阳伞吓跑了。");
+  stop("reef", 1190, "seaArch", "海上的门", "从珊瑚礁望向石拱门",
+    "每朵白云穿过那道石门，都会在水里再走一趟。",
+    "刚才一艘船也从那里过去了。", "我看到了。水里的那艘，帆是朝下的。", "云从石门经过，两边都是晴天。");
+  stop("reef", 1830, "lifebuoy", "晒网的午后", "翻看渔屋前的竹篓",
+    "竹篓里有两枚一样大的贝壳。扣在一起，正好装下半勺海。");
+
+  stop("fair", 365, "chestnuts", "纸袋里的火", "等一炉糖炒栗子",
+    "刚出锅的栗子，隔着纸袋都烫手。我赶紧换了只手，又换了一只。",
+    "还可以换到我手里。", "嗯？怎么换回来的时候，少了一颗？");
+  stop("fair", 1220, "moonBridge", "月亮赶集", "倚栏看河上的灯",
+    "桥上挂了好多灯。月亮也来赶集，挤不下，就坐在桥洞里。",
+    "水一动，它就碎了。", "你等一等。瞧，又凑圆了。", "每过一条船，桥洞里的月亮就重新圆一次。");
+  stop("fair", 1775, "pinwheel", "麦秆风车", "试试摊上的纸风车",
+    "最小的风车转得最快。卖风车的人说，它还没见过这么热闹的秋天。");
+
+  stop("falls", 364, "snowHut", "屋檐下的雪", "在山屋前听落雪",
+    "小屋门前的雪扫得干干净净，只有一串松鼠脚印，被主人小心绕开了。",
+    "扫帚也还在这儿。", "咱们帮忙把台阶上的雪扫一遍吧。");
+  stop("falls", 1110, "iceCurtain", "冻住的瀑布", "在冰瀑下听水",
+    "我以为整条瀑布都睡着了。凑近听，冰底下还有水在赶路。",
+    "它会流到哪儿去？", "往山下。说不定春天就流到那只铜水壶里了。", "冰底下的水，正悄悄往春天赶。");
+  stop("falls", 1820, "iceBell", "冰做的钟", "听岩檐下的冰滴",
+    "两根冰柱交替着滴水。一声清，一声脆。中间空出来的那一拍，是北风。");
+  const hidden=cards.slice(stamps.length+detours.length);
+
   function choose(s, id) {
     return s.together && scenes[id + "Pair"] ? id + "Pair" : id;
   }
@@ -161,5 +214,5 @@ const Shores = (() => {
     const [, , x, r, label] = remaining.sort((a,b) => Math.abs(a[2]-s.x) - Math.abs(b[2]-s.x))[0];
     return (Math.abs(x-s.x) <= r ? "就在这里按 E，" : x > s.x ? "往右走，" : "往左走，") + label + "。";
   }
-  return { port, ports, wide, areas, width, links, stops, scenes, cards, stamps, detours, vistas, choose, done, hint };
+  return { port, ports, wide, areas, width, links, stops, scenes, cards, stamps, detours, hidden, vistas, choose, done, hint };
 })();
