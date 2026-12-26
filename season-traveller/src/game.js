@@ -192,9 +192,13 @@ function guideTo(id) {
   if (reading) journal(false);
   guideStep(nearby());
 }
+// Some browsers notify observers even for identical hidden attributes.
+function setHidden(element, hidden) {
+  if (element.hidden!==hidden) element.hidden=hidden;
+}
 function guideStep(spot) {
   const target=Guide.resolve(s.guide,s);
-  $("guide").hidden=!target || !!transition;
+  setHidden($("guide"),!target || !!transition);
   if (!target) return;
   const label=Chapter.areas[target.area]+" · "+target.label;
   const text=Guide.describe(s,spot);
@@ -516,7 +520,7 @@ function ambient(dt) {
   if (!id || visit) {
     if (visit?.seq === id) overheard.add(id);
     listening = "";
-    bubble.hidden = true;
+    setHidden(bubble,true);
     return;
   }
   if (!overheard.has(id)) {
@@ -525,14 +529,14 @@ function ambient(dt) {
     overheard.add(id);
   }
   if (listening !== id || socialClock > 10) {
-    bubble.hidden = true;
+    setHidden(bubble,true);
     return;
   }
   socialClock += dt * dialogueRate;
   const [, actor, line] = Chapter.scenes[id]
     .slice(1)
     .findLast(([at]) => at <= socialClock);
-  bubble.hidden = false;
+  setHidden(bubble,false);
   const txt = actor + "　" + line;
   if (bubble.textContent !== txt) bubble.textContent = txt;
 }
@@ -543,17 +547,15 @@ function underfoot(spot) {
   rubbing.offer(transition ? null : spot);
   const guest = localGuest(spot);
   const chat = $("chat");
-  chat.hidden = !guest || !!transition;
+  setHidden(chat,!guest || !!transition);
   if (guest) {
     const text = guest.seq ? "Q　"+guest.name+" · "+guest.action : "Q　和" + guest.name + "聊聊" + (s.story.includes(guest.id) ? "" : " · " + guest.item);
     if (chat.textContent !== text) chat.textContent = text;
   }
-  $("replay").hidden = !Tale.canJoin(s) || spot?.id !== "station";
-  if (!Tale.canJoin(s)) {
-    $("company").hidden = true;
-    return;
-  }
-  $("company").hidden = false;
+  const joined=Tale.canJoin(s);
+  setHidden($("replay"),!joined || spot?.id !== "station");
+  setHidden($("company"),!joined);
+  if (!joined) return;
   const txt = s.together ? "C　请时屿等候" : "C　时屿跟随";
   if ($("company").textContent !== txt) $("company").textContent = txt;
 }
@@ -1274,7 +1276,8 @@ function tick(now) {
     fps = Math.round(frames / fpsClock);
     frames = 0;
     fpsClock = 0;
-    $("status").textContent = `${fps} FPS · ${c.height}p`;
+    const status = `${fps} FPS · ${c.height}p`;
+    if ($("status").textContent !== status) $("status").textContent=status;
   }
   const near =
     s.area === "road" && places.find((p) => !p.area && Math.abs(p.x - s.x) < 110);

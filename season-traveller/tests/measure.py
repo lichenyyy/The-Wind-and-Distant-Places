@@ -51,6 +51,8 @@ with session() as (browser, url):
         print(json.dumps(result),flush=True)
         page.close()
 
+        if os.getenv("WIND_ROAD_ONLY") == "1":
+            continue
         # Repeat the run at a representative foreground-heavy point on each
         # shore. Restore the player via the same v4 migration as a normal load.
         skies = os.getenv("WIND_SKIES") == "1"

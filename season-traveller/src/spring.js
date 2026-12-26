@@ -111,7 +111,7 @@ const Spring = (() => {
     g.fillRect(-1, -1, 2, 2);
     g.restore();
   }
-  function distant(cam, t, high) {
+  function landscape(cam, t) {
     // Fixed overscan on both ends prevents the sky and peaks wrapping on a pan.
     stamp("sky", 720 - cam * 0.045, 409, 1450, 410);
     stamp(
@@ -150,6 +150,49 @@ const Spring = (() => {
     haze.addColorStop(1, "#e4ffff00");
     g.fillStyle = haze;
     g.fillRect(0, 90, W, 363);
+  }
+
+  // Only retain a single far plane after the camera comes to rest. Refresh
+  // before a cloud drifts half a stage pixel. Keep boats and water moving.
+  let horizon, lastCam, steady=0;
+  function releaseHorizon() {
+    horizon?.image?.close();
+    horizon=null;
+    steady=0;
+  }
+  function distant(cam, t, high, scale, reuse) {
+    if (!reuse || lastCam==null || Math.abs(cam-lastCam)>.002 ||
+        (horizon && horizon.scale!==scale)) {
+      releaseHorizon();
+      lastCam=cam;
+    } else steady++;
+    if (steady>=3 && typeof OffscreenCanvas!=="undefined" &&
+        (!horizon || (horizon.image && Math.abs(t-horizon.time)>=.16))) {
+      const main=g;
+      const previous=horizon?.layer;
+      horizon?.image?.close();
+      horizon={scale,time:t};
+      try {
+        const layer=previous || new OffscreenCanvas(W*scale,570*scale);
+        g=layer.getContext("2d",{alpha:false,willReadFrequently:true});
+        if (g && layer.transferToImageBitmap) {
+          g.setTransform(scale,0,0,scale,0,0);
+          g.fillStyle="#bde3f4";
+          g.fillRect(0,0,W,570);
+          landscape(cam,t);
+          if (!g.isContextLost?.()) {
+            horizon.image=layer.transferToImageBitmap();
+            horizon.layer=layer;
+          }
+        }
+      } catch (error) {
+        if (!(error instanceof DOMException)) throw error;
+      } finally {
+        g=main;
+      }
+    }
+    if (horizon?.image) g.drawImage(horizon.image,0,0,W,570);
+    else landscape(cam,t);
     stamp(
       "sail",
       554 - cam * 0.32 + 24 * Math.sin(t * 0.046),
@@ -589,8 +632,9 @@ const Spring = (() => {
     g.fillStyle = "#bde3f4";
     g.fillRect(0, 0, W, H);
     const main = s.area === "road";
+    if (!main) releaseHorizon();
     if (main) {
-      distant(cam, t, high);
+      distant(cam,t,high,scale,scale>=1 && !v && !lens && !s.print && !s.clean);
       lakeLife(cam, t);
       street(cam, scale, t, s, v);
     } else if (Shores.wide(s.area)) {

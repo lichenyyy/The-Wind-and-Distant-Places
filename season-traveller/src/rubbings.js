@@ -239,7 +239,7 @@ const Rubbings = (() => {
     dialog.oncancel=e=>{e.preventDefault();close();};
     function offer(spot) {
       const p=here(spot);
-      start.hidden=!p;
+      if (start.hidden!==!p) start.hidden=!p;
       if (!p) return;
       const label="R　"+(state.rubbings.includes(p.id)?"重拓":"拓印")+" · "+p.title;
       if (start.textContent!==label) start.textContent=label;
