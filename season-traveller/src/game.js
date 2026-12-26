@@ -478,6 +478,7 @@ function pageNotes() {
   if (Tale.solo(s.thread))
     entry("风与远方", ["寻找四季中散落的思念。", "把家书和照片带给时屿的父母。", "继续未走完的路。"]);
   entry(...Lantern.note(s));
+  Birds.journal(s,entry);
   entry("随身的小本子 · 十二张", ["一年一张，写给时屿。地址都空着，等我亲手交给他。"]);
   for (const id of s.poems) {
     const poem = Tale.poems[id];
@@ -538,6 +539,8 @@ function picture() {
     duo,
   });
   s.pictures = s.pictures.slice(-6);
+  const sighting = Birds.record(s,panorama,data);
+  if (sighting) notify(sighting);
   save();
 }
 
@@ -605,6 +608,8 @@ async function enterPanorama() {
     loadArt(view.asset, true),
     s.together && loadArt("view-shiyu", true),
     view.paper && loadArt(view.paper, true),
+    view.shore && loadArt("birds", true),
+    view.shore && loadArt("perches", true),
   ]);
   if (pendingPanorama === current) {
     pendingPanorama = null;
@@ -619,6 +624,8 @@ async function enterPanorama() {
   }
   panorama = Panorama.enter(current.spot.id, art[view.asset],
     s.together ? art["view-shiyu"] : null, art[view.paper]);
+  panorama.perches = view.shore && art.perches;
+  panorama.birds = panorama.perches && art.birds;
   $("panoramaTitle").textContent = view.title;
   panoramaCanvas.setAttribute("aria-label", view.title + "的第一视角风景");
   SpringSound.scene(true, false, s.area);
@@ -945,7 +952,14 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) opening?.pause();
 });
 function draw() {
-  if (panorama) return Panorama.paint(panoramaContext, panorama, reducedMotion.matches);
+  if (panorama) {
+    Panorama.paint(panoramaContext, panorama, reducedMotion.matches);
+    if (panorama.birds) {
+      const title = Panorama.views[panorama.spot].title + "　｜　" + Birds.hint(panorama);
+      if ($("panoramaTitle").textContent !== title) $("panoramaTitle").textContent = title;
+    }
+    return;
+  }
   if (opening) return opening.paint();
   Spring.draw(
     g,
@@ -1353,7 +1367,7 @@ function loadArt(n, optional = false) {
         const im = new Image();
         let tries = 0;
         im.onload = async () => {
-          if (!$("loading").hidden && !["edges","residents"].includes(n)) {
+          if (!$("loading").hidden && !["edges","residents","birds","perches"].includes(n)) {
             const bar = $("sceneProgress");
             bar.value++;
             $("bootText").textContent = "正在准备四季风景　" + Math.floor(100 * bar.position) + "%";
@@ -1371,7 +1385,7 @@ function loadArt(n, optional = false) {
           if (!optional && !errors.includes(n)) errors.push(n);
           resolve();
         };
-        const url = ((Shores.wide(n) || ["edges","residents"].includes(n)) ? "assets/art/shores/" : "assets/art/spring/") + n + ".webp";
+        const url = ((Shores.wide(n) || ["edges","residents","birds","perches"].includes(n)) ? "assets/art/shores/" : "assets/art/spring/") + n + ".webp";
         const revision = n.startsWith("view-") ? "?v=057" :
           n === "poses" || n === "crew" ? "?v=055" : "";
         im.src = window.springBundle?.[url] ?? url + revision;

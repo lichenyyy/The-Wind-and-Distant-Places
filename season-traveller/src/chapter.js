@@ -253,6 +253,7 @@ const Chapter = (() => {
       valid(w?.area) && Number.isFinite(w?.x)
         ? { area: w.area, x: clamp(w.area, w.x) }
         : { area: "road", x: 3530 };
+    s.birds = Birds.restore(a.birds);
     s.pictures = Array.isArray(a.pictures)
       ? a.pictures
           .filter(

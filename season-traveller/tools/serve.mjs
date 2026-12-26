@@ -28,15 +28,18 @@ if (built) {
   for (const name of ["stride", "visits", "chapter"])
     files.set("/" + name + ".mp4", "../docs/motion/" + name + ".mp4");
 }
+async function registerAssets() {
+  for (const dir of ["src", "assets/art/shores", "assets/art/spring", "assets/audio"]) {
+    for (const file of await readdir(new URL(dir, root), { withFileTypes: true })) {
+      if (file.isFile() && /^[\w-]+\.(?:css|js|webp|ogg|mp3)$/.test(file.name))
+        files.set("/" + dir + "/" + file.name, dir + "/" + file.name);
+    }
+  }
+}
 if (!built) {
   files.set("/childhood.html", "childhood.html");
   files.set("/dist/index.html", "dist/index.html");
-  for (const dir of ["src", "assets/art/shores", "assets/art/spring", "assets/audio"]) {
-    for (const file of await readdir(new URL(dir, root))) {
-      if (/^[\w-]+\.(?:css|js|webp|ogg|mp3)$/.test(file))
-        files.set("/" + dir + "/" + file, dir + "/" + file);
-    }
-  }
+  await registerAssets();
 }
 await readFile(new URL("index.html", root));
 createServer(async (req, res) => {
@@ -45,6 +48,8 @@ createServer(async (req, res) => {
   if (!path || !["GET", "HEAD"].includes(req.method))
     return res.writeHead(404).end();
   try {
+    // Discover new art and scripts on reload without serving arbitrary paths.
+    if (!built && path === "index.html") await registerAssets();
     const data = await readFile(new URL(path, root));
     const headers = {
       "Content-Type": types[path.split(".").pop()],

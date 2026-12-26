@@ -183,6 +183,7 @@ const Panorama = (() => {
     if (!still && !shore) blossoms(ctx, view);
     ctx.restore();
 
+    if (view.birds) Birds.paint(ctx,view);
     if (view.companion) {
       const image = view.companion;
       const portraitHeight = height * .88;

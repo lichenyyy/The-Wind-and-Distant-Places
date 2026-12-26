@@ -109,13 +109,23 @@ with session() as (browser, url):
             if id in ["wake", "firefly", "harvest", "firstLight"]:
                 key("v")
                 p.wait_for_function("!!__windDebug().panorama", polling=40)
-                key("d")
-                key("d")
+                assert "寻找" in p.locator("#panoramaTitle").inner_text()
+                if id == "wake":
+                    key("p")
+                    with p.expect_download():
+                        key("Space")
+                    key("Escape")
+                    assert p.evaluate("Object.keys(s.birds)") == []
+                pan = "a" if id in ("wake","firstLight") else "d"
+                key(pan)
+                key(pan)
                 tick(12)
+                assert "入镜" in p.locator("#panoramaTitle").inner_text()
                 shot(id + "-panorama")
                 key("p")
                 with p.expect_download() as download:
                     key("Space")
+                assert p.evaluate("id => s.birds[id] === s.pictures.at(-1).data", id)
                 assert struct.unpack(">II", download.value.path().read_bytes()[16:24]) == (1920,1080)
                 key("Escape")
                 key("Escape")
@@ -132,7 +142,7 @@ with session() as (browser, url):
         print("PASS", area, "walking, visits and exit", flush=True)
     assert state()["poems"] == ["spring","summer","autumn","winter"]
     assert len(state()["cards"]) == 5
-    assert state()["pictures"] == 4
+    assert state()["pictures"] == 5
     key("c")
     key("m")
     key("q")
@@ -142,10 +152,15 @@ with session() as (browser, url):
     p.reload(timeout=90000)
     boot()
     assert state()["wait"]["area"] == "ferry" and not state()["together"]
-    assert state()["pictures"] == 4 and len(state()["cards"]) == 5
+    assert state()["pictures"] == 5 and len(state()["cards"]) == 5
     key("j")
     p.wait_for_function("!!art.peak", polling=40)
     shot("journal")
+    assert "观鸟册　4 / 4" in p.locator("#chapters").inner_text()
+    assert p.evaluate("Object.keys(s.birds).length") == 4
+    p.locator("#chapters details").filter(has_text="观鸟册").locator("summary").evaluate("el=>el.click()")
+    p.wait_for_function("Array.from(document.querySelectorAll('#chapters details[open] img')).filter(a=>a.naturalWidth===384).length===4",polling=50)
+    shot("birds")
     key("m")
     key("3")
     arrive("autumn")

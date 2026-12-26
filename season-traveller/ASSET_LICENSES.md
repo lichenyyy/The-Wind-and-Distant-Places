@@ -176,3 +176,9 @@
 ## 0.6.3 · 四岸居民 · 2026-12-26
 
 `assets/art/shores/residents.webp` 来自本项目用 OpenAI 图像生成工具制作的透明原稿 exec-5cfe4597-b848-416e-8579-1b9820a53e33。用 ImageMagick 按质量 91 转为 1774 × 887 WebP，保留透明通道。依次取出检票员、夏栖、邮差、白岑的全身像。旧灯亭新挂的纸灯和灯穗由 Canvas 代码绘制。
+
+## 0.6.4 · 四季寻鸟 · 2026-12-26
+
+`assets/art/shores/birds.webp` 来自本项目用 OpenAI 图像生成工具制作的 1254 × 1254 透明原稿 exec-ea3fa3a2-9c49-4c75-bf4e-b463df8dd630。用 ImageMagick 转成质量 89 的 WebP。四格分别用于绣眼鸟、夜鹭、树麻雀、长尾山雀的游戏近景。插画用于游戏，不能作为物种鉴定依据。
+
+`assets/art/shores/perches.webp` 为本项目使用 OpenAI 图像生成工具制作的 1254 × 1254 透明原稿 exec-8601f366-da7e-4575-a70e-e089836a026d，经 ImageMagick 以质量 86 转换。分别取出花枝、系船桩、麦穗木柱与积雪松枝，按摄影角度绘制前景。
