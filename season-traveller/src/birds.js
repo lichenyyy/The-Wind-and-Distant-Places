@@ -41,12 +41,62 @@ const Birds = (() => {
     s.birds[view.spot] = data;
     return f.bird.name + "　·　已收进观鸟册　" + Object.keys(s.birds).length + " / 4";
   }
-  function journal(s,entry) {
+  // Layout the player's own 384 x 216 journal captures at their full aspect.
+  // The original full-size PNGs stay in the browser's downloads.
+  function folio(photos) {
+    const page=document.createElement("canvas");
+    page.width=1360;page.height=1200;
+    const g=page.getContext("2d");
+    const serif='"Noto Serif CJK SC",SimSun,serif';
+    const text=(label,x,y,size,color="#274948",weight=500)=>{
+      g.fillStyle=color;
+      g.font=weight+" "+size+"px "+serif;
+      g.fillText(label,x,y);
+    };
+    g.fillStyle="#fbf6e8";g.fillRect(0,0,1360,1200);
+    g.strokeStyle="#bf9962";g.lineWidth=2;g.strokeRect(23,23,1314,1154);
+    text("四季湖观鸟册",71,105,55,"#203f3e",700);
+    text("寻枝的旅行手账     /     四岸留影",905,97,24);
+    for (let i=0;i<3;i++) {
+      const x=465+45*i,y=84-(i%2)*16;
+      g.strokeStyle="#426564";g.lineWidth=3;
+      g.beginPath();g.moveTo(x-16,y-8);
+      g.quadraticCurveTo(x-4,y-6,x,y+3);
+      g.quadraticCurveTo(x+8,y-9,x+17,y-10);
+      g.stroke();
+    }
+    for (const [i,[id,b]] of Object.entries(species).entries()) {
+      const x=70+644*(i%2),y=144+505*Math.floor(i/2);
+      const port=Shores.ports[i];
+      g.save();
+      g.shadowColor="#463b2238";g.shadowOffsetY=4;g.shadowBlur=12;
+      g.fillStyle="#fff";g.fillRect(x-9,y-9,594,342);
+      g.restore();
+      g.drawImage(photos[i],x,y,576,324);
+      g.fillStyle=port.color;
+      g.beginPath();g.arc(x+21,y+379,21,0,2*Math.PI);g.fill();
+      text("春夏秋冬"[i],x+9,y+388,24,"#fffdea",700);
+      text(b.name,x+58,y+390,33,port.color,700);
+      g.textAlign="right";
+      text(Shores.vistas[id].title,x+576,y+388,23);
+      g.textAlign="left";
+      const split=b.note.indexOf("。");
+      const line=split===b.note.length-1 ? b.note.indexOf("，")+1 : split+1;
+      text(b.note.slice(0,line),x,y+433,23);
+      text(b.note.slice(line),x,y+468,23);
+    }
+    return page;
+  }
+  function journal(s,entry,route,download) {
     const list = Object.entries(species);
     const chapter = entry("观鸟册　" + Object.keys(s.birds).length + " / 4",
-      ["在以下四处按 E 停稳，按 V 环顾。找到鸟儿后按 P，再按空格保存照片。"]);
+      ["点地名指路。到达后按 E 停稳，按 V 环顾。鸟儿入镜后按 P，再按空格保存照片。四种集齐后可导出纪念页。"]);
+    const photos=[];
     for (const [id,b] of list) {
-      const label = document.createElement("p");
+      const label = document.createElement("button");
+      label.className="sideCard";
+      label.dataset.bird=id;
+      label.onclick=()=>route(id);
       const photo = s.birds[id];
       label.textContent = (photo ? "✓ " : "○ ") + Shores.vistas[id].title +
         "　" + (photo ? b.name : b.side < 0 ? "向左看" : "向右看");
@@ -59,7 +109,31 @@ const Birds = (() => {
       const caption = document.createElement("p");
       caption.textContent = b.note;
       chapter.append(image,caption);
+      photos.push(image);
     }
+    if (photos.length!==list.length) return;
+    const save=document.createElement("button");
+    save.id="saveBirds";
+    save.className="saveDeck";
+    save.textContent="保存观鸟纪念页";
+    save.onclick=async()=>{
+      save.disabled=true;
+      try {
+        for (const [i,image] of photos.entries()) {
+          try {
+            await image.decode();
+          } catch {
+            save.textContent=list[i][1].name+"的照片无法读取，请重新拍摄";
+            return;
+          }
+          if (!save.isConnected || !chapter.open) return;
+        }
+        download(folio(photos),"四季旅人-四季湖观鸟册.png");
+      } finally {
+        save.disabled=false;
+      }
+    };
+    chapter.append(save);
   }
   // Crop, anchor at the feet and scale the perch independently of the bird.
   // The snow branch extends slightly past the middle of the atlas.

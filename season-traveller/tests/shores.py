@@ -187,6 +187,15 @@ with session() as (browser, url):
     p.locator("#chapters details").filter(has_text="观鸟册").locator("summary").evaluate("el=>el.click()")
     p.wait_for_function("Array.from(document.querySelectorAll('#chapters details[open] img')).filter(a=>a.naturalWidth===384).length===4",polling=50)
     shot("birds")
+    with p.expect_download() as book:
+        p.locator("#saveBirds").dispatch_event("click")
+    sheet=out/"birds.png"
+    book.value.save_as(sheet)
+    assert struct.unpack(">II",sheet.read_bytes()[16:24])==(1360,1200)
+    p.locator('[data-bird="harvest"]').dispatch_event("click")
+    assert p.evaluate("s.guide==='harvest' && !reading && !following")
+    key("j")
+    print("PASS four real bird captures, folio and return guidance",flush=True)
     key("m")
     key("3")
     arrive("autumn")

@@ -633,7 +633,7 @@ function pageNotes() {
   entry(...Lantern.note(s));
   rubbing.journal(entry);
   Relay.journal(s,entry,guideTo,loadArt,downloadPNG);
-  Birds.journal(s,entry);
+  Birds.journal(s,entry,guideTo,downloadPNG);
   entry("随身的小本子 · 十二张", ["一年一张，写给时屿。地址都空着，等我亲手交给他。"]);
   for (const id of s.poems) {
     const poem = Tale.poems[id];

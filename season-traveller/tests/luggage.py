@@ -45,6 +45,11 @@ with session() as (browser,url):
         boot(area)
     page.goto(url,timeout=90000)
     boot('mill')
+    key("j")
+    assert page.locator("#saveBirds").count()==0
+    page.locator('[data-bird="firstLight"]').dispatch_event("click")
+    assert page.evaluate("s.guide==='firstLight' && !reading")
+    page.locator("#guide").dispatch_event("click")
     key("Escape")
     page.screenshot(path=out/"settings.jpg")
     with page.expect_download() as d:
