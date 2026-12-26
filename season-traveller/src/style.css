@@ -1105,3 +1105,19 @@ main { width:min(100vw,177.77777vh); width:min(100vw,177.77777dvh); }
   display:block;
   margin:.5em auto;
 }
+#chat {
+  position:absolute;
+  top:16%;
+  right:3%;
+  padding:.55em 1em;
+  font:600 1.22cqw var(--serif);
+  color:#fff4cc;
+  background:#11443fe8;
+  border:1px solid #f5ce86;
+  border-radius:1.6em;
+  pointer-events:auto;
+}
+#chat:hover, #chat:focus-visible {background:#833e28}
+@media (pointer:coarse) {
+  #chat {top:20%;min-height:32px;font-size:clamp(11px,1.85cqw,16px)}
+}

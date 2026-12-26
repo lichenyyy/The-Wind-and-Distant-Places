@@ -253,6 +253,15 @@ function finishSequence(v) {
     Company.join(s);
   }
   archive(id);
+  if (first && v.spot.errand) {
+    const material = Lantern.residents[s.area].item;
+    SpringSound.foley("paper");
+    notify(Lantern.completed(s) ? "四样材料齐了　·　回樱花林旧灯亭挂灯" : "已收好　·　" + material);
+  }
+  if (first && id === "fourLights") {
+    SpringSound.phrase("bell");
+    notify("四季灯　·　已挂在旧灯亭");
+  }
   if (id === "summit" && first) {
     leave();
     mapOpen(true, true);
@@ -432,8 +441,15 @@ function ambient(dt) {
   const txt = actor + "　" + line;
   if (bubble.textContent !== txt) bubble.textContent = txt;
 }
-function underfoot() {
-  $("replay").hidden = !Tale.canJoin(s) || nearby()?.id !== "station";
+function underfoot(spot) {
+  const guest = Lantern.offer(s, spot);
+  const chat = $("chat");
+  chat.hidden = !guest || !!transition;
+  if (guest) {
+    const text = "Q　和" + guest.name + "聊聊" + (s.story.includes(guest.id) ? "" : " · " + guest.item);
+    if (chat.textContent !== text) chat.textContent = text;
+  }
+  $("replay").hidden = !Tale.canJoin(s) || spot?.id !== "station";
   if (!Tale.canJoin(s)) {
     $("company").hidden = true;
     return;
@@ -461,6 +477,7 @@ function pageNotes() {
   }
   if (Tale.solo(s.thread))
     entry("风与远方", ["寻找四季中散落的思念。", "把家书和照片带给时屿的父母。", "继续未走完的路。"]);
+  entry(...Lantern.note(s));
   entry("随身的小本子 · 十二张", ["一年一张，写给时屿。地址都空着，等我亲手交给他。"]);
   for (const id of s.poems) {
     const poem = Tale.poems[id];
@@ -740,6 +757,11 @@ function interact(replay = false) {
     return;
   }
   let spot = nearby();
+  if (replay === "chat") {
+    const guest = Lantern.offer(s, spot);
+    if (!guest) return;
+    spot = { ...spot, errand:guest.id, zoom:.64, depth:26 };
+  }
   if (replay === true && spot?.id === "station" && Tale.canJoin(s))
     spot = { ...spot, reunion: true, replay: true };
   if (spot?.kind === "path") {
@@ -1035,7 +1057,7 @@ function tick(now) {
   if ($("action").textContent !== label) $("action").textContent = label;
   const recorded = !spot && (!near || s.cards.includes(near.name));
   if ($("discovery").hidden !== recorded) $("discovery").hidden = recorded;
-  underfoot();
+  underfoot(spot);
   const shore = Shores.port(s.area);
   const tag = shore.name + " · " + shore.side;
   if ($("shoreName").textContent !== tag) $("shoreName").textContent = tag;
@@ -1128,6 +1150,10 @@ addEventListener("keydown", (e) => {
     advance(true);
     return;
   }
+  if (k === "q" && !visit && Lantern.offer(s, nearby())) {
+    interact("chat");
+    return;
+  }
   if (k === "q" && !visit && !$("replay").hidden) {
     interact(true);
     return;
@@ -1188,6 +1214,7 @@ $("mapButton").onclick = $("openAtlas").onclick = () => mapOpen(true);
 $("closeMap").onclick = () => mapOpen(false);
 $("localMap").onclick = () => mapPage(false);
 $("worldMap").onclick = () => mapPage(true);
+$("chat").onclick = () => interact("chat");
 $("company").onclick = companion;
 $("discovery").onclick = interact;
 $("replay").onclick = () => interact(true);
@@ -1326,7 +1353,7 @@ function loadArt(n, optional = false) {
         const im = new Image();
         let tries = 0;
         im.onload = async () => {
-          if (!$("loading").hidden && n !== "edges") {
+          if (!$("loading").hidden && !["edges","residents"].includes(n)) {
             const bar = $("sceneProgress");
             bar.value++;
             $("bootText").textContent = "正在准备四季风景　" + Math.floor(100 * bar.position) + "%";
@@ -1344,7 +1371,7 @@ function loadArt(n, optional = false) {
           if (!optional && !errors.includes(n)) errors.push(n);
           resolve();
         };
-        const url = ((Shores.wide(n) || n === "edges") ? "assets/art/shores/" : "assets/art/spring/") + n + ".webp";
+        const url = ((Shores.wide(n) || ["edges","residents"].includes(n)) ? "assets/art/shores/" : "assets/art/spring/") + n + ".webp";
         const revision = n.startsWith("view-") ? "?v=057" :
           n === "poses" || n === "crew" ? "?v=055" : "";
         im.src = window.springBundle?.[url] ?? url + revision;
@@ -1355,6 +1382,7 @@ function loadArt(n, optional = false) {
 function loadArea(id, optional = false) {
   if (id === "road") return Promise.resolve();
   if (Shores.wide(id)) loadArt("edges", true);
+  if (Lantern.residents[id]) loadArt("residents", true);
   return loadArt(id, optional);
 }
 $("sceneProgress").max = ASSETS.length + (s.area === "road" ? 0 : 1);

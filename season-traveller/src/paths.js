@@ -106,6 +106,7 @@ const Paths = (() => {
       }
       case "pavilion": {
         stamp("pavilion", 720 - cam, 720, 1620, 720);
+        Lantern.lamp(g,cam,s.still ? 0 : t,s,v);
         const ring = v?.spot.id === "bell" ? v.pose : 0;
         for (let i = -1; i < 2; i++) {
           const x = 724 - cam + i * 54;

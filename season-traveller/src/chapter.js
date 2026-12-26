@@ -71,6 +71,8 @@ const Chapter = (() => {
       (p) => p.area === s.area && Math.abs(p.x - s.x) <= p.radius,
     );
     if (spot) return spot;
+    const stand = Lantern.stand(s);
+    if (stand) return stand;
     if (s.area === "mill" && Math.abs(s.x - 1758) <= 108)
       return { id: "millBox", kind: "mail", x: 1758, depth: 40, zoom: .36,
         focus: 898, cam: cam("mill",1758), label: "在银杏树下寄明信片" };
@@ -92,6 +94,7 @@ const Chapter = (() => {
   // The first line of each entry also names its journal foldout.
   const scenes = {
     ...Shores.scenes,
+    ...Lantern.scenes,
     letter: [
       "未寄出的明信片",
       [0, "寻枝", "一张、两张……十二张，全都好好地夹在这里。"],
@@ -213,6 +216,7 @@ const Chapter = (() => {
       s.story = s.story.filter((id) => id !== "flower");
     if (s.moments.includes("peony") && !s.story.includes("flower"))
       s.story.push("flower");
+    if (!Lantern.completed(s)) s.story = s.story.filter(id => id !== "fourLights");
     const legacy = a.version !== 4;
     if (legacy) {
       // v3 required the peony and the stationmaster. Never promote echo or
@@ -263,6 +267,7 @@ const Chapter = (() => {
   }
   function choose(s, v) {
     const done = (id) => s.story.includes(id);
+    if (v.spot.errand) return v.spot.errand;
     if (v.spot.kind === "mail") return null;
     if (Shores.wide(s.area)) return Shores.choose(s, v.spot.id);
     switch (v.spot.id) {
@@ -292,6 +297,9 @@ const Chapter = (() => {
   }
   function hint(s) {
     const done = (id) => s.story.includes(id);
+    if (Lantern.completed(s) && !done("fourLights")) return s.area === "pavilion"
+      ? "到风铃右边的屋檐下，按 E 挂起四季灯。"
+      : "材料齐了。回春谷樱花林，在旧灯亭右檐下挂起四季灯。";
     if (Shores.wide(s.area)) return Shores.hint(s);
     if (Tale.solo(s.thread)) return "风与远方 · 寻找散落的思念，找到时屿的父母，亲手送去家书。继续走未走完的路。";
     if (!done("meet")) {
