@@ -83,7 +83,11 @@ const SpringSound = (() => {
     mill:"autumn", winter:"winter", peak:"winter",
     grotto:"summer", terrace:"autumn", onsen:"winter",
   };
+  const soundscapes = {
+    creek: "creek-air", grotto: "grotto-air", terrace: "terrace-air", onsen: "onsen-air",
+  };
   const levels = new Map();
+  const selected = (type,area) => type==="music" ? themes[area] : soundscapes[area];
   function channel(id,filename) {
     const media = new Audio();
     media.preload = "none";
@@ -100,11 +104,11 @@ const SpringSound = (() => {
   channel("water",Tale.poems.lake.air);
   // Request one regional score only upon arrival. Keep the spring music
   // audible while the browser buffers or if the destination track fails.
-  function arrive(id) {
+  function arrive(id,type) {
     if (!id || channels.has(id)) return;
     levels.set(id,0);
-    volumes[id]="music";
-    const media = channel(id,Tale.poems[id].track);
+    volumes[id]=type;
+    const media = channel(id,type==="music" ? Tale.poems[id].track : id);
     media.onplaying = media.onwaiting = media.onerror = mix;
   }
   for (const id of ["ambience", "music", "effects", "narrator"]) {
@@ -131,13 +135,14 @@ const SpringSound = (() => {
     volume();
     effectsGain();
     const playing = active && !settings.mute && !document.hidden && !paused;
-    const theme = themes[terrain];
-    if (playing && settings.music) arrive(theme);
+    for (const type of ["music","ambience"]) {
+      if (playing && settings[type]) arrive(selected(type,terrain),type);
+    }
     // Keep both loops rolling at their own phase during a short detour.
     // Fade gains instead of seeking or restarting media at a path boundary.
     for (const [id, sound] of channels) {
       if (!playing || settings[volumes[id]] === 0 || sound.error ||
-          (levels.has(id) && id !== theme && levels.get(id) === 0)) {
+          (levels.has(id) && id !== selected(volumes[id],terrain) && levels.get(id) === 0)) {
         sound.pause();
         sound.volume = 0;
       } else if (sound.paused) {
@@ -157,28 +162,31 @@ const SpringSound = (() => {
       const step = dt * 1.25;
       blend += Math.sign(+lake - blend) * Math.min(Math.abs(+lake - blend), dt / 2.25);
       let more = blend !== +lake;
-      const song = channels.get(theme);
-      const available = song && !song.error && !song.paused && song.readyState >= 3;
-      let sum = 0;
+      // Crossfade the two buses independently. A missing ambient loop must
+      // neither duck the regional score nor silence the base stream.
+      const total = {music:0, ambience:0};
       for (const [id,level] of levels) {
-        const goal = id === theme && available ? 1 : 0;
+        const type=volumes[id], media=channels.get(id);
+        const current=id===selected(type,terrain);
+        const goal=current && !media.error && !media.paused && media.readyState>=3 ? 1 : 0;
         const diff = goal-level;
         const next = Math.abs(diff) <= dt/1.8 ? goal : level + Math.sign(diff)*dt/1.8;
         levels.set(id,next);
-        sum += next;
+        total[type]+=next;
         if (next !== goal) more = true;
-        if (!next && theme !== id) channels.get(id).pause();
+        if (!next && !current) media.pause();
       }
-      const spring = Math.sqrt(Math.max(0,1-sum));
       for (const [id, sound] of channels) {
         const type = volumes[id];
         const lakeGain = ["piano", "water"].includes(id) ? Math.sin(blend * Math.PI / 2) :
           blend === 1 ? 0 : Math.cos(blend * Math.PI / 2);
-        const gain = levels.has(id) ? Math.sqrt(levels.get(id)) :
-          lakeGain * (type === "music" ? spring : 1);
-        const target = playing ? (settings[type] / 100) * gain *
-          (id === "water" ? 0.37 : id === "ambience" ? 0.61 : 1) *
-          (type === "ambience" && ["winter","peak","onsen"].includes(terrain) ? 0 : 1) *
+        const local=levels.has(id);
+        const gain=local ? Math.sqrt(levels.get(id)) :
+          lakeGain*Math.sqrt(Math.max(0,1-total[type]));
+        const level=type==="music" ? 1 : local ? (id==="terrace-air" ? .49 : .79) :
+          (id==="water" ? .37 : .61);
+        const target = playing ? (settings[type] / 100) * gain * level *
+          (!local && type === "ambience" && ["winter","peak"].includes(terrain) ? 0 : 1) *
           (type === "music" ? (duck ? 0.35 : audible() ? 0.57 : 1) : 1) : 0;
         const delta = target - sound.volume;
         if (Math.abs(delta) > step) {
@@ -537,11 +545,13 @@ const SpringSound = (() => {
     scene(isLake, quiet, area = "road", skies = false) {
       if (isLake === lake && duck === quiet && area === terrain && skies===weather) return;
       weather=skies;
-      const theme = themes[area];
-      if (area !== terrain && theme && channels.get(theme)?.error) {
-        channels.delete(theme);
-        levels.delete(theme);
-        message.textContent = "";
+      if (area!==terrain) for (const type of ["music","ambience"]) {
+        const id=selected(type,area);
+        if (id && channels.get(id)?.error) {
+          channels.delete(id);
+          levels.delete(id);
+          message.textContent = "";
+        }
       }
       terrain = area;
       lake = isLake;
