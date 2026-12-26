@@ -409,6 +409,38 @@ const SpringSound = (() => {
     }
     counts[kind]++;
   }
+  // One excursion per stop. The two bells use inharmonic partials,
+  // and a small upward pressure sweep distinguishes the ferry from a train.
+  function landmark(id) {
+    if (!bus || !active || film || settings.mute || !settings.effects ||
+        document.hidden || paused) return;
+    const steam = id === "wake", bike = id === "westPost";
+    if (!steam && !bike && id !== "breeze") return;
+    const partials = steam ? [[183,.095],[366,.043],[552,.022],[736,.006]] :
+      bike ? [[1217,.061],[2695,.032],[3970,.012]] :
+      [[1650,.042],[2534,.026],[4102,.009]];
+    const length = steam ? 1.21 : bike ? .47 : 1.62;
+    for (const delay of bike ? [0,.23] : [0]) {
+      for (const [hz,level] of partials) {
+        const osc = context.createOscillator(), amp = context.createGain();
+        const at = context.currentTime + delay;
+        osc.frequency.setValueAtTime(hz*(steam ? .91 : 1),at);
+        osc.frequency.linearRampToValueAtTime(hz,at+.115);
+        amp.gain.setValueAtTime(.00001,at);
+        amp.gain.linearRampToValueAtTime(level,at+(steam ? .13 : .004));
+        if (steam) {
+          amp.gain.linearRampToValueAtTime(level*.72,at+.77);
+          osc.frequency.linearRampToValueAtTime(hz*.97,at+length);
+        }
+        amp.gain.exponentialRampToValueAtTime(.00001,at+length);
+        osc.connect(amp).connect(bus);
+        osc.start(at);
+        osc.stop(at+length+.02);
+      }
+    }
+    landmarks++;
+  }
+  let landmarks = 0;
   function cue(kind) {
     if (
       !bus ||
@@ -492,6 +524,7 @@ const SpringSound = (() => {
     }),
     phrase,
     cue,
+    landmark,
     foley,
     footstep,
     scene(isLake, quiet, area = "road") {
@@ -507,7 +540,7 @@ const SpringSound = (() => {
       duck = quiet;
       mix();
     },
-    effects: () => ({ ...counts, notes, contacts, terrain, breeze: !!air, state: context?.state ?? "unused" }),
+    effects: () => ({ ...counts, notes, contacts, landmarks, terrain, breeze: !!air, state: context?.state ?? "unused" }),
     pause(value) {
       paused = value;
       mix();

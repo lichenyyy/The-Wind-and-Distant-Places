@@ -246,8 +246,7 @@ function beginSequence(v, id) {
   v.clock = 0;
   v.finished = false;
   v.note = false;
-  if (id === "bell" || id === "breeze") SpringSound.phrase("bell");
-  if (id === "wake" || id === "wakePair") SpringSound.filmCue("horn");
+  if (id === "bell") SpringSound.phrase("bell");
   if (id === "beacon" || id === "beaconPair") SpringSound.cue("arrive");
 }
 function finishSequence(v) {
@@ -337,6 +336,7 @@ function play(v, dt) {
   if (v.stage !== "stay") return;
   if (!v.initialized) {
     v.initialized = true;
+    if (!v.spot.errand) SpringSound.landmark(v.spot.id);
     const card = Shores.cards.find(p => p.id === v.spot.id);
     if (card && !s.cards.includes(card.name)) {
       s.cards.push(card.name);
@@ -637,6 +637,7 @@ async function enterPanorama() {
   }
   panorama = Panorama.enter(current.spot.id, art[view.asset],
     s.together ? art["view-shiyu"] : null, art[view.paper]);
+  panorama.beacon = Shores.done(s,"beacon");
   panorama.perches = view.shore && art.perches;
   panorama.birds = panorama.perches && art.birds;
   $("panoramaTitle").textContent = view.title;

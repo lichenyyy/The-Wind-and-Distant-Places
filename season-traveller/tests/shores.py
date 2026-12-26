@@ -68,6 +68,8 @@ with session() as (browser, url):
         arrive(area)
 
     def stop(id):
+        count = state()["effects"]["landmarks"]
+        train = state()["effects"]["horn"]
         assert state()["near"] == id, state()
         key("e")
         for _ in range(10):
@@ -75,6 +77,13 @@ with session() as (browser, url):
             if state()["visit"]["stage"] == "stay":
                 break
         assert state()["visit"]["stage"] == "stay", state()
+        if id in ("wake","breeze","westPost"):
+            tick(9)
+            shot(id+"-sound")
+            assert state()["effects"]["landmarks"] == count+1
+            assert state()["effects"]["horn"] == train
+        else:
+            assert state()["effects"]["landmarks"] == count
 
     boot()
     assert state()["posted"] == ["乡间车站"]
@@ -96,6 +105,11 @@ with session() as (browser, url):
                 assert state()["mapping"]
                 shot(area + "-map")
                 key("Escape")
+            if id == "breeze":
+                stop(id)
+                key("Escape")
+                tick(13)
+                assert "breeze" not in state()["story"]
             if id == "caulk":
                 stop(id)
                 key("Escape")
@@ -110,6 +124,17 @@ with session() as (browser, url):
                 key("v")
                 p.wait_for_function("!!__windDebug().panorama", polling=40)
                 assert "寻找" in p.locator("#panoramaTitle").inner_text()
+                if id == "firefly":
+                    p.emulate_media(reduced_motion="reduce")
+                    tick(2)
+                    canvas = "document.querySelector('#panoramaView').toDataURL('image/jpeg',.3)"
+                    still = p.evaluate(canvas)
+                    tick(7)
+                    assert p.evaluate(canvas) == still
+                    p.emulate_media(reduced_motion="no-preference")
+                    tick(7)
+                    assert p.evaluate(canvas) != still
+                    shot("meteor")
                 if id == "wake":
                     key("p")
                     with p.expect_download():

@@ -25,10 +25,13 @@ const Weather = (() => {
   }
   // Avoid shining through the two walkers. Draw architecture before the cast.
   function landmarks(g, s, v, cam, t) {
+    const light = s.area === "peak" && (Shores.done(s, "beacon") ? 1 :
+      v?.spot.id === "beacon" ? v.pose : 0);
+    const steam = !s.still && v?.spot.id === "wake" ? v.time : 0;
+    ShoreLife.scene(g,s.area,t,cam,false,light,steam);
     g.save();
     g.translate(-cam, 0);
     if (s.area === "peak") {
-      const light = Shores.done(s, "beacon") ? 1 : v?.spot.id === "beacon" ? v.pose : 0;
       if (light) {
         g.globalCompositeOperation = "lighter";
         glow(g, 2052, 195, 127, "#ffb339", light * (.49 + .09*Math.sin(3*t)));
@@ -39,7 +42,7 @@ const Weather = (() => {
       g.fillStyle = "#fff3cd";
       for (let i = 0; i < 45; i++) {
         const p = (t * 1.4 + i * .618) % 1;
-        const x = 433 + Math.sin(i*73)*11 + p*15;
+        const x = 415 + Math.sin(i*73)*10 + p*50;
         g.globalAlpha = .22 + .18*Math.sin(t+i);
         g.fillRect(x, 264 + 243*p*p, 1.5, 2+p*11);
       }
