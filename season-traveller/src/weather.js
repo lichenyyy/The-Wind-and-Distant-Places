@@ -111,5 +111,79 @@ const Weather = (() => {
     }
     g.restore();
   }
-  return { paint, landmarks };
+  // A print is left where a swinging leg first plants, not on a timer.
+  // The marks are short-lived scene effects and never enter a save.
+  const prints = [], planted = [[], []];
+  let previousArea;
+  function step(s, leader, partner, t) {
+    if (s.area !== previousArea) {
+      previousArea = s.area;
+      prints.length = 0;
+      planted[0] = [];
+      planted[1] = [];
+    }
+    if (!["shoal","winter","peak"].includes(s.area)) return;
+    while (prints.length && t - prints[0].born > 10) prints.shift();
+    function imprint(actor, motion, x, y) {
+      if (!motion || motion.amount < .55 || motion.turn) {
+        planted[actor] = [];
+        return;
+      }
+      const {legs} = Traveller.pose(motion,t);
+      for (let i=0;i<2;i++) {
+        const foot = legs[i];
+        if (foot.planted && planted[actor][i] === false) {
+          prints.push({x:x + motion.face * (foot.anchor+3), y:y + (i ? -3 : 2),
+            born:t, face:motion.face, angle:i ? .12 : -.12});
+        }
+        planted[actor][i] = foot.planted;
+      }
+    }
+    imprint(0,leader,s.x,616);
+    imprint(1,s.together && partner,s.wait.x,595);
+  }
+  function tracks(g,area,t,cam) {
+    if (previousArea !== area || !prints.length) return;
+    const sand = area === "shoal";
+    g.save();
+    for (const mark of prints) {
+      const age = t - mark.born;
+      const x = mark.x - cam;
+      if (x < -20 || x > 1300 || age < 0) continue;
+      g.save();
+      g.translate(x,mark.y);
+      g.scale(mark.face,1);
+      g.rotate(mark.angle);
+      g.globalAlpha = .54 * (1-Journey.ease((age-3)/7));
+      for (const dy of [1.6,0]) {
+        g.fillStyle = dy ? "#fffbe8" : sand ? "#905f42" : "#546ca4";
+        g.beginPath();
+        g.ellipse(3,dy,6.4,2.25,0,0,7);
+        g.ellipse(-7,dy,2.9,2.05,0,0,7);
+        g.fill();
+      }
+      g.restore();
+    }
+    g.restore();
+  }
+  // The leafy border passes in front of the stage, below the boot line.
+  const rows = [[0,318],[332,280],[634,303],[955,288]];
+  const clusters = [[46,680,130],[670,485,86],[1250,560,100],[1820,532,102],[2375,700,122]];
+  function rim(g, image, area, cam, t) {
+    if (!image) return;
+    const index = Shores.ports.indexOf(Shores.port(area));
+    const [v,h] = rows[index];
+    for (const [i,[world,width,height]] of clusters.entries()) {
+      const x = world - cam * 1.29;
+      if (x + width/2 < 0 || x - width/2 > 1280) continue;
+      g.save();
+      g.translate(x, 720+height*.38);
+      g.scale(i%2 ? -1 : 1, 1);
+      const sway = index === 3 ? 0 : Math.sin(t*1.3+i)*.032;
+      g.transform(1,0,sway,1,0,0);
+      g.drawImage(image, 0,v,image.naturalWidth,h,-width/2,-height,width,height);
+      g.restore();
+    }
+  }
+  return { paint, landmarks, step, tracks, rim };
 })();

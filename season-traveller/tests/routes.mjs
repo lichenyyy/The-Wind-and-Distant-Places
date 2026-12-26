@@ -50,6 +50,8 @@ for (const [area, id, x, r] of Shores.stops) {
     if (!together) assert.ok(!Chapter.scenes[key].slice(1).some(line => line[1] === "时屿"));
   }
 }
+assert.equal(Chapter.nearest({ area:"mill", x:1758 }).kind, "mail");
+for (const offset of [-108,108]) assert.equal(Chapter.nearest({area:"mill",x:1758+offset}).id,"millBox");
 const roadGates = Chapter.gates.filter(gate => gate.area === "road");
 for (const gate of roadGates)
   for (const spot of Journey.stops)

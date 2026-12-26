@@ -593,6 +593,7 @@ const Spring = (() => {
     } else if (Shores.wide(s.area)) {
       stamp(s.area, Shores.width / 2 - cam, 720, Shores.width, 720);
       Weather.landmarks(g, s, v, cam, s.still ? 0 : t);
+      if (!s.print) Weather.tracks(g, s.area, t, cam);
     } else
       Paths.background(g, art, cam, t, s, v, {
         stamp,
@@ -649,6 +650,7 @@ const Spring = (() => {
           flip,
         );
     if (Shores.wide(s.area)) {
+      Weather.rim(g, art.edges, s.area, cam, s.still ? 0 : t);
       Weather.paint(g, s.area, s.still ? 0 : t, cam, high, false);
       return;
     }

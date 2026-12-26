@@ -353,5 +353,5 @@ const Company = (() => {
     sprite(g, art.crew, [1265, 564, 142, 450], 0, 0, 86 + nod, 0.5);
     g.restore();
   }
-  return { join, update, draw, master, child };
+  return { join, update, draw, master, child, get motion() { return step; } };
 })();

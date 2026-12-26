@@ -679,12 +679,13 @@ const Traveller = (() => {
       }
     }
     if (v?.posting && v.post < 0.77) {
-      // Match the slot of the painted red postbox in the station façade.
+      // The wind carries the envelope up to the high slot at the mill.
       const a = ease(v.post / 0.54),
         b = ease((v.post - 0.49) / 0.28);
       g.save();
       g.globalAlpha = settle * ease(v.post * 8);
-      g.translate(9 + 26 * a + 3 * b, -60 - 24 * a);
+      const gust = v.spot.id === "millBox" ? ease((a-.26)/.74) : 0;
+      g.translate(9 + 26 * a + 3 * b + 19 * Math.sin(Math.PI * gust), -60 - 24 * a - 134 * gust);
       g.rotate(-0.52 * (1 - a));
       g.scale(1 - b * 0.15, 1 - b * 0.99);
       g.fillStyle = "#fff4ce";

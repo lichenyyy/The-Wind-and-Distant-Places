@@ -154,6 +154,7 @@ const Atlas = (() => {
       }
       for (const a of Chapter.gates.filter(a => a.area === s.area))
         mark(a.x, a.title, "#724732", 15, 810);
+      if (s.area === "mill") mark(1758, "邮筒", "#963521", 12, 810);
       for (const [,id,x] of stops)
         mark(x, Shores.scenes[id][0], Shores.done(s,id) ? port.color : "#756c5d", 11, 876);
       if (!s.together && Tale.canJoin(s) && s.wait.area === s.area)

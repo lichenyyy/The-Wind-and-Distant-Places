@@ -187,6 +187,10 @@ function travel(gate) {
   keys.clear();
   pointer = null;
   const trip = (transition = { gate, time: 0, loaded: false, moved: false });
+  // A stalled asset request must never trap a traveller behind a black fade.
+  trip.timeout = setTimeout(() => {
+    if (transition === trip && !trip.moved) trip.loaded = true;
+  }, 10000);
   $("fade").hidden = false;
   $("fade").style.opacity = 0;
   loadArea(gate.to, true).then(() => (trip.loaded = true));
@@ -212,6 +216,7 @@ function crossing(dt) {
         }
         save();
       } else notify("这条路暂时无法载入。");
+      clearTimeout(trip.timeout);
       trip.moved = true;
     }
   }
@@ -292,6 +297,7 @@ function showPoem(v) {
   const poem = Tale.poems[key];
   $("poemPlace").textContent = poem.place;
   $("poemLines").textContent = poem.lines.join("\n");
+  $("readVerse").hidden = !Shores.wide(s.area) && !(v.spot.id === "lake" && s.together);
   $("verse").dataset.place = key;
   $("verse").hidden = false;
 }
@@ -316,6 +322,8 @@ function play(v, dt) {
     const card = Shores.cards.find(p => p.id === v.spot.id);
     if (card && !s.cards.includes(card.name)) {
       s.cards.push(card.name);
+      const n = Passport.count(s);
+      notify(n === 4 ? "集齐四岸　·　按 J 保存纪念卡" : "新印章　·　" + card.name + "　" + n + " / 4");
       save();
     }
     showPoem(v);
@@ -519,7 +527,7 @@ function picture() {
 function nearby() {
   const spot = Chapter.nearest(s);
   if (!spot) return;
-  if (spot.id === "platform" || spot.kind === "mail" || spot.kind === "rail") {
+  if (spot.id === "platform" || spot.id === "post" || spot.kind === "rail") {
     if (!art.stop || (spot.kind === "rail" && !art.railcar)) return;
   } else if (spot.kind === "seat" && !art.seat) return;
   return spot;
@@ -651,7 +659,15 @@ function nextCard() {
     : null;
   visit.posting = false;
   visit.post = 0;
-  if (visit.card) paintCard(visit.card, "stamp");
+  if (visit.card) previewMail(visit);
+}
+async function previewMail(v) {
+  const card = v.card;
+  v.preview = "loading";
+  await paintCard(card, "stamp");
+  if (visit !== v || v.card !== card) return;
+  const place = places.find(p => p.name === card);
+  v.preview = !place.area || art[place.area] ? "ready" : "failed";
 }
 function journal(v) {
   reading = v;
@@ -661,6 +677,7 @@ function journal(v) {
   $("route").textContent = s.visits.join("　·　") || "从樱花树下出发";
   $("snapshots").replaceChildren();
   pageNotes();
+  Passport.render(s, $("seals"), $("stampHint"), $("saveSouvenir"));
   const notes = $("notes");
   notes.replaceChildren();
   for (const key of s.moments) {
@@ -715,6 +732,8 @@ function interact(replay = false) {
       visit.card &&
       !visit.posting
     ) {
+      if (visit.preview === "failed") previewMail(visit);
+      if (visit.preview !== "ready") return;
       SpringSound.prepare();
       visit.posting = true;
     }
@@ -780,11 +799,13 @@ function story() {
       sent = post === 1;
     $("stamp").hidden = !card;
     $("send").hidden = !card || posting;
+    $("send").disabled = visit.preview === "loading";
+    label("postAction", visit.preview === "loading" ? "载入中" : visit.preview === "failed" ? "重试" : "投递");
     $("switchCard").hidden =
       (posting && !sent) || s.cards.length - s.posted.length < (sent ? 1 : 2);
     label(
       "address",
-      card ? (sent ? "已寄出 · " : "寄给远方 · ") + card : "春谷邮筒",
+      card ? (sent ? "已寄出 · " : "寄给远方 · ") + card : s.area === "mill" ? "秋穗原邮筒" : "春谷邮筒",
     );
     label(
       "wish",
@@ -835,19 +856,38 @@ function story() {
   }
   caption(visit);
 }
+function downloadPNG(source, name) {
+  source.toBlob(blob => {
+    if (!blob) return notify("图片未能生成，请重试。");
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }, "image/png");
+}
+$("saveSouvenir").onclick = async () => {
+  if (!reading || Passport.count(s) < 4) return;
+  const button = $("saveSouvenir");
+  button.disabled = true;
+  try {
+    await Promise.all(Shores.cards.map(card => loadArt(card.area, true)));
+    if (!reading) return;
+    if (Shores.cards.some(card => !art[card.area])) {
+      $("stampHint").textContent = "缺少一幅风景，请重新点按保存。";
+      return;
+    }
+    downloadPNG(Passport.souvenir(art), "四季旅人-四岸纪念卡.png");
+  } finally {
+    button.disabled = false;
+  }
+};
 function photo() {
   if (!ready) return;
   try {
     picture();
-    photoFrame().toBlob((b) => {
-      if (!b) return;
-      const u = URL.createObjectURL(b),
-        a = document.createElement("a");
-      a.href = u;
-      a.download = "wind-traveller.png";
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(u), 1500);
-    }, "image/png");
+    downloadPNG(photoFrame(), "wind-traveller.png");
   } catch {
     $("toast").textContent = "无法导出照片，请使用本地 HTTP 启动";
     $("toast").hidden = false;
@@ -957,6 +997,7 @@ function tick(now) {
   SpringSound.scene(lakeSound(),
     visit?.seq === "meet" && visit.clock > 11 && visit.clock < 21);
   if (!visit?.spot.replay) Company.update(s, visit, dt, motion);
+  Weather.step(s, motion, Company.motion, sim);
   ambient(dt);
   let goal = Chapter.cam(
     s.area,
@@ -1150,6 +1191,7 @@ $("worldMap").onclick = () => mapPage(true);
 $("company").onclick = companion;
 $("discovery").onclick = interact;
 $("replay").onclick = () => interact(true);
+$("readVerse").onclick = () => advance(false);
 $("closeVerse").onclick = () => advance(true);
 $("skip").onclick = () => advance(true);
 $("advance").onclick = interact;
@@ -1284,7 +1326,7 @@ function loadArt(n, optional = false) {
         const im = new Image();
         let tries = 0;
         im.onload = async () => {
-          if (!$("loading").hidden) {
+          if (!$("loading").hidden && n !== "edges") {
             const bar = $("sceneProgress");
             bar.value++;
             $("bootText").textContent = "正在准备四季风景　" + Math.floor(100 * bar.position) + "%";
@@ -1302,7 +1344,7 @@ function loadArt(n, optional = false) {
           if (!optional && !errors.includes(n)) errors.push(n);
           resolve();
         };
-        const url = (Shores.wide(n) ? "assets/art/shores/" : "assets/art/spring/") + n + ".webp";
+        const url = ((Shores.wide(n) || n === "edges") ? "assets/art/shores/" : "assets/art/spring/") + n + ".webp";
         const revision = n.startsWith("view-") ? "?v=057" :
           n === "poses" || n === "crew" ? "?v=055" : "";
         im.src = window.springBundle?.[url] ?? url + revision;
@@ -1311,11 +1353,9 @@ function loadArt(n, optional = false) {
   return loaded.get(n);
 }
 function loadArea(id, optional = false) {
-  return Promise.all(
-    id === "road"
-        ? []
-        : [loadArt(id, optional)],
-  );
+  if (id === "road") return Promise.resolve();
+  if (Shores.wide(id)) loadArt("edges", true);
+  return loadArt(id, optional);
 }
 $("sceneProgress").max = ASSETS.length + (s.area === "road" ? 0 : 1);
 Promise.all([...ASSETS.map(n => loadArt(n)), loadArea(s.area), SpringSound.voiceReady]).then(() => {

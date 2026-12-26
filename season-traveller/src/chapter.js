@@ -71,6 +71,9 @@ const Chapter = (() => {
       (p) => p.area === s.area && Math.abs(p.x - s.x) <= p.radius,
     );
     if (spot) return spot;
+    if (s.area === "mill" && Math.abs(s.x - 1758) <= 108)
+      return { id: "millBox", kind: "mail", x: 1758, depth: 40, zoom: .36,
+        focus: 898, cam: cam("mill",1758), label: "在银杏树下寄明信片" };
     if (s.area !== "road") return;
     const old = Journey.nearest(s.x);
     if (!old) return;
@@ -260,6 +263,7 @@ const Chapter = (() => {
   }
   function choose(s, v) {
     const done = (id) => s.story.includes(id);
+    if (v.spot.kind === "mail") return null;
     if (Shores.wide(s.area)) return Shores.choose(s, v.spot.id);
     switch (v.spot.id) {
       case "xu":

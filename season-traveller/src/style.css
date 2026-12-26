@@ -806,7 +806,8 @@ select {
   height: 1px;
   background: #ffdb9fa8;
 }
-#closeVerse {
+#readVerse {border-bottom:1px solid #ffdf99; margin-right:1em; color:#ffdf99;}
+#readVerse, #closeVerse {
   font: 500 0.72em system-ui;
   margin-top: 1em;
   opacity: 0.95;
@@ -848,7 +849,7 @@ main { width:min(100vw,177.77777vh); width:min(100vw,177.77777dvh); }
  #hint kbd, #controls kbd, #dialogKeys kbd, #offer kbd, #accept kbd, #verse kbd, nav span {display:none}
  #hint {font-size:clamp(11px,2cqw,16px);gap:1em}
  #discovery {min-height:36px;font-size:clamp(12px,2.12cqw,16px); border:1px solid #fff8}
- #controls button,#dialogKeys button,#accept,#offer,#closeVerse {min-height:32px;font-size:clamp(12px,2cqw,16px);padding:0 .65em}
+ #controls button,#dialogKeys button,#accept,#offer,#readVerse,#closeVerse {min-height:32px;font-size:clamp(12px,2cqw,16px);padding:0 .65em}
  #story.chapter {max-width:46%;font-size:clamp(12px,2.03cqw,18px)}
  #story.paperCard {padding:1.25em;}
  nav button {width:clamp(32px,5.6cqw,52px)}
@@ -1076,4 +1077,31 @@ main { width:min(100vw,177.77777vh); width:min(100vw,177.77777dvh); }
   #atlas aside {padding: .85em .72em; gap:.4em}
   #atlas h2 { display:none }
   #destinations button {font-size:.92em}
+}
+#passport {
+  margin: 1em 0 .8em;
+  padding: .6em .65em;
+  border-block: 1px solid #b4966773;
+  background: #fcf1dc;
+}
+#seals {display:flex; justify-content:space-around}
+#seals button {
+  width:25%;
+  display:grid;
+  justify-items:center;
+  gap:.24em;
+  padding:.28em;
+  font: 600 .87em var(--serif);
+}
+#seals button:hover {background:#ede0c6}
+#seals canvas { width:3.5em; height:3.5em; }
+#stampHint {margin:.55em 0 .2em; font:.87em/1.62 var(--serif); text-align:center}
+#saveSouvenir {
+  color: var(--paper);
+  background:#285955;
+  font-size:.88em;
+  padding:.44em 1em;
+  border-radius:.36em;
+  display:block;
+  margin:.5em auto;
 }

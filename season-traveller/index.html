@@ -106,6 +106,7 @@
         <aside id="verse" hidden aria-live="polite">
           <strong id="poemPlace"></strong>
           <div id="poemLines"></div>
+          <button id="readVerse" hidden><kbd>E</kbd> 继续</button>
           <button id="closeVerse"><kbd>F</kbd> 收起</button>
         </aside>
         <aside id="postcard" hidden>
@@ -113,7 +114,7 @@
           <div>
             <strong id="address"></strong>
             <p id="wish"></p>
-            <button id="send"><kbd>E</kbd> 投递</button>
+            <button id="send"><kbd>E</kbd> <span id="postAction">投递</span></button>
             <button id="switchCard"><kbd>Q</kbd> 换一张</button>
           </div>
         </aside>
@@ -160,6 +161,11 @@
             <p id="goal"></p>
             <button id="openAtlas">M　展开地图</button>
             <button id="replayOpening">重看序章</button>
+            <section id="passport" aria-label="四岸集章">
+              <div id="seals"></div>
+              <p id="stampHint" aria-live="polite"></p>
+              <button id="saveSouvenir" hidden>保存四岸纪念卡</button>
+            </section>
             <div id="chapters"></div>
             <div id="notes"></div>
           </div>
@@ -273,6 +279,7 @@
     <script src="src/journey.js"></script>
     <script src="src/traveller.js"></script>
     <script src="src/shores.js"></script>
+    <script src="src/passport.js"></script>
     <script src="src/weather.js"></script>
     <script src="src/chapter.js"></script>
     <script src="src/atlas.js"></script>

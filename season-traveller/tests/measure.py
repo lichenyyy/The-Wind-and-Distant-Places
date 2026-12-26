@@ -50,3 +50,24 @@ with session() as (browser, url):
         assert not errors and not page.evaluate('__windDebug().errors'),errors
         print(json.dumps(result),flush=True)
         page.close()
+
+        # Repeat the run at a representative foreground-heavy point on each
+        # shore. Restore the player via the same v4 migration as a normal load.
+        for area in ("ferry", "shoal", "mill", "winter"):
+            page = browser.new_page(viewport={'width':w,'height':h})
+            page.on('pageerror',lambda e:errors.append(str(e)))
+            entry = dict(version=4, area=area, x=205, quality=quality,
+                         together=True, story=["meet"])
+            page.add_init_script("localStorage.setItem('wind.seasons.dev.v2',JSON.stringify("
+                                 + json.dumps(entry) + "))")
+            page.goto(url)
+            page.wait_for_function("window.__windDebug?.().ready && !!art.edges")
+            page.wait_for_timeout(320)
+            page.keyboard.down('Shift')
+            page.keyboard.down('d')
+            run=page.evaluate(MEASURE, 3900)
+            page.keyboard.up('d')
+            page.keyboard.up('Shift')
+            assert not errors and page.evaluate("__windDebug().area") == area
+            print(json.dumps(dict(area=area,height=h,run=run)),flush=True)
+            page.close()
