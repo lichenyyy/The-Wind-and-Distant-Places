@@ -27,43 +27,48 @@ const fallback = () => ({
   moments: [],
   posted: [],
 });
-let s = fallback();
 function cleanList(list, names) {
   return Array.isArray(list)
     ? [...new Set(list.filter((n) => names.includes(n)))]
     : [];
 }
-let previous = {};
-try {
-  const a = JSON.parse(localStorage.getItem(K));
-  if (a && typeof a === "object") {
-    previous = a;
-    s.x = Number.isFinite(a.x) ? Math.max(80, Math.min(L - 80, a.x)) : 400;
-    s.quality = a.quality === "high" ? "high" : "low";
-    s.visits = cleanList(
-      a.visits,
-      [...places.map(p => p.name), ...Object.values(Shores.areas)],
-    );
-    s.moments = cleanList(a.moments, Object.keys(Journey.memories));
-    s.cards = Array.isArray(a.cards)
-      ? [
-          ...new Set(
-            a.cards
-              .map((name) => (name === "乡间车站（暂定）" ? "乡间车站" : name))
-              .filter((v) => places.some((p) => p.name === v)),
-          ),
-        ]
-      : [];
-    s.posted = cleanList(a.posted, s.cards);
-  }
-} catch {}
-Chapter.restore(s, previous);
-// A saved graphics preference (or a reload on the start screen) is not a journey.
-s.introSeen = previous.introSeen === true || s.thread.day >= 1 ||
-  !!(s.cards.length || s.moments.length || s.pictures.length || s.poems.length ||
-    s.found.some(area => area !== "road") || s.visits.some(place => place !== places[0].name));
-if (s.introSeen) Tale.depart(s.thread);
-previous = null;
+function restoreJourney(a) {
+  const s = fallback();
+  s.x = Number.isFinite(a.x) ? Math.max(80, Math.min(L - 80, a.x)) : 400;
+  s.quality = a.quality === "high" ? "high" : "low";
+  s.visits = cleanList(
+    a.visits,
+    [...places.map(p => p.name), ...Object.values(Shores.areas)],
+  );
+  s.moments = cleanList(a.moments, Object.keys(Journey.memories));
+  s.cards = Array.isArray(a.cards)
+    ? [
+        ...new Set(
+          a.cards
+            .map((name) => (name === "乡间车站（暂定）" ? "乡间车站" : name))
+            .filter((v) => places.some((p) => p.name === v)),
+        ),
+      ]
+    : [];
+  s.posted = cleanList(a.posted, s.cards);
+  Chapter.restore(s, a);
+  // A graphics preference alone should not skip the prologue.
+  s.introSeen = a.introSeen === true || s.thread.day >= 1 ||
+    !!(s.cards.length || s.moments.length || s.pictures.length || s.poems.length ||
+      s.found.some(area => area !== "road") || s.visits.some(place => place !== places[0].name));
+  if (s.introSeen) Tale.depart(s.thread);
+  return s;
+}
+function readJourney() {
+  try {
+    const a = JSON.parse(localStorage.getItem(K));
+    if (a && typeof a === "object") return restoreJourney(a);
+  } catch {}
+  return restoreJourney({});
+}
+const s = readJourney();
+let replacing = false;
+const luggage = Luggage.install(K,s,restoreJourney,()=>{ replacing = true; });
 let opening = null;
 Company.join(s);
 const keys = new Set();
@@ -79,9 +84,13 @@ let cam = Chapter.cam(s.area, s.x),
   toastTimer = 0,
   ready = false;
 function save() {
+  if (replacing) return;
   try {
     localStorage.setItem(K, JSON.stringify(s));
-  } catch {}
+    $("saveWarning").hidden = true;
+  } catch {
+    $("saveWarning").hidden = false;
+  }
 }
 function quality(v) {
   s.quality = v === "high" ? "high" : "low";
@@ -467,6 +476,9 @@ function pageNotes() {
     const title = document.createElement("summary");
     title.textContent = name;
     item.append(title);
+    item.ontoggle = () => {
+      if (item.open && reading) item.scrollIntoView({block:"nearest",inline:"nearest"});
+    };
     for (const line of lines) {
       const row = document.createElement("p");
       row.textContent = line;
@@ -582,6 +594,7 @@ function panels() {
 }
 function pause(v) {
   paused = v;
+  luggage.reset();
   panels();
   if (v) $("resume").focus({ preventScroll: true });
   $("cards").textContent = "旅途明信片　" + (s.cards.join("、") || "暂无");

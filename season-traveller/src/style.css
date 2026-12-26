@@ -1121,3 +1121,22 @@ main { width:min(100vw,177.77777vh); width:min(100vw,177.77777dvh); }
 @media (pointer:coarse) {
   #chat {top:20%;min-height:32px;font-size:clamp(11px,1.85cqw,16px)}
 }
+#travelFiles {
+  font-size: .96em;
+  border-bottom: 1px solid #b79a6d59;
+  padding-bottom: .55em;
+}
+#travelFiles .links { justify-content: flex-start; gap: 1.2em; }
+#travelFiles .links button { color: #165650; text-decoration: underline; text-underline-offset: .3em; }
+#travelStatus, #saveWarning {
+  margin: .65em 0 0;
+  font: .9em/1.55 var(--serif);
+}
+#travelStatus:empty { display: none; }
+#saveWarning { color:#943926; }
+#travelControls button { margin:.6em .5em 0 0; padding:.45em .8em; border:1px solid #864624; border-radius:4px; color:#864624; }
+#travelControls #replaceTravel { background:#864624; color:var(--paper); }
+#panel .settings {gap:.84em}
+#panel #cards {min-height:0}
+#panel .paper:has(#travelControls:not([hidden])) #cards {display:none}
+#panel .paper:has(#travelControls:not([hidden])) #resume {margin-top:.6em}

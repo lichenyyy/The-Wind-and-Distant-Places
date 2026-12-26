@@ -233,6 +233,20 @@
             </div>
             <small id="soundStatus" role="status"></small>
           </div>
+          <div id="travelFiles" aria-label="旅程存档">
+            <div class="links">
+              <button id="exportTravel">导出存档</button>
+              <button id="importTravel">载入存档</button>
+              <button id="undoTravel" hidden>上一份存档</button>
+            </div>
+            <input type="file" id="loadFile" accept=".json,application/json" hidden />
+            <p id="saveWarning" role="alert" hidden>本机自动保存失败，请在离开前导出存档。</p>
+            <p id="travelStatus" role="status"></p>
+            <div id="travelControls" hidden>
+              <button id="replaceTravel">确认载入</button>
+              <button id="keepTravel">取消</button>
+            </div>
+          </div>
           <p id="cards"></p>
           <button id="resume">继续旅行</button>
           <div class="links">
@@ -292,6 +306,7 @@
     <script src="src/opening-art.js"></script>
     <script src="src/prologue.js"></script>
     <script src="src/panorama.js"></script>
+    <script src="src/luggage.js"></script>
     <script src="src/game.js"></script>
   </body>
 </html>

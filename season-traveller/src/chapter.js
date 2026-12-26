@@ -264,6 +264,7 @@ const Chapter = (() => {
               /^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(p.data),
           )
           .slice(-6)
+          .map(p => ({ area:p.area, data:p.data, duo:p.duo === true }))
       : [];
   }
   function choose(s, v) {
