@@ -90,6 +90,7 @@
         <div id="overheard" hidden></div>
         <button id="replay" hidden>Q　回看重逢</button>
         <button id="chat" hidden></button>
+        <button id="rub" hidden></button>
         <button id="company" hidden></button>
         <div id="hint">
           <span><kbd>A</kbd><kbd>D</kbd> 漫步</span
@@ -99,6 +100,18 @@
           >
         </div>
       </div>
+      <dialog id="rubbing" aria-labelledby="rubTitle" aria-describedby="rubStatus">
+        <canvas id="rubPaper" width="627" height="627" tabindex="0"
+          aria-label="拓纸。拖动或按方向键擦拭，按空格拓一行。"></canvas>
+        <section>
+          <div id="rubPlace"></div>
+          <h2 id="rubTitle"></h2>
+          <progress id="rubProgress" max="100" value="0" aria-label="拓印进度"></progress>
+          <p id="rubStatus" role="status"></p>
+          <button id="rubRow" disabled>空格　拓一行</button>
+          <button id="rubExit">Esc　离开</button>
+        </section>
+      </dialog>
       <div id="visit" hidden>
         <aside id="story" hidden role="status">
           <strong id="speaker"></strong><span id="line"></span>
@@ -303,6 +316,7 @@
     <script src="src/journey.js"></script>
     <script src="src/traveller.js"></script>
     <script src="src/shores.js"></script>
+    <script src="src/rubbings.js"></script>
     <script src="src/lantern.js"></script>
     <script src="src/birds.js"></script>
     <script src="src/passport.js"></script>

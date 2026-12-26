@@ -1105,7 +1105,7 @@ main { width:min(100vw,177.77777vh); width:min(100vw,177.77777dvh); }
   display:block;
   margin:.5em auto;
 }
-#chat {
+#chat, #rub {
   position:absolute;
   top:16%;
   right:3%;
@@ -1117,9 +1117,9 @@ main { width:min(100vw,177.77777vh); width:min(100vw,177.77777dvh); }
   border-radius:1.6em;
   pointer-events:auto;
 }
-#chat:hover, #chat:focus-visible {background:#833e28}
+#chat:hover, #chat:focus-visible, #rub:hover, #rub:focus-visible {background:#833e28}
 @media (pointer:coarse) {
-  #chat {top:20%;min-height:32px;font-size:clamp(11px,1.85cqw,16px)}
+  #chat, #rub {top:20%;min-height:32px;font-size:clamp(11px,1.85cqw,16px)}
 }
 #travelFiles {
   font-size: .96em;
@@ -1173,3 +1173,44 @@ main { width:min(100vw,177.77777vh); width:min(100vw,177.77777dvh); }
   font:600 .92em/1.36 var(--serif);
 }
 #chapters .sideCard:hover,#saveDetours {background:#255550;color:#fffaeb}
+
+#rubbing[open] {
+  display:grid;
+  grid-template-columns:56% 1fr;
+  align-items:center;
+  gap:4%;
+  width:min(82vw,134vh);
+  padding:min(2.75vw,4vh);
+  background:radial-gradient(ellipse at 25% 55%, #fffdf4, #f9efd9);
+  color:var(--ink);
+  border:1px solid #b99053;
+  outline:1px solid #c6a66c;
+  outline-offset:-.65em;
+  border-radius:.65em;
+  font:clamp(12px,min(1.55vw,2.7vh),22px)/1.65 var(--serif);
+}
+#rubbing::backdrop {background:#102822ad;backdrop-filter:blur(5px)}
+#rubPaper {touch-action:none;cursor:crosshair}
+#rubPaper:focus-visible {outline:1px dashed #b69965}
+#rubTitle {font-size:1.8em;letter-spacing:.14em;margin:.25em 0;color:var(--inkColor)}
+#rubPlace {font-size:.85em;letter-spacing:.08em}
+#rubProgress {height:.55em;width:100%;accent-color:var(--inkColor)}
+#rubStatus {min-height:4.95em;margin:.8em 0}
+#rubbing button {
+  width:100%;
+  font:600 1em/1.4 var(--serif);
+  border:1px solid var(--inkColor);
+  border-radius:.35em;
+  padding:.55em;
+  margin:.25em 0;
+  color:var(--inkColor);
+}
+#rubbing #rubRow {color:#fff9eb;background:var(--inkColor)}
+#rubbing button:hover {box-shadow:0 2px 7px #67492566}
+#chapters .rubPreview {width:54%;margin:.6em auto 1em}
+@media (orientation:portrait) {
+  #rubbing[open] {grid-template-columns:1fr;width:min(88vw,58dvh);gap:.45em;padding:1.6em;font-size:clamp(12px,3vw,18px)}
+  #rubTitle {font-size:1.4em}
+  #rubStatus {min-height:0;margin:.2em 0}
+  #rubbing button {width:48%}
+}

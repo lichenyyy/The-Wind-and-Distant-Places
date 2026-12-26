@@ -52,6 +52,7 @@ function restoreJourney(a) {
     : [];
   s.posted = cleanList(a.posted, s.cards);
   Chapter.restore(s, a);
+  s.rubbings = cleanList(a.rubbings, Rubbings.ids);
   if (Guide.resolve(a.guide,s)) s.guide=a.guide;
   // A graphics preference alone should not skip the prologue.
   s.introSeen = a.introSeen === true || s.thread.day >= 1 ||
@@ -108,6 +109,12 @@ let panorama = null, pendingPanorama = null, panoramaDrag = null;
 let mapping = false,
   worldMap = false,
   transition = null;
+const rubbing = Rubbings.install({
+  state:s, art, load:loadArt, save, route:guideTo, download:downloadPNG,
+  current:()=> ready && !transition && !visit && !mapping && !reading &&
+    !paused && !photoMode && !opening && !panorama ? nearby() : null,
+  freeze:()=>keys.clear(),
+});
 function notify(text) {
   $("toast").textContent = text;
   $("toast").hidden = false;
@@ -488,6 +495,7 @@ function ambient(dt) {
   if (bubble.textContent !== txt) bubble.textContent = txt;
 }
 function underfoot(spot) {
+  rubbing.offer(transition ? null : spot);
   const guest = Lantern.offer(s, spot);
   const chat = $("chat");
   chat.hidden = !guest || !!transition;
@@ -544,6 +552,7 @@ function pageNotes() {
     detours.append(button);
   }
   entry(...Lantern.note(s));
+  rubbing.journal(entry);
   Birds.journal(s,entry);
   entry("随身的小本子 · 十二张", ["一年一张，写给时屿。地址都空着，等我亲手交给他。"]);
   for (const id of s.poems) {
@@ -1059,7 +1068,7 @@ function tick(now) {
     requestAnimationFrame(tick);
     return;
   }
-  if (paused || photoMode || reading || mapping) {
+  if (paused || photoMode || reading || mapping || rubbing.paused()) {
     requestAnimationFrame(tick);
     return;
   }
@@ -1168,6 +1177,7 @@ function tick(now) {
   requestAnimationFrame(tick);
 }
 addEventListener("keydown", (e) => {
+  if (rubbing.key(e)) return;
   let k = e.key.toLowerCase();
   if (reading && e.target === $("guideChoice") && !["escape","m","j"].includes(k)) return;
   if (!ready || transition) return;
@@ -1235,6 +1245,10 @@ addEventListener("keydown", (e) => {
   }
   if (k === "f" && visit) {
     advance(true);
+    return;
+  }
+  if (k === "r" && !visit) {
+    rubbing.open();
     return;
   }
   if (k === "q" && !visit && Lantern.offer(s, nearby())) {
@@ -1432,6 +1446,7 @@ async function characterTexture(image) {
   await prepared.decode();
   return prepared;
 }
+const shoreExtras = new Set(["edges","residents","birds","perches","plates"]);
 function loadArt(n, optional = false) {
   if (!loaded.has(n))
     loaded.set(
@@ -1440,7 +1455,7 @@ function loadArt(n, optional = false) {
         const im = new Image();
         let tries = 0;
         im.onload = async () => {
-          if (!$("loading").hidden && !["edges","residents","birds","perches"].includes(n)) {
+          if (!$("loading").hidden && !shoreExtras.has(n)) {
             const bar = $("sceneProgress");
             bar.value++;
             $("bootText").textContent = "正在准备四季风景　" + Math.floor(100 * bar.position) + "%";
@@ -1458,7 +1473,7 @@ function loadArt(n, optional = false) {
           if (!optional && !errors.includes(n)) errors.push(n);
           resolve();
         };
-        const url = ((Shores.wide(n) || ["edges","residents","birds","perches"].includes(n)) ? "assets/art/shores/" : "assets/art/spring/") + n + ".webp";
+        const url = ((Shores.wide(n) || shoreExtras.has(n)) ? "assets/art/shores/" : "assets/art/spring/") + n + ".webp";
         const revision = n.startsWith("view-") ? "?v=057" :
           n === "poses" || n === "crew" ? "?v=055" : "";
         im.src = window.springBundle?.[url] ?? url + revision;

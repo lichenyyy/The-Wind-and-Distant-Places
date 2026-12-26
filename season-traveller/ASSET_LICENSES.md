@@ -207,3 +207,7 @@
 | grotto.webp | exec-04001f1f-fb26-4d91-b4b6-ae095fa58a50 | 蓝潮洞 |
 | terrace.webp | exec-6655df1c-b917-476a-8099-7914ceb29db5 | 柿子坡 |
 | onsen.webp | exec-bd1838ce-b77b-4c33-8dc1-237cdabd0497 | 雪中温泉 |
+
+## 2026-12-26 · 支路拓印
+
+`assets/art/shores/plates.webp` 使用 OpenAI 图像生成工具原创生成，稿号 `exec-7d2cdf4c-3d98-4ad8-bc96-14ad67458b87`。图纸含紫藤桥、贝壳、双柿与雪灯四枚木刻风纹样。保留透明通道，以 WebP 质量 89 编码为 1254 × 1254，运行时分区取样、按墨色密度调整透明度并着色。用于手动拓印、手账与玩家自行保存的整页。沿用项目生成图的授权说明，无第三方素材。
