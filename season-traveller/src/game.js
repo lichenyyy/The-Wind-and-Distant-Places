@@ -16,7 +16,8 @@ const $ = (id) => document.getElementById(id),
     { x: 3460, name: "乡间车站", line: "下一声铃响时，我会想起这里。" },
     ...Shores.cards,
   ];
-const ASSETS = [...Spring.layers, "packing", "dawn", "atlas"];
+const openingAssets = [...Spring.layers, "packing", "dawn", "atlas"];
+const shoreAssets = ["poses","crew","atlas"];
 const art = {};
 let errors = [];
 const fallback = () => ({
@@ -286,7 +287,7 @@ function crossing(dt) {
   if (trip.time >= 0.32 && !trip.moved) {
     trip.time = 0.32;
     if (trip.loaded) {
-      if (gate.to === "road" || art[gate.to]) {
+      if (areaReady(gate.to)) {
         s.area = gate.to;
         s.x = gate.y;
         if (s.together) Company.join(s);
@@ -704,7 +705,9 @@ function remember(key) {
     save();
   }
 }
+let panelVersion=0;
 function panels() {
+  panelVersion++;
   keys.clear();
   const cover = photoMode || paused || reading || mapping;
   $("atlas").hidden = !mapping;
@@ -802,6 +805,15 @@ async function paintCard(name, id) {
   const frame = $(id).getContext("2d");
   cardRequests.set(id, name);
   let images = art;
+  if (!place.area && !areaReady("road")) {
+    frame.clearRect(0,0,frame.canvas.width,frame.canvas.height);
+    await loadArea("road",true);
+    if (cardRequests.get(id)!==name) return false;
+    if (!areaReady("road")) {
+      if (id==="print") notify("明信片暂时无法载入，请重试。");
+      return false;
+    }
+  }
   if (place.area) {
     if (!art[place.area]) frame.clearRect(0, 0, frame.canvas.width, frame.canvas.height);
     const scene = await loadArt(place.area, true);
@@ -887,7 +899,15 @@ function journal(v,selected) {
     button.onclick = () => printCard(name);
     collection.append(button);
   }
-  printCard(selected || s.cards.at(-1));
+  const newest=selected || s.cards.at(-1);
+  if (!newest && Shores.wide(s.area)) {
+    // An empty album on a distant shore can use the current scene.
+    postcards.select(null);
+    cardRequests.delete("print");
+    const frame=$("print").getContext("2d");
+    Spring.draw(frame,art,cam,sim,{...s,print:true,quality:"low"},Traveller.create());
+    $("caption").textContent=Chapter.areas[s.area];
+  } else printCard(newest);
 }
 function interact(replay = false) {
   if (!ready || transition || mapping || paused || photoMode || reading) return;
@@ -1103,7 +1123,35 @@ function beginOpening(replay) {
     if (!replay) notify("沿樱花路向右，去钟楼下的临湖站台搭乘湖光号");
   });
 }
-$("replayOpening").onclick = () => { if (reading && !opening) beginOpening(true); };
+// Keep the live panel usable while fetching a faraway scene. Obsolete
+// requests cannot replace a reopened panel or a newly selected postcard.
+async function prepareSpring(button,film) {
+  const epoch=panelVersion;
+  const title=film?"重看序章":"返回起点";
+  button.disabled=true;
+  button.textContent="准备中…";
+  let timer;
+  try {
+    const assets=film?openingAssets:Spring.layers;
+    const pending=Promise.all([...assets.map(id=>loadArt(id,true)),film&&SpringSound.voiceReady()]);
+    const ok=await Promise.race([
+      pending.then(()=>assets.every(id=>!!art[id])),
+      new Promise(resolve=>{timer=setTimeout(()=>resolve(false),10000);}),
+    ]);
+    const current=epoch===panelVersion && !mapping && !transition &&
+      !$("letterDesk").open && $("travelControls").hidden;
+    button.textContent=ok||!current?title:"载入失败 · 重试";
+    return current && ok;
+  } finally {
+    clearTimeout(timer);
+    button.disabled=false;
+  }
+}
+$("replayOpening").onclick = async event => {
+  if (!reading||opening||event.currentTarget.disabled) return;
+  if (!openingAssets.every(n=>!!art[n]) && !await prepareSpring(event.currentTarget,true)) return;
+  beginOpening(true);
+};
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) opening?.pause();
 });
@@ -1460,7 +1508,9 @@ $("capture").onclick = photo;
 $("resume").onclick = () => pause(false);
 $("quality").onchange = (e) => quality(e.target.value);
 $("photo").onclick = photo;
-$("reset").onclick = () => {
+$("reset").onclick = async event => {
+  if (!paused||event.currentTarget.disabled) return;
+  if (!areaReady("road") && !await prepareSpring(event.currentTarget,false)) return;
   panorama = panoramaDrag = null;
   visit = null;
   $("verse").hidden = true;
@@ -1605,15 +1655,27 @@ function loadArt(n, optional = false) {
     );
   return loaded.get(n);
 }
+function areaReady(id) {
+  return Shores.wide(id) ? !!art[id] :
+    (id==="road" || !!art[id]) && Spring.layers.every(n=>!!art[n]);
+}
 function loadArea(id, optional = false) {
-  if (id === "road") return Promise.resolve();
-  if (Shores.wide(id)) loadArt("edges", true);
+  if (!Shores.wide(id)) {
+    const layers=id==="road" ? Spring.layers : [...Spring.layers,id];
+    return Promise.all(layers.map(n=>loadArt(n,optional)));
+  }
+  loadArt("edges", true);
   if (Lantern.residents[id]) loadArt("residents", true);
   if (Relay.people[id]) loadArt("couriers", true);
   return loadArt(id, optional);
 }
-$("sceneProgress").max = ASSETS.length + (s.area === "road" ? 0 : 1);
-Promise.all([...ASSETS.map(n => loadArt(n)), loadArea(s.area), SpringSound.voiceReady]).then(() => {
+// Fresh arrivals still see the complete prologue. A restored lake path
+// starts with its own painting, the walking cast and the circuit map.
+const resumeShore=s.introSeen && Shores.wide(s.area);
+const initialAssets=resumeShore?shoreAssets:openingAssets;
+$("sceneProgress").max = initialAssets.length + (s.area === "road" ? 0 : 1);
+Promise.all([...initialAssets.map(n => loadArt(n)), s.area!=="road" && loadArea(s.area),
+  !resumeShore && SpringSound.voiceReady()]).then(() => {
   if (errors.length) {
     $("bootText").textContent = "部分风景未能载入，请检查连接后重试。";
     $("reloadLink").hidden = false;

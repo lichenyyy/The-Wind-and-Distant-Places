@@ -24,8 +24,13 @@ with session() as (browser,url):
     key=page.keyboard.press
     step()
     key('Enter')
-    for _ in range(21): key('e')
-    step(68)
+    # Stop on the last subtitle before the horn rather than jumping past it.
+    for _ in range(30):
+        if page.evaluate('__windDebug().opening.line')==20:break
+        key('e')
+    assert page.evaluate('__windDebug().opening.line')==20
+    assert page.evaluate('__windDebug().effects.horn')==0
+    step(round(68*page.evaluate("Prologue.secondsPerSceneSecond")))
     assert page.evaluate('__windDebug().effects.horn') == 1
     key('f')
     assert step(24)['train']=='away'

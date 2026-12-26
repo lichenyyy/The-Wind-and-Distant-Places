@@ -21,7 +21,11 @@ const SpringSound = (() => {
   const track = window.springVoiceTrack ?? window.springBundle?.[voiceURL] ?? voiceURL + "?v=054";
   // Some static hosts ignore Range. Seek inside a fully local copy instead of
   // restarting the stream at zero on every jump or pause.
-  const voiceReady = (async () => {
+  let voiceRequest;
+  function voiceReady() {
+    return voiceRequest ??= fetchVoice();
+  }
+  async function fetchVoice() {
     if (track.startsWith("data:") || track.startsWith("blob:")) {
       voice.src = track;
       return;
@@ -34,7 +38,7 @@ const SpringSound = (() => {
     } catch {
       voice.src = track;
     }
-  })();
+  }
   let film = false, voiceOn = true, holding = false, cursor = 0, lastSync = 0;
   const toggle = byId("voiceToggle");
   function audible() {

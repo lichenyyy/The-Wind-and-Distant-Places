@@ -54,6 +54,7 @@ with session() as (browser,url):
     assert backup['progress']['cards']==['乡间车站','樱花渡']
     assert 'fourLights' in backup["progress"]["story"]
     click('reset')
+    page.wait_for_function("s.area==='road' && !paused",polling=50)
     page.evaluate("stepFrames(3)")
     key("Escape")
     assert page.evaluate("s.area")=="road"
