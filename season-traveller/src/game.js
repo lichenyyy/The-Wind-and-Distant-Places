@@ -52,6 +52,7 @@ function restoreJourney(a) {
     : [];
   s.posted = cleanList(a.posted, s.cards);
   Chapter.restore(s, a);
+  s.finds = cleanList(a.finds, Finds.ids);
   s.rubbings = cleanList(a.rubbings, Rubbings.ids);
   s.skies = a.skies === true;
   if (Guide.resolve(a.guide,s)) s.guide=a.guide;
@@ -121,6 +122,9 @@ let mapping = false,
   worldMap = false,
   circuitMap = false,
   transition = null;
+const finds = Finds.install({
+  state:s, save, load:loadArt, route:guideTo, download:downloadPNG, redraw:draw,
+});
 const rubbing = Rubbings.install({
   state:s, art, load:loadArt, save, route:guideTo, download:downloadPNG,
   current:()=> ready && !transition && !visit && !mapping && !reading &&
@@ -590,6 +594,7 @@ function pageNotes() {
   }
   journalDeck(Shores.detours,"小路拾遗","saveDetours","四条小路各藏一张明信片。点地点开始指路，收齐后可以保存纪念卡。");
   journalDeck(Shores.hidden,"四季秘境","saveHidden","从小路的东口或西口进入秘境。点地点指路，收齐四张可保存纪念卡。");
+  finds.journal(entry);
   entry(...Lantern.note(s));
   rubbing.journal(entry);
   Relay.journal(s,entry,guideTo,loadArt,downloadPNG);
@@ -702,6 +707,7 @@ function panels() {
   $("visit").hidden = cover || !visit || !!panorama;
   $("panorama").hidden = !panorama;
   $("panoramaTitle").hidden = $("panoramaControls").hidden = cover;
+  finds.update(panorama,cover);
   $("photoHint").hidden = !photoMode;
   $("toast").hidden = true;
   toastTimer = 0;
@@ -776,6 +782,7 @@ function exitPanorama() {
 }
 function panScenery(amount) {
   if (!panorama || photoMode || paused) return;
+  finds.moved();
   Panorama.pan(panorama, panorama.target + amount);
   if (reducedMotion.matches) {
     Panorama.step(panorama, 0, true);
@@ -1098,6 +1105,7 @@ function draw() {
     Panorama.paint(panoramaContext, panorama, reducedMotion.matches, backdrop);
     Skies.foreground(panoramaContext,s.area,reducedMotion.matches?0:panorama.time,
       panorama.angle*440,panorama.skyAmount,!!backdrop);
+    finds.project();
     if (panorama.birds) {
       const title = Panorama.views[panorama.spot].title + "　｜　" + Birds.hint(panorama);
       if ($("panoramaTitle").textContent !== title) $("panoramaTitle").textContent = title;
@@ -1266,6 +1274,7 @@ addEventListener("keydown", (e) => {
     return;
   }
   if (panorama && !paused) {
+    if (finds.key(e)) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (["arrowleft", "arrowright", " "].includes(k)) e.preventDefault();
     if (["a", "arrowleft"].includes(k)) panScenery(e.repeat ? -.12 : -.46);
@@ -1413,13 +1422,22 @@ $("lookLeft").onclick = () => panScenery(-.46);
 $("lookRight").onclick = () => panScenery(.46);
 panoramaCanvas.addEventListener("pointerdown", (event) => {
   if (panoramaDrag || !panorama || paused || photoMode || event.button !== 0) return;
-  panoramaDrag = { id: event.pointerId, x: event.clientX, angle: panorama.target };
+  panoramaDrag = { id: event.pointerId, x: event.clientX, y:event.clientY, angle: panorama.target };
   panoramaCanvas.setPointerCapture(event.pointerId);
 });
 panoramaCanvas.addEventListener("pointermove", (event) => {
   if (!panorama || panoramaDrag?.id !== event.pointerId || paused || photoMode) return;
+  if (panorama.search && !panoramaDrag.moved &&
+      Math.hypot(event.clientX-panoramaDrag.x,event.clientY-panoramaDrag.y)<8) return;
+  panoramaDrag.moved=true;
   const distance = (panoramaDrag.x - event.clientX) / panoramaCanvas.clientWidth;
   panScenery(panoramaDrag.angle + distance * 3 - panorama.target);
+});
+panoramaCanvas.addEventListener("pointerup",event=>{
+  if (!panorama?.search || panoramaDrag?.id!==event.pointerId || panoramaDrag.moved ||
+      Math.hypot(event.clientX-panoramaDrag.x,event.clientY-panoramaDrag.y)>=8) return;
+  const box=panoramaCanvas.getBoundingClientRect();
+  finds.tap((event.clientX-box.left)/box.width,(event.clientY-box.top)/box.height);
 });
 panoramaCanvas.addEventListener("lostpointercapture", () => { panoramaDrag = null; });
 $("hold").onclick = () => pause(true);

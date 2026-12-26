@@ -156,9 +156,15 @@
       <section id="panorama" aria-labelledby="panoramaTitle" hidden>
         <canvas id="panoramaView" role="img" width="1920" height="1080"></canvas>
         <h2 id="panoramaTitle"></h2>
+        <aside id="findPanel" hidden>
+          <div aria-live="polite"><b id="findText"></b><span id="findTip"></span></div>
+          <button id="findHint"><kbd>H</kbd> 提示</button>
+        </aside>
+        <i id="findCursor" aria-hidden="true" hidden></i>
         <div id="panoramaControls" role="group" aria-label="观景操作">
           <button id="lookLeft"><kbd>←</kbd> 左看</button>
           <button id="lookRight"><kbd>→</kbd> 右看</button>
+          <button id="findStart" aria-pressed="false" hidden><kbd>F</kbd> <span>寻物</span></button>
           <button id="panoramaPhoto"><kbd>P</kbd> 摄影</button>
           <button id="panoramaBack"><kbd>Esc</kbd> 返回</button>
         </div>
@@ -359,6 +365,7 @@
     <script src="src/opening-art.js"></script>
     <script src="src/prologue.js"></script>
     <script src="src/panorama.js"></script>
+    <script src="src/finds.js"></script>
     <script src="src/luggage.js"></script>
     <script src="src/framing.js"></script>
     <script src="src/game.js"></script>

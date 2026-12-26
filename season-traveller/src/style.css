@@ -1165,7 +1165,7 @@ main { width:min(100vw,177.77777vh); width:min(100vw,177.77777dvh); }
 #guideTo {font-size:.9em}
 #guideStep {grid-column:1;color:#ffdf9e}
 #guide span:last-child {grid-area:1/2/3/3;font-size:1.4em}
-#chapters .sideCard,.saveDeck {
+#chapters .findRoute,#chapters .sideCard,.saveDeck {
   display:block;
   margin:.42em 0;
   padding:.52em .9em;
@@ -1174,7 +1174,7 @@ main { width:min(100vw,177.77777vh); width:min(100vw,177.77777dvh); }
   border-radius:.45em;
   font:600 .92em/1.36 var(--serif);
 }
-#chapters .sideCard:hover,.saveDeck {background:#255550;color:#fffaeb}
+#chapters .findRoute:hover,#chapters .sideCard:hover,.saveDeck {background:#255550;color:#fffaeb}
 
 #rubbing[open] {
   display:grid;
@@ -1278,3 +1278,51 @@ nav #skySwitch[aria-pressed=true] {color:#fff1c3;background:#176760ed;border-col
 #atlas #stopList button:disabled {opacity:.66;cursor:default}
 #atlas aside>button {padding:.29em .3em}
 #atlas aside>button:focus-visible {outline-offset:-2px}
+
+#findPanel {
+  position:absolute;
+  left:3%;top:4%;
+  display:flex;
+  align-items:center;
+  gap:1.15em;
+  padding:.65em 1em;
+  background:#10393bef;
+  border:1px solid #ffdf9a9e;
+  border-radius:.66em;
+  font:600 clamp(11px,1.4cqw,22px)/1.65 var(--serif);
+  pointer-events:none;
+}
+#findPanel span {display:block;color:#ffdf9e;font-size:.87em}
+#findHint {
+  pointer-events:auto;
+  background:#ffe6b7;color:#163c38;
+  padding:.46em .78em;border-radius:1.3em;
+}
+#findHint:disabled {display:none}
+#findCursor {
+  position:absolute;
+  width:clamp(32px,5.6cqw,108px);
+  aspect-ratio:1;
+  border:2px solid #fff;
+  border-radius:100%;
+  box-shadow:0 0 0 2px #123d46b3,inset 0 0 0 1px #123d46;
+  transform:translate(-50%,-50%);
+  pointer-events:none;
+}
+#findCursor::before {
+  content:"";
+  position:absolute;left:50%;top:50%;
+  width:5px;height:5px;border-radius:50%;
+  transform:translate(-50%,-50%);background:white;
+  box-shadow:0 0 0 2px #173c46;
+}
+#findCursor.correct {border-color:#ffed94;background:#fff19733}
+#findCursor.correct::before {
+  content:"✓";left:83%;top:12%;
+  display:grid;place-items:center;
+  width:1.5em;height:1.5em;
+  color:#164239;background:#ffed94;font-weight:bold;
+}
+#panorama:has(#findStart[aria-pressed=true]) #panoramaView {cursor:crosshair}
+#panoramaControls #findStart {background:#f5e1a4;color:#1b4343}
+#panoramaControls #findStart[aria-pressed=true] {background:#286b59;color:#fff8e5}

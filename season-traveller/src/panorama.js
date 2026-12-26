@@ -158,8 +158,7 @@ const Panorama = (() => {
     }
   }
 
-  function paint(ctx, view, still, backdrop) {
-    const { width, height } = ctx.canvas;
+  function layout({width,height}, view) {
     // Start at the established composition and reveal the new painting on the right.
     const shore = views[view.spot].shore;
     const scale = height / view.image.naturalHeight * (shore ? 1.32 : 1.115);
@@ -169,6 +168,13 @@ const Panorama = (() => {
     const sourceX = center + (edge - center) * Math.abs(view.angle);
     const left = width / 2 - sourceX * scale;
     const top = shore ? 0 : height - scale * view.image.naturalHeight;
+    return {left, top, scale};
+  }
+
+  function paint(ctx, view, still, backdrop) {
+    const {width,height}=ctx.canvas;
+    const shore=views[view.spot].shore;
+    const {left,top,scale}=layout(ctx.canvas,view);
     const time = still ? 0 : view.time;
 
     ctx.drawImage(backdrop || view.image, left, top, view.image.naturalWidth * scale, view.image.naturalHeight * scale);
@@ -186,7 +192,7 @@ const Panorama = (() => {
     ctx.restore();
 
     if (view.birds) Birds.paint(ctx,view);
-    if (view.companion) {
+    if (view.companion && !view.search) {
       const image = view.companion;
       const portraitHeight = height * .88;
       const portraitWidth = portraitHeight * image.naturalWidth / image.naturalHeight;
@@ -197,5 +203,5 @@ const Panorama = (() => {
     }
   }
 
-  return { views, enter, pan, step, paint };
+  return { views, enter, pan, step, layout, paint };
 })();
