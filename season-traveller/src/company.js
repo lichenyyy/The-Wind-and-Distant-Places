@@ -24,7 +24,7 @@ const Company = (() => {
     const lead = walking ? leader.speed ** 2 / 4520 : 0;
     let target = s.x + direction * (lead - spacing);
     if (v && (v.stage !== "leave" || v.pose > 0)) {
-      const offset = { seat: 59, tea: 68, look: 64, summit: 64, pier: 64, rail: 64, boat: -56 };
+      const offset = { seat: 59, tea: 68, vista: 64, look: 64, summit: 64, pier: 64, rail: 64, boat: -56 };
       target = v.spot.x + (offset[v.spot.kind] ?? -62);
     }
     if (target < first) target = s.x + spacing;
@@ -241,7 +241,7 @@ const Company = (() => {
       : { ...Traveller.create(), face: delta > 0 ? -1 : 1 };
     const kind = v?.spot.kind,
       paired = s.together && v;
-    const facing = paired && ["look", "summit", "pier", "rail"].includes(kind);
+    const facing = paired && ["vista", "look", "summit", "pier", "rail"].includes(kind);
     const tea = paired && kind === "tea";
     const sit = paired && (kind === "seat" || tea);
     const repairBoat = paired && kind === "boat";

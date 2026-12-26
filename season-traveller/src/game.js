@@ -14,6 +14,7 @@ const $ = (id) => document.getElementById(id),
     { x: 1900, name: "湖滨观景点", line: "白帆很慢，今天也慢慢过吧。" },
     { x: 2730, name: "湖畔街巷", line: "这条小街有面包和花的香气。" },
     { x: 3460, name: "乡间车站", line: "下一声铃响时，我会想起这里。" },
+    ...Shores.cards,
   ];
 const ASSETS = [...Spring.layers, "packing", "dawn", "atlas"];
 const art = {};
@@ -41,7 +42,7 @@ try {
     s.quality = a.quality === "high" ? "high" : "low";
     s.visits = cleanList(
       a.visits,
-      places.map((p) => p.name),
+      [...places.map(p => p.name), ...Object.values(Shores.areas)],
     );
     s.moments = cleanList(a.moments, Object.keys(Journey.memories));
     s.cards = Array.isArray(a.cards)
@@ -130,19 +131,46 @@ function companion() {
   track(s);
   save();
 }
+function departFor(port) {
+  if (!mapping || transition || visit || !port) return;
+  mapOpen(false);
+  if (reading) journal(false);
+  travel({ to: port.area, y: port.x });
+}
+for (const [i, port] of Shores.ports.entries()) {
+  const button = document.createElement("button");
+  button.textContent = (i + 1) + "　" + port.name;
+  button.style.setProperty("--accent", port.color);
+  button.onclick = () => departFor(port);
+  $("destinations").append(button);
+}
+$("mapPage").onclick = event => {
+  if (!worldMap) return;
+  const rect = $("mapPage").getBoundingClientRect();
+  const x = (event.clientX - rect.left) * 1536 / rect.width;
+  const y = (event.clientY - rect.top) * 1024 / rect.height;
+  departFor(Shores.ports.find(p => Math.abs(p.map[0]-x)<165 && Math.abs(p.map[1]+20-y)<85));
+};
 async function mapPage(world) {
   worldMap = world;
-  const key = world ? "atlas" : "local";
+  const key = world ? "atlas" : Shores.wide(s.area) ? s.area : "local";
+  $("localMap").textContent = Shores.wide(s.area) ? "沿途步道" : "春谷步道";
+  for (const [i, button] of [...$("destinations").children].entries()) {
+    button.disabled = !!visit;
+    button.setAttribute("aria-current", String(Shores.port(s.area) === Shores.ports[i]));
+  }
   const ctx = $("mapPage").getContext("2d");
   $("localMap").setAttribute("aria-pressed", String(!world));
   $("worldMap").setAttribute("aria-pressed", String(world));
+  const waiting = !s.together && Tale.canJoin(s) ? "\n时屿在" + Chapter.areas[s.wait.area] + "等候。" : "";
+  const tip = visit ? "离开停留点后可换岸。" : "按 1–4 或点地名直达。";
   $("mapInfo").textContent = world
-    ? "南岸 · 春谷\n\n冬灯岭在湖的北岸。西岸的铁路与东岸的渡船尚未通行。"
+    ? "所在 · " + Chapter.areas[s.area] + waiting + "\n\n" + tip
     : Chapter.areas[s.area] +
       "\n\n" +
       Chapter.hint(s) +
-      "\n\n路牌旁按 E 换道。";
-  await loadArt(key);
+      waiting + "\n\n" + tip;
+  await loadArt(key, true);
   if (!mapping || world !== worldMap) return;
   if (art[key]) Atlas.paint(ctx, art, s, world);
   else $("mapInfo").textContent = "地图暂时无法读取，请合上地图。";
@@ -157,10 +185,11 @@ function mapOpen(value, world = false) {
 }
 function travel(gate) {
   keys.clear();
+  pointer = null;
   const trip = (transition = { gate, time: 0, loaded: false, moved: false });
   $("fade").hidden = false;
   $("fade").style.opacity = 0;
-  loadArea(gate.to).then(() => (trip.loaded = true));
+  loadArea(gate.to, true).then(() => (trip.loaded = true));
 }
 function crossing(dt) {
   const trip = transition,
@@ -177,6 +206,10 @@ function crossing(dt) {
         motion = Traveller.create();
         motion.face = gate.y > 1100 && s.area !== "road" ? -1 : 1;
         track(s);
+        if (Shores.wide(s.area)) {
+          if (!s.visits.includes(Chapter.areas[s.area])) s.visits.push(Chapter.areas[s.area]);
+          notify(Shores.port(s.area).name + "　·　" + Chapter.areas[s.area]);
+        }
         save();
       } else notify("这条路暂时无法载入。");
       trip.moved = true;
@@ -199,7 +232,9 @@ function beginSequence(v, id) {
   v.clock = 0;
   v.finished = false;
   v.note = false;
-  if (id === "bell") SpringSound.phrase(id);
+  if (id === "bell" || id === "breeze") SpringSound.phrase("bell");
+  if (id === "wake" || id === "wakePair") SpringSound.filmCue("horn");
+  if (id === "beacon" || id === "beaconPair") SpringSound.cue("arrive");
 }
 function finishSequence(v) {
   const id = v.seq;
@@ -278,6 +313,11 @@ function play(v, dt) {
   if (v.stage !== "stay") return;
   if (!v.initialized) {
     v.initialized = true;
+    const card = Shores.cards.find(p => p.id === v.spot.id);
+    if (card && !s.cards.includes(card.name)) {
+      s.cards.push(card.name);
+      save();
+    }
     showPoem(v);
     const seq = Chapter.choose(s, v);
     if (seq) beginSequence(v, seq);
@@ -444,6 +484,7 @@ function pageNotes() {
     im.alt = (p.duo ? "和时屿 · " : "") + Chapter.areas[p.area];
     button.append(im);
     button.onclick = () => {
+      cardRequests.delete("print");
       if (im.naturalWidth)
         $("print").getContext("2d").drawImage(im, 0, 0, 640, 360);
       $("caption").textContent = im.alt;
@@ -517,6 +558,10 @@ function pause(v) {
   if (v) $("resume").focus({ preventScroll: true });
   $("cards").textContent = "旅途明信片　" + (s.cards.join("、") || "暂无");
 }
+function lakeSound() {
+  return (visit?.spot.id === "lake" && visit.stage === "stay") ||
+    ["summer", "shoal", "ferry", "mill"].includes(s.area);
+}
 function setPhoto(v) {
   photoMode = v;
   panels();
@@ -559,7 +604,7 @@ async function enterPanorama() {
 function exitPanorama() {
   if (!panorama) return;
   panorama = panoramaDrag = null;
-  SpringSound.scene(visit?.spot.id === "lake" && visit.stage === "stay", false);
+  SpringSound.scene(lakeSound(), false);
   panels();
   story();
   draw();
@@ -573,15 +618,26 @@ function panScenery(amount) {
     draw();
   }
 }
-function paintCard(name, id) {
+const cardRequests = new Map();
+async function paintCard(name, id) {
   const place = places.find((p) => p.name === name) ?? places[0];
   const frame = $(id).getContext("2d");
+  cardRequests.set(id, name);
+  if (place.area && !art[place.area]) {
+    frame.clearRect(0, 0, frame.canvas.width, frame.canvas.height);
+    await loadArt(place.area, true);
+    if (cardRequests.get(id) !== name) return;
+    if (!art[place.area]) {
+      notify("明信片暂时无法载入，请重试。");
+      return;
+    }
+  }
   // Redraw a postcard only when a page is opened, never every frame.
-  const photo = { ...s, print: true, area: "road", x: place.x, quality: "low" };
+  const photo = { ...s, print: true, area: place.area || "road", x: place.x, quality: "low" };
   Spring.draw(
     frame,
     art,
-    Math.max(0, Math.min(L - W, photo.x - W / 2)),
+    Chapter.cam(photo.area, photo.x),
     sim,
     photo,
     Traveller.create(),
@@ -671,12 +727,12 @@ function interact(replay = false) {
     travel(spot);
     return;
   }
-  const p = s.area === "road" && places.find((p) => Math.abs(p.x - s.x) < 110);
+  const p = s.area === "road" && places.find((p) => !p.area && Math.abs(p.x - s.x) < 110);
   // Keep every historical postcard location. The shop and platform
   // have slightly wider interaction zones than the old card hotspots.
   const card =
     s.area === "road" && spot && spot.kind !== "seat"
-      ? places.find((p) => Math.abs(p.x - spot.x) < 40)
+      ? places.find((p) => !p.area && Math.abs(p.x - spot.x) < 40)
       : p;
   if (card && !s.cards.includes(card.name)) {
     s.cards.push(card.name);
@@ -815,7 +871,7 @@ function beginOpening(replay) {
       $("action").textContent = nearby()?.label ?? "记录明信片";
     }
     last = 0;
-    SpringSound.scene(visit?.spot.id === "lake" && visit.stage === "stay",
+    SpringSound.scene(lakeSound(),
       visit?.seq === "meet" && visit.clock > 11 && visit.clock < 21);
     panels();
     draw();
@@ -834,7 +890,7 @@ function draw() {
     art,
     cam,
     sim,
-    { ...s, social: listening ? socialClock : 0, clean: photoMode },
+    { ...s, social: listening ? socialClock : 0, clean: photoMode, still: reducedMotion.matches },
     motion,
     visit,
   );
@@ -898,7 +954,7 @@ function tick(now) {
       Chapter.bounds(s.area)[0],
     );
   }
-  SpringSound.scene(visit?.spot.id === "lake" && visit.stage === "stay",
+  SpringSound.scene(lakeSound(),
     visit?.seq === "meet" && visit.clock > 11 && visit.clock < 21);
   if (!visit?.spot.replay) Company.update(s, visit, dt, motion);
   ambient(dt);
@@ -928,7 +984,7 @@ function tick(now) {
     $("status").textContent = `${fps} FPS · ${c.height}p`;
   }
   const near =
-    s.area === "road" && places.find((p) => Math.abs(p.x - s.x) < 110);
+    s.area === "road" && places.find((p) => !p.area && Math.abs(p.x - s.x) < 110);
   if (near && !s.visits.includes(near.name)) {
     s.visits.push(near.name);
     save();
@@ -939,6 +995,9 @@ function tick(now) {
   const recorded = !spot && (!near || s.cards.includes(near.name));
   if ($("discovery").hidden !== recorded) $("discovery").hidden = recorded;
   underfoot();
+  const shore = Shores.port(s.area);
+  const tag = shore.name + " · " + shore.side;
+  if ($("shoreName").textContent !== tag) $("shoreName").textContent = tag;
   const region =
     s.area !== "road"
       ? Chapter.areas[s.area]
@@ -949,7 +1008,10 @@ function tick(now) {
           : s.x < 3150
             ? "湖畔街巷"
             : "乡间车站";
-  if ($("region").textContent !== region) $("region").textContent = region;
+  if ($("region").textContent !== region) {
+    $("region").textContent = region;
+    c.setAttribute("aria-label", region);
+  }
   if (toastTimer && now > toastTimer) {
     $("toast").hidden = true;
     toastTimer = 0;
@@ -977,6 +1039,7 @@ addEventListener("keydown", (e) => {
   }
   if (e.repeat) return;
   if (mapping) {
+    if (/^[1-4]$/.test(k)) departFor(Shores.ports[Number(k) - 1]);
     if (["m", "escape"].includes(k)) mapOpen(false);
     if (["arrowleft", "arrowright", "q"].includes(k)) mapPage(!worldMap);
     return;
@@ -1224,7 +1287,7 @@ function loadArt(n, optional = false) {
           if (!$("loading").hidden) {
             const bar = $("sceneProgress");
             bar.value++;
-            $("bootText").textContent = "正在准备春日风景　" + Math.floor(100 * bar.position) + "%";
+            $("bootText").textContent = "正在准备四季风景　" + Math.floor(100 * bar.position) + "%";
           }
           errors = errors.filter(name => name !== n);
           art[n] = n === "poses" ? await characterTexture(im).catch(() => im) : im;
@@ -1239,7 +1302,7 @@ function loadArt(n, optional = false) {
           if (!optional && !errors.includes(n)) errors.push(n);
           resolve();
         };
-        const url = "assets/art/spring/" + n + ".webp";
+        const url = (Shores.wide(n) ? "assets/art/shores/" : "assets/art/spring/") + n + ".webp";
         const revision = n.startsWith("view-") ? "?v=057" :
           n === "poses" || n === "crew" ? "?v=055" : "";
         im.src = window.springBundle?.[url] ?? url + revision;
@@ -1247,15 +1310,15 @@ function loadArt(n, optional = false) {
     );
   return loaded.get(n);
 }
-function loadArea(id) {
+function loadArea(id, optional = false) {
   return Promise.all(
     id === "road"
         ? []
-        : [loadArt(id)],
+        : [loadArt(id, optional)],
   );
 }
 $("sceneProgress").max = ASSETS.length + (s.area === "road" ? 0 : 1);
-Promise.all([...ASSETS.map(loadArt), loadArea(s.area), SpringSound.voiceReady]).then(() => {
+Promise.all([...ASSETS.map(n => loadArt(n)), loadArea(s.area), SpringSound.voiceReady]).then(() => {
   if (errors.length) {
     $("bootText").textContent = "部分风景未能载入，请检查连接后重试。";
     $("reloadLink").hidden = false;

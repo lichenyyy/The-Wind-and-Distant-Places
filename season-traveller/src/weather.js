@@ -1,0 +1,115 @@
+"use strict";
+// All motion is a deterministic function of the walk clock and camera.
+// The same pass can be drawn at postcard, walking or panoramic resolution.
+const Weather = (() => {
+  const dots = Array.from({ length: 160 }, (_, i) => ({
+    x: i * 974.37 % 2310, y: i * 157.15 % 780, angle: i * 2.39996,
+    depth: .52 + (i * .618034 % 1) * 1.04,
+  }));
+  const water = {
+    ferry: [[665, 391, 853, 61]],
+    summer: [[600, 409, 305, 109], [905, 467, 565, 55], [1480, 410, 380, 106]],
+    shoal: [[652, 389, 1060, 169], [827, 577, 755, 40]],
+    autumn: [[1360, 352, 310, 53]],
+    mill: [[551, 505, 360, 34]],
+    winter: [[1150, 380, 350, 52]],
+  };
+  function glow(g, x, y, r, color, a) {
+    const fade = g.createRadialGradient(x, y, 0, x, y, r);
+    fade.addColorStop(0, "#ffffdb");
+    fade.addColorStop(.24, color + "ca");
+    fade.addColorStop(1, color + "00");
+    g.globalAlpha = a;
+    g.fillStyle = fade;
+    g.fillRect(x-r, y-r, 2*r, 2*r);
+  }
+  // Avoid shining through the two walkers. Draw architecture before the cast.
+  function landmarks(g, s, v, cam, t) {
+    g.save();
+    g.translate(-cam, 0);
+    if (s.area === "peak") {
+      const light = Shores.done(s, "beacon") ? 1 : v?.spot.id === "beacon" ? v.pose : 0;
+      if (light) {
+        g.globalCompositeOperation = "lighter";
+        glow(g, 2052, 195, 127, "#ffb339", light * (.49 + .09*Math.sin(3*t)));
+        glow(g, 2052, 195, 39, "#ffd758", .85*light);
+      }
+    }
+    if (s.area === "mill") {
+      g.fillStyle = "#fff3cd";
+      for (let i = 0; i < 45; i++) {
+        const p = (t * 1.4 + i * .618) % 1;
+        const x = 433 + Math.sin(i*73)*11 + p*15;
+        g.globalAlpha = .22 + .18*Math.sin(t+i);
+        g.fillRect(x, 264 + 243*p*p, 1.5, 2+p*11);
+      }
+    }
+    if (s.area === "shoal") {
+      g.globalCompositeOperation = "lighter";
+      glow(g, 1696, 247, 42, "#ffb760", .43 + Math.sin(t * 2.2)*.23);
+    }
+    if (s.area === "winter") {
+      g.globalCompositeOperation = "lighter";
+      for (const x of [49, 195, 306, 391, 466, 568, 617])
+        glow(g, x, 377, 48, "#ff8f27", .18+.08*Math.sin(t*2+x));
+    }
+    g.restore();
+  }
+  const leaf = new Path2D("M-8 3Q-2 -5 8 -3Q3 5 -8 3");
+  const blossom = new Path2D("M-6 1Q-3 -5 5 -3L4 -1L7 0Q2 6 -6 1");
+  function paint(g, area, t, cam, high, wide) {
+    g.save();
+    const end = wide ? Shores.width : 1280;
+    const snowy = area === "winter" || area === "peak";
+    const dark = area === "shoal";
+    const field = area === "autumn" || area === "mill";
+    const spring = area === "ferry";
+    // Broken reflections are constrained to the open water of each painting.
+    g.fillStyle = dark ? "#98ffff" : "#fffde0";
+    for (const [l, top, w, h] of water[area] || []) {
+      for (let i = 0; i < (high ? 49 : 30); i++) {
+        const pulse = Math.sin(i*2.39 + t*1.85);
+        const x = l + (i*.618034 % 1)*w + pulse*3 - cam;
+        if (pulse < .1 || x < -20 || x > end) continue;
+        const y = top + (i*.4142 % 1)*h;
+        g.globalAlpha = pulse*pulse*.72;
+        g.fillRect(x,y,3+11*pulse,1.25);
+        if (i % 4 === 0) g.fillRect(x+4,y-2,1,5);
+      }
+    }
+    const count = (snowy ? 104 : field ? 34 : 46) * (high ? 1.5 : 1);
+    for (let i = 0; i < count; i++) {
+      const {x, y, depth:d, angle:a} = dots[i];
+      const speed = d*(snowy ? 34 : field ? 27 : 20);
+      const px = (x + (dark ? 0 : speed * t) + 2310 - cam*d) % 2310 - 65 +
+        Math.sin(a+t*.8)*(dark ? 34 : 15);
+      if (px < -20 || px > end+20) continue;
+      if (dark) {
+        const py = 434 + y*.29 + 30*Math.sin(a+t*.72);
+        const alpha = (.5 + .5*Math.sin(a + t*1.86)) ** 2;
+        if (alpha > .05) glow(g, px, py, d*9, "#eaff5c", alpha);
+        continue;
+      }
+      let py = (y + t*speed*1.41) % 780 - 30;
+      if (field || spring) {
+        g.save();
+        g.translate(px, py);
+        g.rotate(a + t*.87);
+        g.scale(d, d*Math.cos(t*1.72 + a));
+        g.globalAlpha = .82;
+        g.fillStyle = spring ? "#ffd2df" : ["#ec7a21","#c33b16","#ffd248"][i%3];
+        g.fill(spring ? blossom : leaf);
+        g.restore();
+      } else {
+        if (!snowy) py = 349 + y*.36 + Math.cos(a+t)*22;
+        g.globalAlpha = (snowy ? .67 : .37) + Math.cos(a+t*1.4)*.29;
+        g.fillStyle = snowy ? "#faffff" : "#fff6a6";
+        g.beginPath();
+        g.arc(px, py, d*(snowy ? 1.77 : 1.39), 0, 7);
+        g.fill();
+      }
+    }
+    g.restore();
+  }
+  return { paint, landmarks };
+})();

@@ -5,6 +5,7 @@ const root = new URL("../", import.meta.url);
 const read = (name, format = "utf8") => readFile(new URL(name, root), format);
 const bundle = {};
 for (const [dir, mime] of [
+  ["assets/art/shores", "image/webp"],
   ["assets/art/spring", "image/webp"],
   ["assets/audio", "audio/ogg"],
   ["assets/audio", "audio/mpeg"],

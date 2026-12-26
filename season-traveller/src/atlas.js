@@ -64,6 +64,7 @@ const Atlas = (() => {
     ],
   };
   function position(area, x) {
+    if (Shores.wide(area)) return [96 + x * 1344 / Shores.width, 747];
     const path = lines[area];
     for (let i = 1; i < path.length; i++) {
       const [a, u, v] = path[i - 1],
@@ -79,7 +80,12 @@ const Atlas = (() => {
   function paint(g, art, s, world) {
     g.save();
     g.setTransform(1, 0, 0, 1, 0, 0);
-    g.drawImage(world ? art.atlas : art.local, 0, 0, 1536, 1024);
+    const trail = !world && Shores.wide(s.area);
+    if (trail) {
+      g.fillStyle = "#f9eccf";
+      g.fillRect(0, 0, 1536, 1024);
+      g.drawImage(art[s.area], 0, 0, 1536, 512);
+    } else g.drawImage(world ? art.atlas : art.local, 0, 0, 1536, 1024);
     g.textAlign = "center";
     g.textBaseline = "middle";
     g.lineJoin = g.lineCap = "round";
@@ -127,16 +133,33 @@ const Atlas = (() => {
       label(385, 705, "环湖铁路", 24);
       label(1146, 644, "内湖渡船", 24);
       label(794, 221, "北岸山口", 24);
-      for (const [x, y, title, side] of [
-        [795, 874, "春谷", "南岸 · 旅途起点"],
-        [772, 91, "冬灯岭", "北岸 · 未开放"],
-        [178, 401, "秋穗原", "西岸 · 未开放"],
-        [1334, 375, "夏屿", "东岸 · 未开放"],
-      ]) {
-        label(x, y, title, 48, title === "春谷" ? "#ad452d" : "#283e46");
-        label(x, y + 48, side, 26);
+      for (const [i, port] of Shores.ports.entries()) {
+        const [x,y] = port.map;
+        const here = port === Shores.port(s.area);
+        const seen = s.found.some(area => Shores.port(area) === port);
+        label(x, y, (i+1) + " · " + port.name, 48, port.color);
+        label(x, y + 53, port.side + (here ? " · 你在这里" : seen ? " · 已到访" : " · 前往"), 30);
       }
-      label(773, 985, "虚线为规划线路", 22);
+      label(773, 985, "四岸通行 · 沿路牌也可绕湖一周", 24);
+    } else if (trail) {
+      const port = Shores.port(s.area);
+      const stops = Shores.stops.filter(([a]) => a === s.area);
+      const count = stops.filter(([,id]) => Shores.done(s,id)).length;
+      label(768, 582, port.name + "　/　" + Chapter.areas[s.area], 44, port.color);
+      route(new Path2D("M96 747H1440"), port.color, [9, 12]);
+      function mark(x, text, color, size, y) {
+        const [u,v] = position(s.area,x);
+        dot(u, v, color, size);
+        label(u, y, text, 31, color);
+      }
+      for (const a of Chapter.gates.filter(a => a.area === s.area))
+        mark(a.x, a.title, "#724732", 15, 810);
+      for (const [,id,x] of stops)
+        mark(x, Shores.scenes[id][0], Shores.done(s,id) ? port.color : "#756c5d", 11, 876);
+      if (!s.together && Tale.canJoin(s) && s.wait.area === s.area)
+        mark(s.wait.x, "时屿", "#175477", 17, 640);
+      mark(s.x, "寻枝", "#b3262c", 19, 689);
+      label(768, 964, "沿途小记　" + count + " / " + stops.length + "　　靠近路牌按 E 换道", 28);
     } else {
       const colors = ["#a75536", "#527859", "#527859", "#277981", "#906042"];
       Object.values(lines).forEach((path, i) => {
@@ -144,7 +167,7 @@ const Atlas = (() => {
         path.forEach(([, x, y], j) => (j ? p.lineTo(x, y) : p.moveTo(x, y)));
         route(p, colors[i], i ? [6, 10] : []);
       });
-      for (const a of Chapter.gates)
+      for (const a of Chapter.gates) if (!Shores.wide(a.area))
         dot(...position(a.area, a.x), "#743e2c", 9);
       for (const [x, y, title] of [
         [137, 696, "樱花道路"],
@@ -165,6 +188,7 @@ const Atlas = (() => {
         [1305, 575, "钟楼"],
         [1388, 684, "邮筒"],
         [1452, 575, "站椅"],
+        [391, 799, "风邮渡口"],
         [509, 853, "小满"],
         [733, 904, "南岸旧码头"],
         [941, 865, "听水"],
@@ -179,7 +203,7 @@ const Atlas = (() => {
         g.fillRect(u - 2, v - 50, 4, 42);
         label(Math.max(60, Math.min(1476, u + offset)), v - 65, txt, 31, color);
       }
-      if (!s.together && Tale.canJoin(s))
+      if (!s.together && Tale.canJoin(s) && !Shores.wide(s.wait.area))
         pin(s.wait.area, s.wait.x, "时屿", "#175477", 44);
       pin(s.area, s.x, "寻枝", "#b3262c", -18);
     }

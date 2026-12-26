@@ -150,3 +150,17 @@
 |view-summit.webp|exec-81de2ec3-e01c-4d86-969e-5582f6a9f30e|
 |view-pier.webp|exec-02765c7a-043a-4bd7-b8e2-7a021ee76dbc|
 |view-shiyu.webp|exec-264a6bd6-8310-457f-8a48-e914a2565383|
+
+## 0.6.0 · 四岸漫游 · 2026-12-26
+
+以下七幅是本项目通过 OpenAI 图像生成工具按原创场景描述生成的横向插画，适用前述生成输出说明。原稿 2172 × 724，ImageMagick 以质量 89 转为 WebP，存放在 `assets/art/shores/`。画面在游戏中按 2160 × 720 合成。明信片与四处环顾复用同图的不同取景。微光、落叶、雪花、地图、路标及景物效果由项目代码绘制。复用已登记的角色、音轨与音效。没有新增第三方下载素材、字体或服务依赖。
+
+|文件|生成记录|地点|
+|---|---|---|
+|ferry.webp|exec-e005c5fe-6467-417b-bd48-e9a71726aa03|风邮渡口|
+|summer.webp|exec-efe800cc-dbc5-46f0-9371-ba196f391b8d|灯塔船坞|
+|shoal.webp|exec-3b9cd0e8-10d8-43a2-84e0-a37eb93c2b83|流萤沙洲|
+|autumn.webp|exec-89066dc2-91b3-4e84-b2af-00077e7d20fd|麦田小站|
+|mill.webp|exec-2048828a-e96f-4ff8-bec0-06856c98e1c5|银杏水车坊|
+|winter.webp|exec-4e66cf48-be39-4852-8b44-6b8f7c6b1200|雪夜灯街|
+|peak.webp|exec-1b33aa54-93cc-4b20-bd0f-ec304441c534|云上灯塔|

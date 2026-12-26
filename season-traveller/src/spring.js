@@ -590,6 +590,9 @@ const Spring = (() => {
       distant(cam, t, high);
       lakeLife(cam, t);
       street(cam, scale, t, s, v);
+    } else if (Shores.wide(s.area)) {
+      stamp(s.area, Shores.width / 2 - cam, 720, Shores.width, 720);
+      Weather.landmarks(g, s, v, cam, s.still ? 0 : t);
     } else
       Paths.background(g, art, cam, t, s, v, {
         stamp,
@@ -645,6 +648,10 @@ const Spring = (() => {
           h,
           flip,
         );
+    if (Shores.wide(s.area)) {
+      Weather.paint(g, s.area, s.still ? 0 : t, cam, high, false);
+      return;
+    }
     if (main) foreground(cam, t);
     else Paths.rim(g, cam, t, s.area, stamp);
     petals(cam, t, high, v?.spot.reunion);

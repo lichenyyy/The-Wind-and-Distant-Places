@@ -545,7 +545,7 @@ const Traveller = (() => {
     const sit = kind === "seat" || tea ? settle : 0;
     const look =
       kind === "look" ||
-      ["summit", "pier", "bell"].includes(kind) ||
+      ["summit", "pier", "bell", "vista"].includes(kind) ||
       (kind === "rail" && !v.spot.reunion)
         ? settle
         : 0;

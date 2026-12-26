@@ -31,7 +31,7 @@ if (built) {
 if (!built) {
   files.set("/childhood.html", "childhood.html");
   files.set("/dist/index.html", "dist/index.html");
-  for (const dir of ["src", "assets/art/spring", "assets/audio"]) {
+  for (const dir of ["src", "assets/art/shores", "assets/art/spring", "assets/audio"]) {
     for (const file of await readdir(new URL(dir, root))) {
       if (/^[\w-]+\.(?:css|js|webp|ogg|mp3)$/.test(file))
         files.set("/" + dir + "/" + file, dir + "/" + file);
@@ -55,7 +55,7 @@ createServer(async (req, res) => {
       headers["Content-Disposition"] = 'attachment; filename="spring.bundle"';
     if (route === "/offline.html")
       headers["Content-Disposition"] =
-        'attachment; filename="spring-valley.html"';
+        'attachment; filename="season-traveller.html"';
     const range = req.headers.range?.match(/^bytes=(\d+)-(\d*)$/);
     const start = range ? Number(range[1]) : 0;
     const end = range?.[2]
@@ -75,5 +75,5 @@ createServer(async (req, res) => {
     res.writeHead(500).end();
   }
 }).listen(port, host, () =>
-  console.log("春日山谷 http://" + host + ":" + port + "/"),
+  console.log("四季旅人 http://" + host + ":" + port + "/"),
 );

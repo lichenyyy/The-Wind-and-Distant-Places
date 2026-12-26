@@ -2,6 +2,7 @@
 const Panorama = (() => {
   // Water rectangles in panorama pixels. Their edges avoid the shore, rails and boats.
   const views = {
+    ...Shores.vistas,
     lake: {
       title: "湖滨 · 倚栏看湖",
       asset: "view-lake",
@@ -160,22 +161,26 @@ const Panorama = (() => {
   function paint(ctx, view, still) {
     const { width, height } = ctx.canvas;
     // Start at the established composition and reveal the new painting on the right.
-    const scale = height / view.image.naturalHeight * 1.115;
+    const shore = views[view.spot].shore;
+    const scale = height / view.image.naturalHeight * (shore ? 1.32 : 1.115);
     const halfWidth = width / (2 * scale);
-    const center = 836;
+    const center = shore ? view.image.naturalWidth / 2 : 836;
     const edge = view.angle < 0 ? halfWidth : view.image.naturalWidth - halfWidth;
     const sourceX = center + (edge - center) * Math.abs(view.angle);
     const left = width / 2 - sourceX * scale;
-    const top = height - scale * view.image.naturalHeight;
+    const top = shore ? 0 : height - scale * view.image.naturalHeight;
     const time = still ? 0 : view.time;
 
     ctx.drawImage(view.image, left, top, view.image.naturalWidth * scale, view.image.naturalHeight * scale);
     ctx.save();
     ctx.translate(left, top);
     ctx.scale(scale, scale);
-    if (!still) ripples(ctx, view);
+    if (shore) {
+      ctx.scale(view.image.naturalWidth / Shores.width, view.image.naturalHeight / 720);
+      Weather.paint(ctx, views[view.spot].asset, time, 0, true, true);
+    } else if (!still) ripples(ctx, view);
     boats(ctx, view, time);
-    if (!still) blossoms(ctx, view);
+    if (!still && !shore) blossoms(ctx, view);
     ctx.restore();
 
     if (view.companion) {

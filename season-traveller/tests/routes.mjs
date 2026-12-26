@@ -3,30 +3,36 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
-const sources = ["tale", "traveller", "journey", "chapter", "company", "atlas"].map(
+const sources = ["tale", "traveller", "journey", "shores", "chapter", "company", "atlas"].map(
   (name) =>
     readFileSync(new URL("../src/" + name + ".js", import.meta.url), "utf8"),
 );
-const { Traveller, Chapter, Company, Atlas, Journey } = runInNewContext(
-  sources.join("\n") + "\n;({Traveller,Chapter,Company,Atlas,Journey})",
+const { Traveller, Chapter, Shores, Company, Atlas, Journey } = runInNewContext(
+  sources.join("\n") + "\n;({Traveller,Chapter,Shores,Company,Atlas,Journey})",
   { Path2D: class {} },
 );
 
 const regions = Object.keys(Chapter.areas);
-assert.equal(regions.length, 5);
+assert.equal(regions.length, 12);
 let total = 0;
 for (const area of regions) {
   const [lo, hi] = Chapter.bounds(area);
   total += hi - lo;
   const entries = Chapter.gates.filter(g => g.area === area).map(g => g.x).sort((a,b) => a-b);
   for (let i=1; i<entries.length; i++) {
-    assert.ok(entries[i]-entries[i-1] >= (area === "road" ? 470 : 570));
+    assert.ok(entries[i]-entries[i-1] >= (area === "quay" ? 175 : area === "road" ? 470 : 570));
   }
   const seen = new Set([area]);
   for (const current of seen) {
     for (const gate of Chapter.gates.filter((p) => p.area === current)) {
       seen.add(gate.to);
       assert.equal(Chapter.nearest({ area: current, x: gate.x }).to, gate.to);
+      if (Shores.wide(current) || Shores.wide(gate.to)) {
+        const back = Chapter.nearest({ area: gate.to, x: gate.y });
+        assert.equal(back.to, current);
+        assert.equal(back.y, gate.x);
+        continue;
+      }
       assert.deepEqual(
         Atlas.position(current, gate.x),
         Atlas.position(gate.to, gate.y),
@@ -35,7 +41,15 @@ for (const area of regions) {
   }
   assert.equal(seen.size, regions.length);
 }
-assert.equal(total, 8440);
+assert.equal(total, 8440 + 7 * 1980);
+for (const [area, id, x, r] of Shores.stops) {
+  for (const offset of [-r, 0, r]) assert.equal(Chapter.nearest({area, x:x+offset}).id, id);
+  for (const together of [true,false]) {
+    const key = Chapter.choose({ area,together }, {spot:{id}});
+    assert.ok(Chapter.scenes[key]);
+    if (!together) assert.ok(!Chapter.scenes[key].slice(1).some(line => line[1] === "时屿"));
+  }
+}
 const roadGates = Chapter.gates.filter(gate => gate.area === "road");
 for (const gate of roadGates)
   for (const spot of Journey.stops)

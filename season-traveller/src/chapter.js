@@ -2,18 +2,20 @@
 // The two ends of a footpath are also used by the map and the sign painter.
 const Chapter = (() => {
   const areas = {
+    ...Shores.areas,
     road: "春谷",
     pavilion: "樱花林 · 旧灯亭",
     ridge: "山坡观景台",
     quay: "南岸旧码头",
     square: "湖滨广场",
   };
-  const bounds = (area) => (area === "road" ? [80, 3920] : [145, 1295]);
+  const bounds = (area) => Shores.wide(area)
+    ? [90, Shores.width - 90] : area === "road" ? [80, 3920] : [145, 1295];
   const clamp = (area, x) =>
     Math.max(bounds(area)[0], Math.min(bounds(area)[1], x));
   const cam = (area, x) =>
-    area === "road"
-      ? Math.max(0, Math.min(2720, x - 640))
+    area === "road" || Shores.wide(area)
+      ? Math.max(0, Math.min(area === "road" ? 2720 : Shores.width - 1280, x - 640))
       : ((clamp(area, x) - 145) * 160) / 1150;
   const gateRadius = (area) => area === "road" ? 52 : 64;
   const roadEntries = { grove: 1090, quay: 2074, square: 2548, shortcut: 3060 };
@@ -29,7 +31,9 @@ const Chapter = (() => {
   connect("road", roadEntries.square, "square", 150, "湖滨广场", "湖滨");
   connect("road", roadEntries.shortcut, "quay", 1290, "栈桥捷径", "小镇街巷");
   connect("square", 1290, "quay", 720, "去栈桥", "去广场");
+  for (const link of Shores.links) connect(...link);
   const stops = [
+    ...Shores.stops,
     ["road", "letter", 400, 47, "翻看未寄出的明信片", 1.22, 0],
     ["road", "bloom", 883, 153, "停步看花", 0.09, 31],
     ["road", "xu", 3210, 96, "和老许聊聊", 0.44, 25],
@@ -46,7 +50,7 @@ const Chapter = (() => {
     x,
     radius,
     label,
-    kind: id,
+    kind: Shores.vistas[id] ? "vista" : id,
     zoom,
     depth,
     cam: cam(area, x),
@@ -84,6 +88,7 @@ const Chapter = (() => {
   // Captions run on simulation time. E advances a beat, F finishes, Esc cancels.
   // The first line of each entry also names its journal foldout.
   const scenes = {
+    ...Shores.scenes,
     letter: [
       "未寄出的明信片",
       [0, "寻枝", "一张、两张……十二张，全都好好地夹在这里。"],
@@ -255,6 +260,7 @@ const Chapter = (() => {
   }
   function choose(s, v) {
     const done = (id) => s.story.includes(id);
+    if (Shores.wide(s.area)) return Shores.choose(s, v.spot.id);
     switch (v.spot.id) {
       case "xu":
         return done("meet") ? "later" : "xu";
@@ -282,13 +288,14 @@ const Chapter = (() => {
   }
   function hint(s) {
     const done = (id) => s.story.includes(id);
+    if (Shores.wide(s.area)) return Shores.hint(s);
     if (Tale.solo(s.thread)) return "风与远方 · 寻找散落的思念，找到时屿的父母，亲手送去家书。继续走未走完的路。";
     if (!done("meet")) {
       if (s.area !== "road") return "循路牌回到春谷主路，再往钟楼方向走，到临湖站台搭乘湖光号。";
       if (nearest(s)?.id === "station") return "在这里按 E 前往临湖站台，等湖光号停稳。";
       return (s.x > 3460 ? "向左回到钟楼" : "沿樱花路向右前往钟楼") + "，到临湖站台按 E 搭乘湖光号。";
     }
-    if (done("summit")) return "路线画好啦。可以在春谷继续散步，按 M 看地图。";
+    if (done("summit")) return "从南岸旧码头去风邮渡口，或按 M 直接前往夏屿、秋穗原和冬灯岭。";
     if (!s.together)
       return "时屿在" + areas[s.wait.area] + "等你。按 C 或点「时屿跟随」就能一起走。";
     if (s.area === "pavilion") return "沿林间小路过旧灯亭，向右登坡，一起看湖。";

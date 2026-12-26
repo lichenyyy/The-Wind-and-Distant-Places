@@ -1,0 +1,170 @@
+"""Walk the four-shore loop. Inject only a previous release save and frame clock."""
+import os
+import struct
+from pathlib import Path
+from browser import session, use_local_files
+from record import CLOCK
+
+out = Path(os.getenv("WIND_TEST_OUT", "test-output")) / "shores"
+out.mkdir(exist_ok=True, parents=True)
+offline = os.getenv("WIND_OFFLINE") == "1"
+ready = "window.__windDebug?.().ready"
+with session() as (browser, url):
+    p = browser.new_page(viewport={"width": 1280, "height": 720})
+    if offline:
+        use_local_files(p.context, url)
+    errors = []
+    p.on("pageerror", lambda e: errors.append(e.stack))
+    p.add_init_script(CLOCK.replace("frame*1000/60", "frame*1000/15"))
+    p.add_init_script("""if (!localStorage.getItem('wind.seasons.dev.v2'))
+      localStorage.setItem('wind.seasons.dev.v2',JSON.stringify({
+        version:4, area:'quay',x:327,story:['meet','summit'], together:true,
+        moments:['peony'], cards:['乡间车站（暂定）'],posted:['乡间车站'], poems:['spring']
+      }))""")
+    p.goto(url, timeout=90000)
+    key = p.keyboard.press
+
+    def state():
+        assert not errors, errors
+        return p.evaluate("__windDebug()")
+
+    def tick(n=1):
+        p.evaluate("n => stepFrames(n)", n)
+        assert not errors, errors
+
+    def boot():
+        p.wait_for_function(ready, polling=50)
+        tick(2)
+
+    def shot(name):
+        p.screenshot(path=out/(name + ".jpg"), quality=91, animations="disabled")
+
+    def move(x):
+        direction = 1 if x > state()["x"] else -1
+        k = "d" if direction == 1 else "a"
+        p.keyboard.down("Shift")
+        p.keyboard.down(k)
+        for _ in range(65):
+            if (x - state()["x"]) * direction < 37:
+                break
+            tick(2)
+        p.keyboard.up(k)
+        p.keyboard.up("Shift")
+        tick(6)
+        assert abs(state()["x"] - x) < 44, state()
+
+    def arrive(area):
+        for _ in range(120):
+            tick(6)
+            if not state()["transition"]:
+                break
+            p.wait_for_timeout(30)
+        assert state()["area"] == area and not state()["transition"], state()
+        assert not state()["errors"], state()
+
+    def cross(area):
+        assert state()["near"] == "to-" + area, state()
+        key("e")
+        arrive(area)
+
+    def stop(id):
+        assert state()["near"] == id, state()
+        key("e")
+        for _ in range(10):
+            tick(5)
+            if state()["visit"]["stage"] == "stay":
+                break
+        assert state()["visit"]["stage"] == "stay", state()
+
+    boot()
+    assert state()["posted"] == ["乡间车站"]
+    if not offline:
+        p.route("**/shores/ferry.webp*", lambda route: route.abort())
+        key("e")
+        arrive("quay")
+        assert p.locator("#toast").is_visible()
+        p.unroute("**/shores/ferry.webp*")
+    cross("ferry")
+    for area in ["ferry", "summer", "shoal", "autumn", "mill", "winter", "peak"]:
+        spots = p.evaluate("id => Shores.stops.filter(([a])=>a===id)", area)
+        for j, (_, id, x, *_) in enumerate(spots):
+            move(x)
+            if j == 1:
+                tick(6)
+                shot(area)
+                key("m")
+                assert state()["mapping"]
+                shot(area + "-map")
+                key("Escape")
+            if id == "caulk":
+                stop(id)
+                key("Escape")
+                tick(13)
+                assert "caulkPair" not in state()["story"]
+            stop(id)
+            visit = state()["visit"]
+            if visit["verse"]:
+                shot(id + "-poem")
+                key("e")
+            if id in ["wake", "firefly", "harvest", "firstLight"]:
+                key("v")
+                p.wait_for_function("!!__windDebug().panorama", polling=40)
+                key("d")
+                key("d")
+                tick(12)
+                shot(id + "-panorama")
+                key("p")
+                with p.expect_download() as download:
+                    key("Space")
+                assert struct.unpack(">II", download.value.path().read_bytes()[16:24]) == (1920,1080)
+                key("Escape")
+                key("Escape")
+                assert state()["visit"]["clock"] == visit["clock"]
+            key("f")
+            tick(14)
+            assert visit["seq"] in state()["story"], state()
+            if id == "beacon":
+                shot("lit")
+        move(2030)
+        cross({"ferry":"summer","summer":"shoal","shoal":"autumn","autumn":"mill",
+               "mill":"winter","winter":"peak","peak":"ferry"}[area])
+        assert state()["together"] and state()["wait"]["area"] == state()["area"]
+        print("PASS", area, "walking, visits and exit", flush=True)
+    assert state()["poems"] == ["spring","summer","autumn","winter"]
+    assert len(state()["cards"]) == 5
+    assert state()["pictures"] == 4
+    key("c")
+    key("m")
+    key("q")
+    shot("world")
+    key("4")
+    arrive("winter")
+    p.reload(timeout=90000)
+    boot()
+    assert state()["wait"]["area"] == "ferry" and not state()["together"]
+    assert state()["pictures"] == 4 and len(state()["cards"]) == 5
+    key("j")
+    p.wait_for_function("!!art.peak", polling=40)
+    shot("journal")
+    key("m")
+    key("3")
+    arrive("autumn")
+    assert not state()["reading"]
+    move(1050)
+    stop("harvest")
+    assert state()["visit"]["seq"] == "harvest"
+    assert state()["poems"].count("autumn") == 1
+    key("m")
+    key("2")
+    assert state()["mapping"] and not state()["transition"]
+    key("Escape")
+    key("Escape")
+    tick(14)
+    key("c")
+    key("m")
+    key("1")
+    arrive("road")
+    assert state()["together"] and state()["wait"]["area"] == "road"
+    assert not errors
+    print("PASS saves, remote wait, solo revisit, journal, return to spring")
+    p.close()
