@@ -209,8 +209,22 @@
         </div>
       </section>
       <div id="fade" hidden></div>
+      <div id="finder" hidden>
+        <canvas id="framed" role="img" width="1" height="1"
+          aria-label="取景画面。加减号或双指缩放，方向键或拖动调整位置，按零复位。"></canvas>
+      </div>
       <div id="toast" role="status" hidden></div>
       <div id="photoHint" hidden>
+        <div id="lensBar" role="group" aria-label="取景">
+          <button id="zoomOut" aria-label="缩小" title="缩小 (−)">−</button>
+          <button id="zoomLevel" aria-label="恢复全景" title="复位 (0)">1×</button>
+          <button id="zoomIn" aria-label="放大" title="放大 (+)">＋</button>
+          <button id="gridLines" aria-label="九宫格辅助线" aria-pressed="false" title="九宫格 (G)">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path d="M2 3H22V21H2Z M9 3V21M15 3V21M2 9H22M2 15H22" fill="none" stroke="currentColor" stroke-width="1.5"/>
+            </svg>
+          </button>
+        </div>
         <button id="capture">空格　保存照片</button
         ><button id="back">Esc　返回</button>
       </div>
@@ -332,6 +346,7 @@
     <script src="src/prologue.js"></script>
     <script src="src/panorama.js"></script>
     <script src="src/luggage.js"></script>
+    <script src="src/framing.js"></script>
     <script src="src/game.js"></script>
   </body>
 </html>

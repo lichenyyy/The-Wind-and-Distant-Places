@@ -1214,3 +1214,34 @@ main { width:min(100vw,177.77777vh); width:min(100vw,177.77777dvh); }
   #rubStatus {min-height:0;margin:.2em 0}
   #rubbing button {width:48%}
 }
+
+#finder {position:absolute;inset:0}
+#framed {touch-action:none;height:100%}
+.enlarged #framed {cursor:grab}
+.enlarged #framed:active {cursor:grabbing}
+#finder.thirds::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background:linear-gradient(to right,#ffffff9c 1px,transparent 1px) 0 0 / calc(100% / 3) 100%,
+             linear-gradient(to bottom,#ffffff9c 1px,transparent 1px) 0 0 / 100% calc(100% / 3);
+  filter:drop-shadow(0 1px 1px #152b3490);
+}
+#lensBar {
+  display:flex;
+  background:#16313fe0;
+  border-radius:2em;
+}
+#lensBar button {padding:0 .65em;min-width:2.5em;background:none}
+#lensBar button:hover,#lensBar button[aria-pressed=true] {color:#ffe3af;background:#275a59}
+#lensBar svg {vertical-align:middle;width:1.25em;height:1.25em}
+#lensBar button:disabled {opacity:.48;cursor:default}
+#lensBar #zoomLevel {min-width:4.65em;font-variant-numeric:tabular-nums}
+#photoHint #capture {background:#ffefcf;color:#183f40;font-weight:700}
+@media (max-width:650px) {
+  #photoHint {gap:.45em;letter-spacing:0}
+  #photoHint button {padding:.64em .55em}
+  #lensBar button {min-width:2.2em;padding:0 .35em}
+  #lensBar #zoomLevel {min-width:3.9em}
+}

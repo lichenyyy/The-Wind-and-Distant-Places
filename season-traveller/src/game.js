@@ -593,8 +593,21 @@ function pageNotes() {
     $("snapshots").append(button);
   }
 }
+const framing = Framing.install();
 function photoFrame() {
-  return panorama ? panoramaCanvas : c;
+  return framing.frame() || (panorama ? panoramaCanvas : c);
+}
+function bothInFrame() {
+  if (panorama || !art.crew) return false;
+  const meeting = visit?.spot.reunion;
+  if (meeting ? !visit.parked : !s.together || visit?.spot.id === "letter") return false;
+  // The world context retains the visit zoom transform after drawing.
+  const matrix = g.getTransform(), scale = c.width / W;
+  const visible = (x,y) => {
+    const p=matrix.transformPoint({x:x-cam,y:y+(s.area==="creek"?36:0)});
+    return framing.contains(p.x/scale,p.y/scale);
+  };
+  return visible(s.x,524) && visible(meeting?3537:s.wait.x,508);
 }
 function thumbnail(source = c) {
   const thumb = document.createElement("canvas");
@@ -605,8 +618,7 @@ function thumbnail(source = c) {
 }
 function picture() {
   const data = thumbnail(photoFrame());
-  const duo = !panorama && !!art.crew && (visit?.spot.reunion ? visit.parked === true :
-    s.together && visit?.spot.id !== "letter");
+  const duo = bothInFrame();
   if (duo) s.thread.portrait = data;
   s.pictures.push({
     data,
@@ -614,7 +626,7 @@ function picture() {
     duo,
   });
   s.pictures = s.pictures.slice(-6);
-  const sighting = Birds.record(s,panorama,data);
+  const sighting = Birds.record(s,panorama,data,framing.contains);
   if (sighting) notify(sighting);
   save();
 }
@@ -668,8 +680,10 @@ function lakeSound() {
 }
 function setPhoto(v) {
   photoMode = v;
+  if (!v) framing.close();
   panels();
   draw();
+  if (v) framing.open(panorama ? panoramaCanvas : c);
 }
 async function enterPanorama() {
   const current = visit;
@@ -1193,7 +1207,17 @@ addEventListener("keydown", (e) => {
     if (!e.repeat) opening.key(k);
     return;
   }
-  if (panorama && !paused && !photoMode) {
+  if (photoMode) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (k === " ") {
+      e.preventDefault();
+      if (!e.repeat) photo();
+    } else if (k === "p" || k === "escape") {
+      if (!e.repeat) setPhoto(false);
+    } else framing.key(e);
+    return;
+  }
+  if (panorama && !paused) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (["arrowleft", "arrowright", " "].includes(k)) e.preventDefault();
     if (["a", "arrowleft"].includes(k)) panScenery(e.repeat ? -.12 : -.46);
@@ -1219,8 +1243,7 @@ addEventListener("keydown", (e) => {
     return;
   }
   if (k === "escape") {
-    if (photoMode) setPhoto(false);
-    else if (reading) journal(false);
+    if (reading) journal(false);
     else if (paused) pause(false);
     else if (visit) leave();
     else pause(true);
@@ -1234,11 +1257,7 @@ addEventListener("keydown", (e) => {
   if (reading) return;
   if (["arrowleft", "arrowright", " "].includes(k)) e.preventDefault();
   if (k === "p") {
-    setPhoto(!photoMode);
-    return;
-  }
-  if (photoMode) {
-    if (k === " ") photo();
+    setPhoto(true);
     return;
   }
   if (k === "v" && visit) {

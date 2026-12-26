@@ -32,9 +32,12 @@ const Birds = (() => {
     return f.clear ? f.bird.name + "入镜　·　P 摄影" :
       (f.bird.side < 0 ? "往左看" : "往右看") + "　·　寻找" + f.bird.name;
   }
-  function record(s,view,data) {
+  function record(s,view,data,contains) {
     const f = frame(view);
     if (!f?.clear) return;
+    const b=f.bird, k=b.size/627;
+    // Only record a sighting when the head and body survive the crop.
+    if (!contains(f.x,b.foot-30*k) || !contains(f.x,b.foot-(b.frame[3]-95)*k)) return;
     s.birds[view.spot] = data;
     return f.bird.name + "　·　已收进观鸟册　" + Object.keys(s.birds).length + " / 4";
   }
