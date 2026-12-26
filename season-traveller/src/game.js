@@ -1292,7 +1292,7 @@ function tick(now) {
   SpringSound.scene(lakeSound(),
     visit?.seq === "meet" && visit.clock > 11 && visit.clock < 21, s.area,s.skies);
   if (!visit?.spot.replay) Company.update(s, visit, dt, motion);
-  Weather.step(s, motion, Company.motion, sim);
+  Weather.step(s, motion, Company.motion, sim, reducedMotion.matches);
   ambient(dt);
   let goal = Chapter.cam(
     s.area,

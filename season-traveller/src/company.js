@@ -217,6 +217,9 @@ const Company = (() => {
     walk(g, im, t, standing, n);
     g.restore();
   }
+  function walkingGround(delta) {
+    return 595 - ease((48 - Math.abs(delta)) / 41) * 24;
+  }
   function draw(g, art, cam, t, s, v, shadow) {
     if (!art.crew || s.print || v?.spot.id === "letter") return;
     const im = art.crew;
@@ -245,13 +248,12 @@ const Company = (() => {
     const tea = paired && kind === "tea";
     const sit = paired && (kind === "seat" || tea);
     const repairBoat = paired && kind === "boat";
-    const near = ease((48 - Math.abs(delta)) / 41);
     const p = repairBoat
       ? v.pose * (1 - ease((v.clock - 4.2) / 1.15))
       : sit || facing
         ? v.pose
         : 0;
-    const ground = 595 - near * 24 + p * (21 - (v?.spot.depth || 0) - (tea ? 4 : 0));
+    const ground = walkingGround(delta) + p * (21 - (v?.spot.depth || 0) - (tea ? 4 : 0));
     shadow(x + 7, ground, 40, 6, 0.48);
     g.save();
     g.translate(x, ground);
@@ -353,5 +355,5 @@ const Company = (() => {
     sprite(g, art.crew, [1265, 564, 142, 450], 0, 0, 86 + nod, 0.5);
     g.restore();
   }
-  return { join, update, draw, master, child, get motion() { return step; } };
+  return { join, update, walkingGround, draw, master, child, get motion() { return step; } };
 })();

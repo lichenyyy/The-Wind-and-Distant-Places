@@ -127,15 +127,26 @@ const Weather = (() => {
   // The marks are short-lived scene effects and never enter a save.
   const prints = [], planted = [[], []];
   let previousArea;
-  function step(s, leader, partner, t) {
+  function surface(s) {
+    if (["winter","peak","falls"].includes(s.area)) return "snow";
+    if (s.area==="shoal" || s.area==="grotto") return "sand";
+    if (s.area==="onsen") return "";
+    const coast=Shores.port(s.area).area;
+    if (coast==="autumn") return "leaves";
+    if (s.skies && s.area!=="glasshouse") return "rain";
+    return coast==="road"?"petals":"";
+  }
+  function step(s, leader, partner, t, still=false) {
     if (s.area !== previousArea) {
       previousArea = s.area;
       prints.length = 0;
       planted[0] = [];
       planted[1] = [];
     }
-    const soft = ["shoal","grotto","winter","peak","falls"].includes(s.area);
-    while (prints.length && t - prints[0].born > 10) prints.shift();
+    const kind=surface(s);
+    const soft=kind==="sand" || kind==="snow";
+    const life=soft?10:.88;
+    while (prints.length && t-prints[0].born>life) prints.shift();
     function imprint(actor, motion, x, y) {
       if (!motion || motion.amount < .55 || motion.turn) {
         planted[actor] = [];
@@ -146,26 +157,79 @@ const Weather = (() => {
         const foot = legs[i];
         if (foot.planted && planted[actor][i] === false) {
           SpringSound.footstep(s.area, motion.speed, i, actor === 1);
-          if (soft) prints.push({x:x + motion.face * (foot.anchor+3), y:y + (i ? -3 : 2),
-            born:t, face:motion.face, angle:i ? .12 : -.12});
+          if (kind && (!still || soft)) {
+            const ground=y+(s.area==="creek"?36:0);
+            prints.push({x:x+motion.face*(foot.anchor+3)*(actor ? .98 : 1),
+              y:ground+(i?-3:2),born:t,face:motion.face,angle:i ? .12 : -.12,
+              kind,still,run:motion.run,actor,seed:Math.floor(x*13+37*i+actor*11)});
+          }
         }
         planted[actor][i] = foot.planted;
       }
     }
     imprint(0,leader,s.x,616);
-    imprint(1,s.together && partner,s.wait.x,595);
+    imprint(1,s.together && partner,s.wait.x,Company.walkingGround(s.wait.x-s.x));
   }
-  function tracks(g,area,t,cam) {
+  // Keep each kick at its contact point. A runner throws material further
+  // behind the heel. No particles are integrated or allocated between steps.
+  function scatter(g,mark,age) {
+    const {kind,seed,run,actor}=mark;
+    const foliage=kind==="leaves" || kind==="petals";
+    const rain=kind==="rain";
+    const duration=(foliage ? .67 : rain ? .36 : .38)*(1+.25*run);
+    if (age>=duration) return;
+    const u=age/duration;
+    const strength=(actor ? .78 : 1)*(.66+run*.34);
+    const opacity=(1-u*u)*strength;
+    if (rain) {
+      g.strokeStyle="#e7fbff";
+      g.globalAlpha=.85*opacity;
+      g.lineWidth=1.6;
+      g.beginPath();
+      g.ellipse(0,0,7+25*u,1+6*u,0,0,2*Math.PI);
+      g.stroke();
+    }
+    const amount=foliage?3:7;
+    for (let i=0;i<amount;i++) {
+      const a=seed+2.4*i;
+      const phase=u*(1+.16*(i%3));
+      if (phase>=1) continue;
+      const x=(Math.sin(a)*(foliage?55:35)-21)*strength*phase;
+      const lift=(foliage?32:rain?24:17)*(1+.43*Math.cos(a))*strength;
+      const y=-4*lift*phase*(1-phase)+4*Math.sin(a)*phase;
+      g.globalAlpha=opacity*(1-phase**4);
+      if (foliage) {
+        g.save();
+        g.translate(x,y);g.rotate(a+phase*4);
+        g.scale(.85,Math.cos(a+phase*6)*.96);
+        g.fillStyle=kind==="leaves"?["#ae3715","#f0901a","#d94a10"][i]:
+          ["#fff6eb","#ff9eba","#ffc8d4"][i];
+        g.fill(kind==="leaves"?leaf:blossom);
+        g.restore();
+      } else {
+        g.fillStyle=kind==="sand"?(i%2?"#ffe29b":"#985338"):i%2?"#e0fbff":"#ffffff";
+        g.beginPath();g.ellipse(x,y,1.1+i%2,rain?3.4:1.9,.7-phase,0,2*Math.PI);
+        g.fill();
+      }
+    }
+  }
+  function tracks(g,area,t,cam,still) {
     if (previousArea !== area || !prints.length) return;
-    const sand = area === "shoal" || area === "grotto";
+    const sand=prints[0].kind==="sand";
+    const soft=sand || prints[0].kind==="snow";
     g.save();
     for (const mark of prints) {
       const age = t - mark.born;
       const x = mark.x - cam;
-      if (x < -20 || x > 1300 || age < 0) continue;
+      if (x < -85 || x > 1365 || age < 0) continue;
       g.save();
       g.translate(x,mark.y);
       g.scale(mark.face,1);
+      if (!still && !mark.still && age<.88) scatter(g,mark,age);
+      if (!soft) {
+        g.restore();
+        continue;
+      }
       g.rotate(mark.angle);
       g.globalAlpha = .54 * (1-Journey.ease((age-3)/7));
       for (const dy of [1.6,0]) {

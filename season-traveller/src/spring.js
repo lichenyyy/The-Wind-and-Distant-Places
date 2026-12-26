@@ -642,7 +642,6 @@ const Spring = (() => {
       else stamp(s.area, Shores.width / 2 - cam, 720, Shores.width, 720);
       Weather.landmarks(g, s, v, cam, s.still ? 0 : t);
       Lantern.resident(g, art, cam, s.still ? 0 : t, s, v, shadow);
-      if (!s.print) Weather.tracks(g, s.area, t, cam);
     } else
       Paths.background(g, art, cam, t, s, v, {
         stamp,
@@ -651,6 +650,7 @@ const Spring = (() => {
         dapple,
         florist,
       });
+    if (!s.print && !lens) Weather.tracks(g,s.area,t,cam,s.still);
     g.save();
     g.globalAlpha = 1 - (v?.zoom || 0);
     Paths.signs(g, cam, s, v?.spot.kind === "rail");
