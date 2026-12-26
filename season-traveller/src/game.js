@@ -123,6 +123,7 @@ let panorama = null, pendingPanorama = null, panoramaDrag = null;
 let mapping = false,
   worldMap = false,
   circuitMap = false,
+  checklist = null,
   transition = null;
 const postcards = Postcards.install({
   state:s, places, paint:paintCard, save, download:downloadPNG,
@@ -239,7 +240,7 @@ $("guideChoice").onchange=()=>{
 };
 $("guideStart").onclick=()=>guideTo($("guideChoice").value);
 $("mapPage").onclick = event => {
-  if (circuitMap) return;
+  if (circuitMap || checklist) return;
   const rect = $("mapPage").getBoundingClientRect();
   const x = (event.clientX - rect.left) * 1536 / rect.width;
   const y = (event.clientY - rect.top) * 1024 / rect.height;
@@ -250,7 +251,15 @@ $("mapPage").onclick = event => {
   }
   departFor(Shores.ports.find(p => Math.abs(p.map[0]-x)<165 && Math.abs(p.map[1]+20-y)<85));
 };
-async function mapPage(world, circuit=false) {
+function listSeason(port) {
+  mapPage(false,false,port);
+  $("explore").querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+}
+async function mapPage(world, circuit=false, port=null) {
+  checklist=port;
+  $("mapPage").hidden=!!port;
+  $("explore").hidden=!port;
+  $("explorePage").setAttribute("aria-pressed",String(!!port));
   worldMap = world;
   circuitMap = circuit;
   $("stopList").hidden=!circuit;
@@ -262,10 +271,15 @@ async function mapPage(world, circuit=false) {
     button.setAttribute("aria-current", String(Shores.port(s.area) === Shores.ports[i]));
   }
   const ctx = $("mapPage").getContext("2d");
-  $("localMap").setAttribute("aria-pressed", String(!world && !circuit));
+  $("localMap").setAttribute("aria-pressed", String(!world && !circuit && !port));
   $("worldMap").setAttribute("aria-pressed", String(world));
   const waiting = !s.together && Tale.canJoin(s) ? "\n时屿在" + Chapter.areas[s.wait.area] + "等候。" : "";
   const tip = visit ? "离开停留点后可换岸。" : "按 1–4 或点地名直达。";
+  if (port) {
+    $("mapInfo").textContent="上下滑动清单，点条目指路。\n\n小记需读完对白。寻物每处三件，找齐计一项。";
+    Exploration.render($("explore"),s,port,listSeason,guideTo);
+    return;
+  }
   if (circuit) {
     $("mapInfo").textContent=(visit?"请先离开停留点再重访。":"点已到访地点重访，点所在地点看步道。")+
       waiting+"\n\n数字为沿途小记进度。";
@@ -284,7 +298,7 @@ async function mapPage(world, circuit=false) {
       Chapter.hint(s) +
       waiting + "\n\n" + tip;
   await loadArt(key, true);
-  if (!mapping || circuitMap || world !== worldMap) return;
+  if (!mapping || circuitMap || checklist || world !== worldMap) return;
   if (art[key]) Atlas.paint(ctx, art, s, world);
   else $("mapInfo").textContent = "地图暂时无法读取，请合上地图。";
 }
@@ -1395,6 +1409,16 @@ addEventListener("keydown", (e) => {
     if (/^[1-4]$/.test(k)) departFor(Shores.ports[Number(k) - 1]);
     if (["m", "escape"].includes(k)) mapOpen(false);
     if (k==="b") mapPage(false,!circuitMap);
+    if (k==="l" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (checklist) mapPage(false);
+      else listSeason(Shores.port(s.area));
+    }
+    if (checklist && ["arrowleft","arrowright"].includes(k)) {
+      e.preventDefault();
+      const index=Shores.ports.indexOf(checklist)+(k==="arrowleft"?3:1);
+      listSeason(Shores.ports[index%4]);
+      return;
+    }
     if (["arrowleft", "arrowright", "q"].includes(k)) mapPage(!worldMap);
     return;
   }
@@ -1511,6 +1535,7 @@ $("closeMap").onclick = () => mapOpen(false);
 $("localMap").onclick = () => mapPage(false);
 $("worldMap").onclick = () => mapPage(true);
 $("circuitPage").onclick = () => mapPage(false,true);
+$("explorePage").onclick = () => listSeason(checklist||Shores.port(s.area));
 $("chat").onclick = () => interact("chat");
 $("company").onclick = companion;
 $("discovery").onclick = interact;

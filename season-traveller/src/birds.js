@@ -171,5 +171,5 @@ const Birds = (() => {
     g.drawImage(view.plumage,-dx*scale,-dy*scale,b.size,b.size);
     g.restore();
   }
-  return {restore,record,journal,paint,hint};
+  return {restore,record,journal,paint,hint,name:id=>species[id]?.name};
 })();

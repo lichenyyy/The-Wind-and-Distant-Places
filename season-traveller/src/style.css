@@ -1397,3 +1397,100 @@ nav #skySwitch[aria-pressed=true] {color:#fff1c3;background:#176760ed;border-col
 @media(max-width:560px) and (orientation:portrait) {
   #letterDesk[open] {grid-template-columns:1fr}
 }
+
+#explore {
+  position:absolute;
+  inset:0;
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr);
+  padding:2.1cqw 2.45cqw 1.7cqw;
+  gap:1.5cqw;
+  background:linear-gradient(110deg,#fdf7e9 0%,#fff9eb 48%,#f7e8cc 100%);
+  font:500 clamp(12px,1.44cqw,30px)/1.4 var(--serif);
+}
+#explore .seasons,#explore .lists {
+  display:grid;
+  gap:1.6cqw;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+}
+#explore .lists {
+  gap:2.4cqw;
+  grid-template-columns:1.1fr 1fr;
+  min-height:0;
+}
+#atlas #explore .seasons button {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:.65em;
+  padding:.44em .24em;
+  font-size:1.15em;
+  background:#fffaf0;
+  border:1px solid var(--color);
+  color:var(--color);
+}
+#explore .seasons canvas {width:2.6em;max-width:37%}
+#explore .seasons small {display:block;font:600 .76em/1.4 system-ui}
+#atlas #explore .seasons button:is([aria-pressed=true],:hover) {
+  background:var(--color);
+  color:#fffdf0;
+}
+#explore .seasons button:is([aria-pressed=true],:hover) canvas {filter:brightness(0) invert(1)}
+#explore .checklist {
+  min-height:0;
+  overflow:auto;
+  scrollbar-width:thin;
+  overscroll-behavior:contain;
+  scroll-padding-top:2.8em;
+  background:
+    linear-gradient(transparent,#8159301a) bottom / 100% .65em scroll;
+  background-repeat:no-repeat;
+}
+#atlas:has(#explore:not([hidden])) #mapInfo {
+  font:500 clamp(12px,1.35cqw,24px)/1.62 var(--serif);
+  padding:.65em .12em;
+}
+#explore h3 {
+  position:sticky;top:0;background:#fdf6e5;
+  display:flex;
+  justify-content:space-between;
+  color:var(--accent);
+  margin:0;
+  padding:.24em .38em .45em;
+  border-bottom:2px solid;
+}
+#explore h3 small {font:600 .83em/1.42 system-ui}
+#atlas #explore .checklist button {
+  width:100%;
+  padding:.48em .24em;
+  font-size:1em;
+  color:#244a46;
+  display:flex;
+  align-items:center;
+  border:none;
+  border-radius:0;
+  border-bottom:1px solid #a88f635e;
+  gap:.54em;
+  text-align:left;
+}
+#explore .checklist b {font-weight:600}
+#explore .checklist i {
+  flex:0 0 2.2em;
+  font:600 .94em/1.5 system-ui;
+  text-align:center;
+  border-radius:.4em;
+  color:var(--accent);
+  background:#fffaf2;
+}
+#explore .checklist small {margin-left:auto;color:#796041;font-weight:500}
+#explore .checklist .complete i {background:var(--accent);color:white}
+#atlas #explore .checklist button:is(:focus-visible,:hover) {background:#ffe2aa;outline-offset:-2px}
+#atlas:has(#explore:not([hidden])) #destinations {display:none}
+@container (max-width:760px) {
+  #atlas #explore .checklist button {padding:.55em .08em}
+  #atlas #explore .checklist:last-child button {padding:.37em .08em}
+  #explore .checklist small {font-size:.84em}
+  #atlas #explore .seasons button {font-size:1em}
+  #atlas aside {padding:.68em .72em;gap:.4em}
+  #atlas h2 {display:none}
+}

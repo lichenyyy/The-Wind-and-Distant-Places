@@ -253,5 +253,8 @@ const Finds = (() => {
     }
     return {update,project,tap,key,moved,journal};
   }
-  return {ids,install};
+  function progress(s,id) {
+    return (scenes[id]||detours[id]||[]).filter(([key])=>s.finds.includes(key)).length;
+  }
+  return {ids,install,progress};
 })();
