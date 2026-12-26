@@ -87,7 +87,7 @@ const Lantern = (() => {
       g.globalAlpha = .72 + .18*breath;
       g.fillRect(-57,-103,86,86);
     }
-    if (!s.clean && !v && (courier ? courier===Relay.next(s) : !s.story.includes(guest.id))) {
+    if (!s.clean && !v && s.guide!==guest.id && (courier ? courier===Relay.next(s) : !s.story.includes(guest.id))) {
       g.translate(0,-h-21+Math.sin(t*2)*2);
       g.rotate(Math.PI/4);
       g.fillStyle = "#1c534b";

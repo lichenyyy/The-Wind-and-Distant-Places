@@ -1162,6 +1162,20 @@ main { width:min(100vw,177.77777vh); width:min(100vw,177.77777dvh); }
   border-left:3px solid #ffd37b;
 }
 #guide:hover {background:#192f39}
+#follow {
+  pointer-events:auto;
+  display:block;
+  margin-top:.42em;
+  padding:.48em 1.1em;
+  border:1px solid #ffedb3;
+  border-radius:2em;
+  color:#1c413c;
+  background:#ffdf9e;
+  box-shadow:0 2px 8px #162c3944;
+  font:600 clamp(12px,1.16cqw,22px)/1.4 var(--serif);
+}
+#follow[aria-pressed=true] {background:#133d3de6;color:#ffdf9e}
+#follow:hover {background:#fff7d9;color:#133d3d}
 #guideTo {font-size:.9em}
 #guideStep {grid-column:1;color:#ffdf9e}
 #guide span:last-child {grid-area:1/2/3/3;font-size:1.4em}

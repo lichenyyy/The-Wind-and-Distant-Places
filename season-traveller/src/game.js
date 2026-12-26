@@ -135,7 +135,7 @@ const rubbing = Rubbings.install({
   state:s, art, load:loadArt, save, route:guideTo, download:downloadPNG,
   current:()=> ready && !transition && !visit && !mapping && !reading &&
     !paused && !photoMode && !opening && !panorama ? nearby() : null,
-  freeze:()=>keys.clear(),
+  freeze:()=>{stopFollowing();keys.clear();},
 });
 function notify(text) {
   $("toast").textContent = text;
@@ -183,7 +183,29 @@ for (const [i, port] of Shores.ports.entries()) {
   button.onclick = () => departFor(port);
   $("destinations").append(button);
 }
+// A destination is saved, but permission to walk lasts only for this outing.
+let following=false;
+function stopFollowing() {
+  if (!following) return;
+  following=false;
+  $("follow").setAttribute("aria-pressed","false");
+  $("follow").textContent="G　跟随路标";
+  save();
+}
+function toggleFollowing() {
+  if (following) return stopFollowing();
+  if (!ready || transition || visit || reading || mapping || paused || photoMode ||
+      opening || rubbing.paused() || pointer!==null) return;
+  const route=Guide.next(s);
+  if (!route || (!route.step.to && Guide.atStep(route,nearby()))) return;
+  keys.clear();
+  following=true;
+  $("follow").setAttribute("aria-pressed","true");
+  $("follow").textContent="G　停下";
+}
+$("follow").onclick=toggleFollowing;
 function guideTo(id) {
+  stopFollowing();
   const destination=Guide.resolve(id,s);
   if (destination) s.guide=destination.id;
   else delete s.guide;
@@ -199,6 +221,8 @@ function setHidden(element, hidden) {
 function guideStep(spot) {
   const target=Guide.resolve(s.guide,s);
   setHidden($("guide"),!target || !!transition);
+  const arrived=target && s.area===target.area && spot?.id===(target.chat||target.id);
+  setHidden($("follow"),!target || !!transition || (!!arrived && !following));
   if (!target) return;
   const label=Chapter.areas[target.area]+" · "+target.label;
   const text=Guide.describe(s,spot);
@@ -304,7 +328,10 @@ function crossing(dt) {
           notify(Shores.port(s.area).name + "　·　" + Chapter.areas[s.area]);
         }
         save();
-      } else notify("这条路暂时无法载入。");
+      } else {
+        stopFollowing();
+        notify("这条路暂时无法载入。");
+      }
       clearTimeout(trip.timeout);
       trip.moved = true;
     }
@@ -709,6 +736,7 @@ function remember(key) {
 }
 let panelVersion=0;
 function panels() {
+  stopFollowing();
   panelVersion++;
   keys.clear();
   const cover = photoMode || paused || reading || mapping;
@@ -912,6 +940,7 @@ function journal(v,selected) {
   } else printCard(newest);
 }
 function interact(replay = false) {
+  stopFollowing();
   if (!ready || transition || mapping || paused || photoMode || reading) return;
   if (visit) {
     if (visit.verse || visit.seq) {
@@ -1155,7 +1184,7 @@ $("replayOpening").onclick = async event => {
   beginOpening(true);
 };
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) opening?.pause();
+  if (document.hidden) {stopFollowing();opening?.pause();}
 });
 function draw() {
   if (panorama) {
@@ -1182,6 +1211,10 @@ function draw() {
     visit,
   );
   Skies.foreground(g,s.area,reducedMotion.matches?0:sim,cam,skyAmount,!!backdrop);
+  if (s.guide && !photoMode && !visit && !transition) {
+    const route=Guide.next(s);
+    if (route) Guide.marker(g,route,cam,s,reducedMotion.matches?0:sim);
+  }
   if (errors.length) {
     g.fillStyle = "#472828dc";
     g.fillRect(0, 0, W, 30);
@@ -1238,6 +1271,14 @@ function tick(now) {
       story();
     }
   } else {
+    if (following) {
+      const route=Guide.next(s), spot=nearby();
+      d=Guide.steering(route,spot,s.x);
+      if (!d) {
+        if (route?.step.to && Guide.atStep(route,spot)) travel(spot);
+        else stopFollowing();
+      }
+    }
     Traveller.move(
       motion,
       s,
@@ -1314,6 +1355,11 @@ function tick(now) {
 addEventListener("keydown", (e) => {
   if (rubbing.key(e)) return;
   let k = e.key.toLowerCase();
+  if (following && ["a","d","arrowleft","arrowright"].includes(k)) stopFollowing();
+  if (k==="g" && !e.ctrlKey && !e.altKey && !e.metaKey && !e.repeat && s.guide && !reading) {
+    toggleFollowing();
+    return;
+  }
   if (reading && e.target === $("guideChoice") && !["escape","m","j"].includes(k)) return;
   if (!ready || transition) return;
   if (opening) {
@@ -1422,6 +1468,7 @@ addEventListener("keydown", (e) => {
 // Hold an edge on a touchscreen or with a mouse. Buttons stay clickable.
 let pointer = null;
 c.addEventListener("pointerdown", (e) => {
+  stopFollowing();
   if (
     !ready ||
     opening ||
@@ -1453,6 +1500,7 @@ addEventListener("keyup", (e) => {
   save();
 });
 addEventListener("blur", () => {
+  stopFollowing();
   keys.clear();
   save();
 });
@@ -1544,6 +1592,7 @@ window.__windDebug = () => ({
   together: s.together,
   wait: { ...s.wait },
   transition: !!transition,
+  following,
   mapping,
   worldMap,
   circuitMap,

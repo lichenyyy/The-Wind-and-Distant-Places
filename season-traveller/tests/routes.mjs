@@ -144,11 +144,13 @@ for (const dest of Guide.places) {
         if (!step.to) {
           assert.equal(near?.id,dest.chat||dest.id,dest.id);
           assert.match(Guide.describe(current,near),/到了/);
+          assert.equal(Guide.steering(Guide.next(current),near,current.x),0);
           break;
         }
         assert.equal(near?.to,step.to);
         assert.equal(near.x,step.x);
         assert.match(Guide.describe(current,near),/按 E/);
+        assert.equal(Guide.steering(Guide.next(current),near,current.x),0);
         current.area=near.to;
         current.x=near.y;
       }
@@ -178,3 +180,36 @@ for (const area of regions) {
   }
 }
 console.log("PASS 20 stops, 380 guided walks and 380 return positions");
+
+// Check approach and overshoot with the game's real acceleration, braking,
+// shortest-path planner, gate priority and the slowest allowed simulation tick.
+let approaches=0;
+for (const dest of Guide.places) {
+  for (const start of Chapter.bounds(dest.area)) {
+    for (const fast of [false,true]) {
+      const current={area:dest.area,x:start,guide:dest.id,story,thread:{partner:"unmet"}};
+      const m=Traveller.create();
+      const [lo,hi]=Chapter.bounds(current.area);
+      let brake=false;
+      for (let i=0;i<500;i++) {
+        const route=Guide.next(current);
+        const dir=brake?0:Guide.steering(route,Chapter.nearest(current),current.x);
+        if (!dir) {
+          if (route.step.to) {
+            assert(Guide.atStep(route,Chapter.nearest(current)));
+            break;
+          }
+          brake=true;
+        }
+        Traveller.move(m,current,.08,dir,fast,hi,lo);
+        if (!m.speed && brake) {
+          assert.equal(Chapter.nearest(current)?.id,dest.chat||dest.id,dest.id);
+          break;
+        }
+        assert(i<499,dest.id);
+      }
+      approaches++;
+    }
+  }
+}
+console.log("PASS",approaches,"guided approaches with braking at 80 ms");

@@ -59,14 +59,27 @@ const Guide = (() => {
     }
     return {target,step};
   }
+  function atStep(route,spot) {
+    const {step,target}=route;
+    return step.to ? spot?.to===step.to && spot.x===step.x :
+      spot?.id===(target.chat||target.id);
+  }
+  function steering(route,spot,x) {
+    if (!route) return 0;
+    const {step}=route;
+    // A gate can be used at its edge. For a stop, draw nearer before
+    // braking so the player's last stride stays inside the usable zone.
+    if (atStep(route,spot) && (step.to || Math.abs(step.x-x)<34)) return 0;
+    return Math.sign(step.x-x);
+  }
   function describe(s,spot) {
     const route=next(s);
     if (!route) return "";
     const {step,target}=route;
-    if (!step.to && spot?.id===(target.chat||target.id))
+    if (!step.to && atStep(route,spot))
       return "到了　·　"+(target.chat?"Q 聊聊":Rubbings.ids.includes(target.id)?"R 拓印 · E 停留":"E 停留");
     const label=step.to ? step.title : target.label;
-    if (step.to && spot?.to===step.to && spot.x===step.x) return "按 E　·　"+label;
+    if (step.to && atStep(route,spot)) return "按 E　·　"+label;
     return (s.x<step.x?"向右 →　":"← 向左　")+label;
   }
   function choices(select,s) {
@@ -80,5 +93,47 @@ const Guide = (() => {
     }
     select.value=s.guide||"";
   }
-  return { resolve, next, describe, choices, places };
+  // The arrow and the walk controller refer to the same gate, even on
+  // paths where both exits lead to different ends of the same area.
+  function marker(g,route,cam,s,t) {
+    const {step,target}=route;
+    const resident=!step.to && target.chat && Lantern.villagers[s.area];
+    const x=(resident?resident.x:step.x)-cam;
+    if (x< -36 || x>1316) return;
+    const y=(s.area==="creek"?400:s.area==="square"?390:365);
+    const pulse=Math.sin(t*3.2);
+    g.save();
+    g.translate(x,y+4*pulse);
+    g.lineJoin="round";
+    g.lineWidth=3;
+    g.strokeStyle="#ffebb3";
+    g.fillStyle="#133d3df5";
+    g.beginPath();
+    g.arc(0,0,23,0,Math.PI*2);
+    g.fill();g.stroke();
+    g.fillStyle="#ffdc84";
+    g.beginPath();
+    g.moveTo(-12,30);g.lineTo(0,44);g.lineTo(12,30);g.lineTo(0,34);
+    g.closePath();
+    g.strokeStyle="#244442";g.lineWidth=4;
+    g.stroke();g.fill();
+    g.strokeStyle="#ffe099";g.lineWidth=2;
+    if (step.to) {
+      // Compass rose for a transfer, lettered key cap at the final stop.
+      g.rotate(.4);
+      for (let i=0;i<4;i++) {
+        g.beginPath();g.moveTo(0,-17);g.lineTo(5,0);g.lineTo(-5,0);g.closePath();
+        g.fillStyle=i===0?"#ff916c":i===2?"#fff3c6":"#deb578";
+        g.fill();g.rotate(Math.PI/2);
+      }
+      g.beginPath();g.arc(0,0,3.4,0,Math.PI*2);
+      g.fillStyle="#153c38";g.fill();
+    } else {
+      g.font="bold 26px Georgia,serif";
+      g.textAlign="center";
+      g.fillText(target.chat?"Q":Rubbings.ids.includes(target.id)?"R":"E",0,9);
+    }
+    g.restore();
+  }
+  return { resolve, next, atStep, steering, describe, choices, places, marker };
 })();
