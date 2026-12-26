@@ -158,7 +158,7 @@ const Panorama = (() => {
     }
   }
 
-  function paint(ctx, view, still) {
+  function paint(ctx, view, still, backdrop) {
     const { width, height } = ctx.canvas;
     // Start at the established composition and reveal the new painting on the right.
     const shore = views[view.spot].shore;
@@ -171,13 +171,13 @@ const Panorama = (() => {
     const top = shore ? 0 : height - scale * view.image.naturalHeight;
     const time = still ? 0 : view.time;
 
-    ctx.drawImage(view.image, left, top, view.image.naturalWidth * scale, view.image.naturalHeight * scale);
+    ctx.drawImage(backdrop || view.image, left, top, view.image.naturalWidth * scale, view.image.naturalHeight * scale);
     ctx.save();
     ctx.translate(left, top);
     ctx.scale(scale, scale);
     if (shore) {
       ctx.scale(view.image.naturalWidth / Shores.width, view.image.naturalHeight / 720);
-      Skies.landscape(ctx,views[view.spot].asset,time,0,view.skyAmount);
+      Skies.landscape(ctx,views[view.spot].asset,time,0,view.skyAmount,!!backdrop);
       ShoreLife.scene(ctx,views[view.spot].asset,time,0,true,view.beacon ? 1 : 0);
       Weather.paint(ctx, views[view.spot].asset, time, 0, true, true);
     } else if (!still) ripples(ctx, view);

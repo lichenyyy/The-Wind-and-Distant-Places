@@ -199,7 +199,12 @@ with session() as (browser, url):
     assert state()['effects']['whistle']==1
     tap('skipIntro')
     compare_landing(low)
+    assert page.evaluate("""() => {
+        const b=book.getBoundingClientRect();
+        return book.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
+    }""")
     tap('book')
+    assert state()['reading']
     assert '临湖站台' in page.locator('#goal').text_content()
     tap('replayOpening')
     step(20)

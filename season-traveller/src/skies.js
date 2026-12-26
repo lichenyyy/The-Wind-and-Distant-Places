@@ -27,8 +27,18 @@ const Skies = (() => {
     }
   }
 
-  let curtain;
+  let curtain, curtainArea, curtainFrame;
   function aurora(g,area,t) {
+    const frame=Math.floor(t*15);
+    if (frame!==curtainFrame || area!==curtainArea) {
+      paintCurtain(area,frame/15);
+      curtainFrame=frame;
+      curtainArea=area;
+    }
+    g.globalCompositeOperation="screen";
+    g.drawImage(curtain,0,0,2160,208);
+  }
+  function paintCurtain(area,t) {
     // Paint two folded curtains at quarter resolution. Each column has a
     // narrow luminous lower edge and faint violet rays reaching upwards.
     if (!curtain) {
@@ -58,8 +68,6 @@ const Skies = (() => {
       }
       brush.resetTransform();
     }
-    g.globalCompositeOperation="screen";
-    g.drawImage(curtain,0,0,2160,208);
   }
   function ground(g,area,t) {
     const cave=area==="grotto";
@@ -79,13 +87,13 @@ const Skies = (() => {
       }
     }
   }
-  function landscape(g,area,t,cam,amount) {
+  function landscape(g,area,t,cam,amount,baked=false) {
     if (!amount) return;
     g.save();
     g.translate(-cam,0);
     g.globalAlpha=amount;
     if (season(area)===3) aurora(g,area,t);
-    if (area==="ferry") rainbow(g);
+    if (!baked && area==="ferry") rainbow(g);
     if (area==="grotto") {
       g.save();
       rain(g,t,0,false,true);
@@ -144,20 +152,51 @@ const Skies = (() => {
       }
     }
   }
-  function foreground(g,area,t,cam,amount) {
+  function tint(g,i,width) {
+    const sky=g.createLinearGradient(0,0,0,720);
+    sky.addColorStop(0,["#ffce6550","#11294f94","#c33e153b","#111b5e54"][i]);
+    sky.addColorStop(.62,["#fff5d416","#40739649","#ffc14320","#3182aa22"][i]);
+    sky.addColorStop(1,["#cf9e7e0e","#35618453","#bb483c26","#b5ebff50"][i]);
+    g.fillStyle=sky;g.fillRect(0,0,width,720);
+  }
+  // While the sky is steady, reuse a single tinted background at its
+  // native resolution. No characters, moving scenery or UI are baked in.
+  let cached;
+  function background(area,image,amount) {
+    if (amount!==1 || !Shores.wide(area) || !image) {
+      cached?.bitmap?.close();
+      cached=null;
+      return null;
+    }
+    if (cached?.area===area) return cached.bitmap;
+    cached?.bitmap?.close();
+    cached={area,bitmap:null};
+    if (typeof OffscreenCanvas==="undefined") return null;
+    try {
+      const w=image.naturalWidth, h=image.naturalHeight;
+      const layer=new OffscreenCanvas(w,h);
+      const g=layer.getContext("2d",{alpha:false,willReadFrequently:true});
+      if (!g || !layer.transferToImageBitmap) return null;
+      g.drawImage(image,0,0);
+      g.scale(w/Shores.width,h/720);
+      if (area==="ferry") rainbow(g);
+      tint(g,season(area),Shores.width);
+      if (!g.isContextLost?.()) cached.bitmap=layer.transferToImageBitmap();
+    } catch {
+      // The uncached renderer remains available on low-memory devices.
+    }
+    return cached.bitmap;
+  }
+  function foreground(g,area,t,cam,amount,baked=false) {
     if (!amount) return;
     const i=season(area);
     g.save();
     g.setTransform(g.canvas.width/1280,0,0,g.canvas.height/720,0,0);
     g.globalAlpha=amount;
-    const sky=g.createLinearGradient(0,0,0,720);
-    sky.addColorStop(0,["#ffce6550","#11294f94","#c33e153b","#111b5e54"][i]);
-    sky.addColorStop(.62,["#fff5d416","#40739649","#ffc14320","#3182aa22"][i]);
-    sky.addColorStop(1,["#cf9e7e0e","#35618453","#bb483c26","#b5ebff50"][i]);
-    g.fillStyle=sky;g.fillRect(0,0,1280,720);
+    if (!baked) tint(g,i,1280);
     if (i<2 && area!=="grotto") rain(g,t,cam,i===1,false);
     if (i>=2) gale(g,t,cam,i===3,amount);
     g.restore();
   }
-  return {landscape,foreground,title};
+  return {background,landscape,foreground,title};
 })();

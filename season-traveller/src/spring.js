@@ -593,7 +593,8 @@ const Spring = (() => {
       lakeLife(cam, t);
       street(cam, scale, t, s, v);
     } else if (Shores.wide(s.area)) {
-      stamp(s.area, Shores.width / 2 - cam, 720, Shores.width, 720);
+      if (s.backdrop) g.drawImage(s.backdrop,-cam,0,Shores.width,720);
+      else stamp(s.area, Shores.width / 2 - cam, 720, Shores.width, 720);
       Weather.landmarks(g, s, v, cam, s.still ? 0 : t);
       Lantern.resident(g, art, cam, s.still ? 0 : t, s, v, shadow);
       if (!s.print) Weather.tracks(g, s.area, t, cam);

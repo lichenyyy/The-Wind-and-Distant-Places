@@ -130,7 +130,7 @@ const rubbing = Rubbings.install({
 function notify(text) {
   $("toast").textContent = text;
   $("toast").hidden = false;
-  toastTimer = performance.now() + 2850;
+  toastTimer = 2850;
 }
 function track(s) {
   if (!s.found.includes(s.area)) s.found.push(s.area);
@@ -912,7 +912,7 @@ function interact(replay = false) {
     if (!spot) {
       $("toast").textContent = "已记录 · " + card.name;
       $("toast").hidden = false;
-      toastTimer = performance.now() + 2000;
+      toastTimer = 2000;
     }
   }
   if (!spot) return;
@@ -1048,7 +1048,7 @@ function photo() {
   } catch {
     $("toast").textContent = "无法导出照片，请使用本地 HTTP 启动";
     $("toast").hidden = false;
-    toastTimer = performance.now() + 3500;
+    toastTimer = 3500;
   }
 }
 // Replays own their actors, camera and clock. Never seek or re-load the live world.
@@ -1081,9 +1081,10 @@ document.addEventListener("visibilitychange", () => {
 });
 function draw() {
   if (panorama) {
-    Panorama.paint(panoramaContext, panorama, reducedMotion.matches);
+    const backdrop=Skies.background(s.area,panorama.image,panorama.skyAmount);
+    Panorama.paint(panoramaContext, panorama, reducedMotion.matches, backdrop);
     Skies.foreground(panoramaContext,s.area,reducedMotion.matches?0:panorama.time,
-      panorama.angle*440,panorama.skyAmount);
+      panorama.angle*440,panorama.skyAmount,!!backdrop);
     if (panorama.birds) {
       const title = Panorama.views[panorama.spot].title + "　｜　" + Birds.hint(panorama);
       if ($("panoramaTitle").textContent !== title) $("panoramaTitle").textContent = title;
@@ -1091,16 +1092,17 @@ function draw() {
     return;
   }
   if (opening) return opening.paint();
+  const backdrop=Skies.background(s.area,art[s.area],skyAmount);
   Spring.draw(
     g,
     art,
     cam,
     sim,
-    { ...s, skyAmount, social: listening ? socialClock : 0, clean: photoMode, still: reducedMotion.matches },
+    { ...s, skyAmount, backdrop, social: listening ? socialClock : 0, clean: photoMode, still: reducedMotion.matches },
     motion,
     visit,
   );
-  Skies.foreground(g,s.area,reducedMotion.matches?0:sim,cam,skyAmount);
+  Skies.foreground(g,s.area,reducedMotion.matches?0:sim,cam,skyAmount,!!backdrop);
   if (errors.length) {
     g.fillStyle = "#472828dc";
     g.fillRect(0, 0, W, 30);
@@ -1114,6 +1116,10 @@ function tick(now) {
   const elapsed = last ? (now - last) / 1000 : 0;
   const dt = Math.min(0.08, elapsed);
   last = now;
+  if (toastTimer) {
+    toastTimer = Math.max(0,toastTimer-dt*1000);
+    if (!toastTimer) $("toast").hidden = true;
+  }
   if (opening) {
     opening.step(Math.max(0, elapsed));
     requestAnimationFrame(tick);
@@ -1222,10 +1228,6 @@ function tick(now) {
   if ($("region").textContent !== region) {
     $("region").textContent = region;
     c.setAttribute("aria-label", region);
-  }
-  if (toastTimer && now > toastTimer) {
-    $("toast").hidden = true;
-    toastTimer = 0;
   }
   requestAnimationFrame(tick);
 }

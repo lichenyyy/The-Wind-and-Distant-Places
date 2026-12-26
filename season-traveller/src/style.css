@@ -185,6 +185,7 @@ kbd:last-of-type {
   font-size: clamp(12px, 1.2cqw, 22px);
 }
 #toast {
+  pointer-events:none;
   top: 6%;
   background: #193439d9;
   padding: 0.69em 1.4em;
