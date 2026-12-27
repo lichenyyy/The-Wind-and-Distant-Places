@@ -111,7 +111,7 @@ const Spring = (() => {
     g.fillRect(-1, -1, 2, 2);
     g.restore();
   }
-  function landscape(cam, t) {
+  function sky(cam,t) {
     // Fixed overscan on both ends prevents the sky and peaks wrapping on a pan.
     stamp("sky", 720 - cam * 0.045, 409, 1450, 410);
     stamp(
@@ -129,11 +129,11 @@ const Spring = (() => {
       145,
       true,
     );
-    stamp("peaks", 492 - cam * 0.071, 414, 1980, 321, true);
+  }
+  function bankLayer(cam) {
     const hills = -cam * 0.265,
       width = 1590,
       line = 376;
-    stamp("lake", 1031 - cam * 0.285, 570, 2070, 196, true);
     g.save();
     g.translate(0, line * 2);
     g.scale(1, -1);
@@ -143,15 +143,88 @@ const Spring = (() => {
     g.restore();
     stamp("shore", hills + width / 2, line + 2, width, 188);
     stamp("shore", hills + width * 1.5 - 1, line + 2, width, 188, true);
+  }
+  function hazeLayer() {
     const haze = g.createLinearGradient(0, 90, 0, 453);
     haze.addColorStop(0, "#d1edff00");
     haze.addColorStop(0.49, "#abdcff47");
     haze.addColorStop(0.8, "#ddefff40");
     haze.addColorStop(1, "#e4ffff00");
     g.fillStyle = haze;
-    g.fillRect(0, 90, W, 363);
+    g.fillRect(0, 90, rightEdge, 363);
   }
 
+  function landscape(cam,t) {
+    sky(cam,t);
+    stamp("peaks",492-cam*.071,414,1980,321,true);
+    stamp("lake",1031-cam*.285,570,2070,196,true);
+    bankLayer(cam);
+    hazeLayer();
+  }
+
+  // When scrolling, the reflected trees and their bank move as one. Keep
+  // the lake, clouds and peaks on their own axes. Apply the haze before
+  // blending using source-atop to retain transparency around the treeline.
+  let scroll;
+  function clearScroll() {
+    scroll?.bank?.close();
+    scroll?.lake?.close();
+    scroll?.mountains?.close();
+    scroll=null;
+  }
+  function strip(width,top,height,scale,draw) {
+    const main=g;
+    try {
+      const surface=new OffscreenCanvas(width*scale,height*scale);
+      if (!surface.transferToImageBitmap) return;
+      g=surface.getContext("2d",{willReadFrequently:true});
+      if (!g) return;
+      rightEdge=width;
+      g.setTransform(scale,0,0,scale,0,-top*scale);
+      draw();
+      g.globalCompositeOperation="source-atop";
+      hazeLayer();
+      if (!g.isContextLost?.()) return surface.transferToImageBitmap();
+    } finally {
+      g=main;
+      rightEdge=W;
+    }
+  }
+  function scrolling(cam,t,scale,travel) {
+    if (typeof OffscreenCanvas==="undefined" || cam<0 || cam>length-W ||
+        (scale!==1 && scale!==1.5)) return false;
+    if (scroll?.scale!==scale) {
+      clearScroll();
+      scroll={scale};
+      try {
+        scroll.bank=strip(2004,190,272,scale,()=>bankLayer(0));
+        scroll.lake=strip(2070,374,196,scale,()=>stamp("lake",1035,570,2070,196,true));
+        scroll.mountains=strip(1476,92,282,scale,()=>stamp("peaks",492,414,1980,321,true));
+      } catch(error) {
+        if (!(error instanceof DOMException)) throw error;
+      }
+    }
+    if (!scroll.bank || !scroll.lake || !scroll.mountains) return false;
+    g.save();
+    g.beginPath();
+    // The lower third of the peak painting is opaque below y=282.
+    g.rect(0,0,W,282);
+    g.clip();
+    sky(cam,t);
+    hazeLayer();
+    g.restore();
+    // Preserve fractional motion when a layer advances by less than a
+    // physical pixel. At speed the integer crop avoids a second resample.
+    const draw=(image,x,y,h,rate)=>{
+      const u=x*scale;
+      const source=travel*rate*scale<1 ? u : Math.round(u);
+      g.drawImage(image,source,0,W*scale,h*scale,0,y,W,h);
+    };
+    draw(scroll.mountains,cam*.071,92,282,.071);
+    draw(scroll.lake,cam*.285+4,374,196,.285);
+    draw(scroll.bank,cam*.265,190,272,.265);
+    return true;
+  }
   // Only retain a single far plane after the camera comes to rest. Refresh
   // before a cloud drifts half a stage pixel. Keep boats and water moving.
   let horizon, lastCam, steady=0;
@@ -161,7 +234,8 @@ const Spring = (() => {
     steady=0;
   }
   function distant(cam, t, high, scale, reuse) {
-    if (!reuse || lastCam==null || Math.abs(cam-lastCam)>.002 ||
+    const travel=lastCam==null ? 0 : Math.abs(cam-lastCam);
+    if (!reuse || lastCam==null || travel>.002 ||
         (horizon && horizon.scale!==scale)) {
       releaseHorizon();
       lastCam=cam;
@@ -192,7 +266,7 @@ const Spring = (() => {
       }
     }
     if (horizon?.image) g.drawImage(horizon.image,0,0,W,570);
-    else landscape(cam,t);
+    else if (!reuse || !scrolling(cam,t,scale,travel)) landscape(cam,t);
     stamp(
       "sail",
       554 - cam * 0.32 + 24 * Math.sin(t * 0.046),
@@ -633,6 +707,7 @@ const Spring = (() => {
     g.fillRect(0, 0, W, H);
     const main = s.area === "road";
     if (!main) releaseHorizon();
+    if (scroll && (!main || (scale>=1 && scroll.scale!==scale))) clearScroll();
     if (main) {
       distant(cam,t,high,scale,scale>=1 && !v && !lens && !s.print && !s.clean);
       lakeLife(cam, t);
