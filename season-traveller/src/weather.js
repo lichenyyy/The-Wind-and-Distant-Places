@@ -31,8 +31,26 @@ const Weather = (() => {
     g.fillStyle = fade;
     g.fillRect(x-r, y-r, 2*r, 2*r);
   }
+  // Small moving fireflies share a single falloff. Stationary lanterns
+  // retain their own full-resolution gradients when in view.
+  let firefly;
+  function spark(g,x,y,r,a,cached) {
+    if (!cached) return glow(g,x,y,r,"#eaff5c",a);
+    if (!firefly || firefly.isContextLost?.()) {
+      const surface=document.createElement("canvas");
+      surface.width=surface.height=96;
+      firefly=surface.getContext("2d");
+      if (!firefly || firefly.isContextLost?.()) {
+        firefly=null;
+        return glow(g,x,y,r,"#eaff5c",a);
+      }
+      glow(firefly,48,48,48,"#eaff5c",1);
+    }
+    g.globalAlpha=a;
+    g.drawImage(firefly.canvas,x-r,y-r,r*2,r*2);
+  }
   // Avoid shining through the two walkers. Draw architecture before the cast.
-  function landmarks(g, s, v, cam, t) {
+  function landmarks(g, s, v, cam, t, cached=true) {
     const light = s.area === "peak" && (Shores.done(s, "beacon") ? 1 :
       v?.spot.id === "beacon" ? v.pose : 0);
     const steam = !s.still && v?.spot.id === "wake" ? v.time : 0;
@@ -41,7 +59,7 @@ const Weather = (() => {
     g.save();
     g.translate(-cam, 0);
     if (s.area === "peak") {
-      if (light) {
+      if (light && (!cached || cam+1280>=1925)) {
         g.globalCompositeOperation = "lighter";
         glow(g, 2052, 195, 127, "#ffb339", light * (.49 + .09*Math.sin(3*t)));
         glow(g, 2052, 195, 39, "#ffd758", .85*light);
@@ -56,20 +74,20 @@ const Weather = (() => {
         g.fillRect(x, 264 + 243*p*p, 1.5, 2+p*11);
       }
     }
-    if (s.area === "shoal") {
+    if (s.area === "shoal" && (!cached || cam+1280>=1654)) {
       g.globalCompositeOperation = "lighter";
       glow(g, 1696, 247, 42, "#ffb760", .43 + Math.sin(t * 2.2)*.23);
     }
     if (s.area === "winter") {
       g.globalCompositeOperation = "lighter";
       for (const x of [49, 195, 306, 391, 466, 568, 617])
-        glow(g, x, 377, 48, "#ff8f27", .18+.08*Math.sin(t*2+x));
+        if (!cached || x+48>=cam) glow(g,x,377,48,"#ff8f27",.18+.08*Math.sin(t*2+x));
     }
     g.restore();
   }
   const leaf = new Path2D("M-8 3Q-2 -5 8 -3Q3 5 -8 3");
   const blossom = new Path2D("M-6 1Q-3 -5 5 -3L4 -1L7 0Q2 6 -6 1");
-  function paint(g, area, t, cam, high, wide) {
+  function paint(g, area, t, cam, high, wide, cached=true) {
     g.save();
     const end = wide ? Shores.width : 1280;
     const snowy = area === "winter" || area === "peak" || area === "onsen" || area === "falls";
@@ -99,7 +117,7 @@ const Weather = (() => {
       if (dark) {
         const py = 434 + y*.29 + 30*Math.sin(a+t*.72);
         const alpha = (.5 + .5*Math.sin(a + t*1.86)) ** 2;
-        if (alpha > .05) glow(g, px, py, d*9, "#eaff5c", alpha);
+        if (alpha > .05) spark(g,px,py,d*9,alpha,cached);
         continue;
       }
       let py = (y + t*speed*1.41) % 780 - 30;
