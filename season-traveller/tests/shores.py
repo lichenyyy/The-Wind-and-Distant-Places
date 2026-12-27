@@ -138,6 +138,7 @@ with session() as (browser, url):
                     shot("meteor")
                 if id == "wake":
                     key("p")
+                    assert p.locator("#focusShot").is_disabled() and "往左看" in p.locator("#focusShot").inner_text()
                     with p.expect_download():
                         key("Space")
                     key("Escape")
@@ -149,6 +150,10 @@ with session() as (browser, url):
                 assert "入镜" in p.locator("#panoramaTitle").inner_text()
                 shot(id + "-panorama")
                 key("p")
+                key("c")
+                assert "已入镜" in p.locator("#focusShot").inner_text()
+                assert p.evaluate("parseFloat(zoomLevel.textContent)>1.5")
+                shot(id+"-focus")
                 with p.expect_download() as download:
                     key("Space")
                 assert p.evaluate("id => s.birds[id] === s.pictures.at(-1).data", id)

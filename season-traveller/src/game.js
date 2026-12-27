@@ -689,17 +689,24 @@ const framing = Framing.install();
 function photoFrame() {
   return framing.frame() || (panorama ? panoramaCanvas : c);
 }
-function bothInFrame() {
-  if (panorama || !art.crew) return false;
+function photoSubject() {
+  if (panorama) return Birds.subject(panorama);
+  if (!art.crew) return;
   const meeting = visit?.spot.reunion;
-  if (meeting ? !visit.parked : !s.together || visit?.spot.id === "letter") return false;
+  if (meeting ? !visit.parked : !s.together || visit?.spot.id === "letter") return;
   // The world context retains the visit zoom transform after drawing.
   const matrix = g.getTransform(), scale = c.width / W;
-  const visible = (x,y) => {
+  const position = (x,y) => {
     const p=matrix.transformPoint({x:x-cam,y:y+(s.area==="creek"?36:0)});
-    return framing.contains(p.x/scale,p.y/scale);
+    return {x:p.x/scale,y:p.y/scale};
   };
-  return visible(s.x,524) && visible(meeting?3537:s.wait.x,508);
+  const a=position(s.x,616-(visit?.depth||0)*(visit?.spot.depth||0));
+  const b=position(meeting?3537:s.wait.x,meeting?580:Company.walkingGround(s.wait.x-s.x));
+  const k=matrix.a/scale;
+  const target={name:"双人合照",left:Math.min(a.x,b.x)-25*k,right:Math.max(a.x,b.x)+25*k,
+    top:Math.min(a.y-132*k,b.y-136*k),bottom:Math.max(a.y,b.y)};
+  if (target.left>=0 && target.right<=1280 && target.top>=0 && target.bottom<=720)
+    return target;
 }
 function thumbnail(source = c) {
   const thumb = document.createElement("canvas");
@@ -710,7 +717,7 @@ function thumbnail(source = c) {
 }
 function picture() {
   const data = thumbnail(photoFrame());
-  const duo = bothInFrame();
+  const duo = !panorama && framing.contains(photoSubject());
   if (duo) s.thread.portrait = data;
   s.pictures.push({
     data,
@@ -782,7 +789,7 @@ function setPhoto(v) {
   if (!v) framing.close();
   panels();
   draw();
-  if (v) framing.open(panorama ? panoramaCanvas : c);
+  if (v) framing.open(panorama ? panoramaCanvas : c, photoSubject());
 }
 async function enterPanorama() {
   const current = visit;

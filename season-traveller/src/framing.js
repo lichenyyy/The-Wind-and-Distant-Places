@@ -8,7 +8,18 @@ const Framing = (() => {
     const ctx=paper.getContext("2d",{alpha:false});
     const touches=new Map();
     const clip=(n,limit)=>Math.max(0,Math.min(n,limit));
-    let source=null,x=0,y=0,zoom=1;
+    const focus=by("focusShot");
+    let source=null,subject,x=0,y=0,zoom=1;
+    function compose() {
+      if (!source || !subject?.name) return;
+      const {left,right,top,bottom}=subject;
+      // Frame the whole silhouette and leave space for movement and scenery.
+      zoom=Math.max(1,Math.min(3,920/(right-left),500/(bottom-top)));
+      x=(left+right)/2-640/zoom;
+      y=(top+bottom)/2-360/zoom;
+      repaint();
+    }
+    focus.onclick=compose;
     function repaint() {
       if (!source) return;
       x=clip(x,1280-1280/zoom);
@@ -20,9 +31,17 @@ const Framing = (() => {
       by("zoomOut").disabled=zoom===1;
       by("zoomIn").disabled=zoom===3;
       holder.classList.toggle("enlarged",zoom>1);
+      focus.hidden=!subject;
+      if (!subject) return;
+      const complete=contains(subject);
+      focus.disabled=!!subject.tip;
+      focus.classList.toggle("cropped",!complete);
+      const text=subject.tip || subject.name+(complete?"已入镜":"未拍全")+"　·　C 构图";
+      if (focus.lastElementChild.textContent!==text) focus.lastElementChild.textContent=text;
     }
-    function open(image) {
+    function open(image,target) {
       source=image;
+      subject=target;
       holder.hidden=false;
       paper.width=image.width;
       paper.height=image.height;
@@ -31,10 +50,12 @@ const Framing = (() => {
     }
     function close() {
       source=null;
+      subject=null;
+      focus.hidden=true;
       touches.clear();
       holder.hidden=true;
       paper.width=paper.height=1;
-      zoom=1;
+      x=y=0;zoom=1;
     }
     const center={x:640,y:360};
     function change(value,anchor=center,target=anchor) {
@@ -51,9 +72,10 @@ const Framing = (() => {
     function key(e) {
       if (!source || e.metaKey || e.altKey || e.ctrlKey) return;
       const k=e.key.toLowerCase();
-      if (!["arrowleft","arrowright","arrowup","arrowdown","=","+","-","0","g"].includes(k)) return;
+      if (!["arrowleft","arrowright","arrowup","arrowdown","=","+","-","0","g","c"].includes(k)) return;
       e.preventDefault();
-      if (k==="g") {
+      if (k==="c") compose();
+      else if (k==="g") {
         if (!e.repeat) grid();
       } else if (k==="0") change(1);
       else if (k==="+" || k==="=" || k==="-") change(zoom+(k==="-"?-.25:.25));
@@ -95,8 +117,9 @@ const Framing = (() => {
     by("zoomOut").onclick=()=>change(zoom-.25);
     label.onclick=()=>change(1);
     by("gridLines").onclick=grid;
-    function contains(u,v) {
-      return zoom===1 || (u>=x && u<=x+1280/zoom && v>=y && v<=y+720/zoom);
+    function contains(target) {
+      return !!target && target.left>=x && target.right<=x+1280/zoom &&
+        target.top>=y && target.bottom<=y+720/zoom;
     }
     return {open,close,key,contains,frame:()=>source && paper};
   }

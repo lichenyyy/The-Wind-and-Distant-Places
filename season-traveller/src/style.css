@@ -1233,6 +1233,27 @@ main { width:min(100vw,177.77777vh); width:min(100vw,177.77777dvh); }
 
 #finder {position:absolute;inset:0}
 #framed {touch-action:none;height:100%}
+#focusShot {
+  position:absolute;
+  z-index:1;
+  top:3%;
+  left:2%;
+  display:flex;
+  align-items:center;
+  gap:.5em;
+  font-size:clamp(12px,1.25cqw,21px);
+  padding:.62em 1em;
+  background:#123e37ea;
+  color:#edffe8;
+  border-radius:2em;
+  box-shadow:0 2px 8px #0c1d2840;
+}
+#focusShot svg {width:1.15em;height:1.15em;color:#bff2ad}
+#focusShot.cropped {background:#54351bef;color:#fff2cf}
+#focusShot.cropped svg {color:#ffd283}
+#focusShot:enabled:hover {background:#184b48}
+#focusShot:disabled {opacity:1;cursor:default;pointer-events:none}
+#finder:not([hidden]):has(#focusShot:not([hidden])) + #toast {top:15%}
 .enlarged #framed {cursor:grab}
 .enlarged #framed:active {cursor:grabbing}
 #finder.thirds::after {

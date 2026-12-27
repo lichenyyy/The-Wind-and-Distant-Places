@@ -32,14 +32,26 @@ const Birds = (() => {
     return f.clear ? f.bird.name + "入镜　·　P 摄影" :
       (f.bird.side < 0 ? "往左看" : "往右看") + "　·　寻找" + f.bird.name;
   }
-  function record(s,view,data,contains) {
+  // Painted silhouette extents in each 627 px tile, including beak and tail.
+  const bounds={
+    wake:[41,85,610,572],firefly:[64,26,537,591],
+    harvest:[34,63,618,572],firstLight:[8,48,584,577],
+  };
+  function subject(view) {
     const f = frame(view);
-    if (!f?.clear) return;
+    if (!f) return;
+    if (!f.clear) return {tip:"退出取景后"+(f.bird.side<0?"往左看":"往右看")+" · 寻找"+f.bird.name};
     const b=f.bird, k=b.size/627;
-    // Only record a sighting when the head and body survive the crop.
-    if (!contains(f.x,b.foot-30*k) || !contains(f.x,b.foot-(b.frame[3]-95)*k)) return;
+    const [l,t,r,d]=bounds[view.spot];
+    return {name:b.name,
+      left:f.x+(l-b.frame[2])*k, right:f.x+(r-b.frame[2])*k,
+      top:b.foot+(t-b.frame[3])*k, bottom:b.foot+(d-b.frame[3])*k};
+  }
+  function record(s,view,data,contains) {
+    const target=subject(view);
+    if (!target?.name || !contains(target)) return;
     s.birds[view.spot] = data;
-    return f.bird.name + "　·　已收进观鸟册　" + Object.keys(s.birds).length + " / 4";
+    return target.name + "　·　已收进观鸟册　" + Object.keys(s.birds).length + " / 4";
   }
   // Layout the player's own 384 x 216 journal captures at their full aspect.
   // The original full-size PNGs stay in the browser's downloads.
@@ -171,5 +183,5 @@ const Birds = (() => {
     g.drawImage(view.plumage,-dx*scale,-dy*scale,b.size,b.size);
     g.restore();
   }
-  return {restore,record,journal,paint,hint,name:id=>species[id]?.name};
+  return {restore,subject,record,journal,paint,hint,name:id=>species[id]?.name};
 })();

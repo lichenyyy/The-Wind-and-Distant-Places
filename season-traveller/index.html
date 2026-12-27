@@ -254,6 +254,13 @@
       <div id="finder" hidden>
         <canvas id="framed" role="img" width="1" height="1"
           aria-label="取景画面。加减号或双指缩放，方向键或拖动调整位置，按零复位。"></canvas>
+        <button id="focusShot" hidden title="自动构图 (C)">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M3 9V3H9 M15 3H21V9 M3 15V21H9 M15 21H21V15"/>
+            <circle cx="12" cy="12" r="4"/>
+          </svg>
+          <span aria-live="polite"></span>
+        </button>
       </div>
       <div id="toast" role="status" hidden></div>
       <div id="photoHint" hidden>
