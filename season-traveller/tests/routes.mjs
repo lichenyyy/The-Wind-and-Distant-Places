@@ -358,3 +358,47 @@ for (const area of regions) {
 console.log("Boundary test", impacts, air, idle, ankleJump, kneeJump, slipAtEdge);
 assert.ok(air <= 0.101 && idle < 0.245 && slipAtEdge < 1e-6);
 assert.ok(ankleJump < 700 && kneeJump < 430);
+
+// Replay the same input against steady and uneven presentation clocks.
+// Compare both the screen position and the actual distance travelled.
+function trackPath(area, frames) {
+  const [lo, hi] = Chapter.bounds(area);
+  const s = { x: (lo + hi) / 2 - 210 }, m = Traveller.create();
+  let camera = Chapter.cam(area, s.x), target = camera;
+  const samples = [];
+  for (const [dir, run, ticks] of [[1,false,120], [1,true,240], [0,false,48],
+      [-1,true,240], [-1,false,120], [0,false,120]]) {
+    for (let i=0; i<ticks; i+=24) {
+      for (const count of frames) {
+        const dt = count / 120;
+        Traveller.move(m, s, dt, dir, run, hi, lo);
+        const next = Chapter.cam(area, s.x);
+        camera = Chapter.followCamera(camera, target, next, dt, false);
+        target = next;
+        assert.ok(Number.isFinite(camera) && camera >= -1e-6);
+      }
+      samples.push([s.x, s.x - camera]);
+    }
+  }
+  return samples;
+}
+let drift = 0, difference = 0;
+for (const area of regions) {
+  const reference = trackPath(area, Array(24).fill(1));
+  for (const pattern of [[8,8,8], [6,6,6,6], [4,4,4,4,4,4], [1,2,8,1,7,5], Array(12).fill(2)]) {
+    const samples = trackPath(area, pattern);
+    for (const [i, [x, screen]] of samples.entries()) {
+      difference = Math.max(difference, Math.abs(reference[i][0]-x));
+      drift = Math.max(drift, Math.abs(reference[i][1]-screen));
+    }
+  }
+}
+console.log("Camera drift", drift, "travel difference", difference);
+assert.ok(drift < 0.7 && difference < 1e-6);
+for (const visiting of [true, false]) {
+  assert.equal(Chapter.followCamera(95, 88, 90, 0, visiting), 95);
+  const end = Chapter.followCamera(95, 88, 90, 0.08, visiting);
+  const middle = Chapter.followCamera(95, 88, 88.5, 0.02, visiting);
+  assert.ok(Math.abs(end-Chapter.followCamera(middle,88.5,90,0.06,visiting)) < 1e-8);
+  assert.ok(end > 90 && end < 95);
+}

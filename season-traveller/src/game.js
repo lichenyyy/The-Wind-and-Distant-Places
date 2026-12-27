@@ -92,6 +92,7 @@ let opening = null;
 Company.join(s);
 const keys = new Set();
 let cam = Chapter.cam(s.area, s.x),
+  previousGoal = cam,
   paused = false,
   photoMode = false,
   last = 0,
@@ -345,7 +346,7 @@ function crossing(dt) {
         s.area = gate.to;
         s.x = gate.y;
         if (s.together) Company.join(s);
-        cam = Chapter.cam(s.area, s.x);
+        previousGoal = cam = Chapter.cam(s.area, s.x);
         motion = Traveller.create();
         motion.face = gate.y > 1100 && s.area !== "road" ? -1 : 1;
         track(s);
@@ -1453,7 +1454,8 @@ function tick(now) {
     s.x + (s.together && !visit ? (s.wait.x - s.x) * 0.27 : 0),
   );
   if (visit) goal += (visit.spot.cam - goal) * visit.zoom;
-  cam += (goal - cam) * Math.min(1, dt * (visit ? 4 : 8));
+  cam = Chapter.followCamera(cam, previousGoal, goal, dt, !!visit);
+  previousGoal = goal;
   draw();
   // Preserve one real, clean frame outside the six rolling thumbnails.
   const onPlatform = visit?.seq === "meet" && visit.parked && visit.stage === "stay";
@@ -1756,7 +1758,7 @@ $("reset").onclick = async event => {
   s.x = 400;
   s.area = "road";
   Company.join(s);
-  cam = 0;
+  previousGoal = cam = 0;
   motion = Traveller.create();
   save();
   pause(false);

@@ -17,6 +17,15 @@ const Chapter = (() => {
     area === "road" || Shores.wide(area)
       ? Math.max(0, Math.min(area === "road" ? 2720 : Shores.width - 1280, x - 640))
       : ((clamp(area, x) - 145) * 160) / 1150;
+  // Integrate the target's path across the frame. Treating the new position
+  // as stationary for the entire frame shortens the lead at low refresh rates.
+  function followCamera(current, previous, target, dt, visiting) {
+    if (dt <= 0) return current;
+    // Match the original distance behind a steady walker at 60 Hz.
+    const z = dt / (1 / (visiting ? 4 : 8) - 1 / 60);
+    const gain = -Math.expm1(-z);
+    return current + (previous - current) * gain + (target - previous) * (1 - gain / z);
+  }
   const gateRadius = (area) => area === "road" ? 52 : 64;
   const roadEntries = { grove: 1090, quay: 2074, square: 2548, shortcut: 3060 };
   const gates = [];
@@ -327,6 +336,7 @@ const Chapter = (() => {
     bounds,
     clamp,
     cam,
+    followCamera,
     gates,
     stops,
     gateRadius,
