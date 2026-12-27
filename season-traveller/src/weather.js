@@ -130,7 +130,15 @@ const Weather = (() => {
     }
     return alpha;
   }
-  function paint(g, area, t, cam, high, wide, cached=true, people=null) {
+  function viewport(matrix,width,height) {
+    return {left:-matrix.e/matrix.a, right:(width-matrix.e)/matrix.a,
+      top:-matrix.f/matrix.d, bottom:(height-matrix.f)/matrix.d};
+  }
+  function outside(view,x,y,pad) {
+    return view && (x+pad<view.left || x-pad>view.right ||
+      y+pad<view.top || y-pad>view.bottom);
+  }
+  function paint(g, area, t, cam, high, wide, cached=true, people=null, view=null) {
     g.save();
     const end = wide ? Shores.width : 1280;
     const snowy = area === "winter" || area === "peak" || area === "onsen" || area === "falls";
@@ -145,6 +153,7 @@ const Weather = (() => {
         const x = l + (i*.618034 % 1)*w + pulse*3 - cam;
         if (pulse < .1 || x < -20 || x > end) continue;
         const y = top + (i*.4142 % 1)*h;
+        if (outside(view,x,y,16)) continue;
         g.globalAlpha = pulse*pulse*.72;
         g.fillRect(x,y,3+11*pulse,1.25);
         if (i % 4 === 0) g.fillRect(x+4,y-2,1,5);
@@ -159,11 +168,14 @@ const Weather = (() => {
       if (px < -20 || px > end+20) continue;
       if (dark) {
         const py = 434 + y*.29 + 30*Math.sin(a+t*.72);
+        if (outside(view,px,py,16)) continue;
         const alpha = (.5 + .5*Math.sin(a + t*1.86)) ** 2 * visibility(people,px,py);
         if (alpha > .05) spark(g,px,py,d*9,alpha,cached);
         continue;
       }
-      let py = (y + t*speed*1.41) % 780 - 30;
+      const py = snowy || field || spring ? (y + t*speed*1.41) % 780 - 30 :
+        349 + y*.36 + Math.cos(a+t)*22;
+      if (outside(view,px,py,16)) continue;
       if (field || spring) {
         g.save();
         g.translate(px, py);
@@ -174,7 +186,6 @@ const Weather = (() => {
         g.fill(spring ? blossom : leaf);
         g.restore();
       } else {
-        if (!snowy) py = 349 + y*.36 + Math.cos(a+t)*22;
         g.globalAlpha = ((snowy ? .67 : .37) + Math.cos(a+t*1.4)*.29) * visibility(people,px,py);
         g.fillStyle = snowy ? "#faffff" : "#fff6a6";
         g.beginPath();
@@ -276,7 +287,7 @@ const Weather = (() => {
       }
     }
   }
-  function tracks(g,area,t,cam,still) {
+  function tracks(g,area,t,cam,still,view=null) {
     if (previousArea !== area || !prints.length) return;
     const sand=prints[0].kind==="sand";
     const soft=sand || prints[0].kind==="snow";
@@ -284,7 +295,7 @@ const Weather = (() => {
     for (const mark of prints) {
       const age = Math.round((t - mark.born) * 1e6) / 1e6;
       const x = mark.x - cam;
-      if (x < -85 || x > 1365 || age < 0) continue;
+      if (x < -85 || x > 1365 || age < 0 || outside(view,x,mark.y,85)) continue;
       g.save();
       g.translate(x,mark.y);
       g.scale(mark.face,1);
@@ -325,5 +336,5 @@ const Weather = (() => {
       g.restore();
     }
   }
-  return { faces, project, visibility, paint, landmarks, step, tracks, rim, spark };
+  return { faces, project, visibility, viewport, outside, paint, landmarks, step, tracks, rim, spark };
 })();

@@ -1,0 +1,114 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+
+const sources = ["tale","traveller","journey","shores","rubbings","relay","lantern","birds","finds","wildlife","wind","chapter","guide","company","atlas","circuit","skies","weather","shore-life","moments","paths","spring"];
+const code = sources.map(n =>
+  readFileSync(new URL("../src/" + n + ".js", import.meta.url), "utf8")
+).join("\n");
+const { Spring, Weather, Skies, Chapter, Company, Journey, Traveller } = runInNewContext(
+  code + "\n;({Spring,Weather,Skies,Chapter,Company,Journey,Traveller})",
+  {
+    Path2D: class { moveTo(){} lineTo(){} bezierCurveTo(){} quadraticCurveTo(){} closePath(){} },
+    SpringSound:{footstep(){}},
+    document:{createElement:()=>({getContext:()=>context(96,96)})},
+  },
+);
+
+// Simulate the Canvas command stream, without decoding the paintings.
+let commands=0, images=0, frames=0, closeCommands=0, closeShots=0;
+function context(w,h) {
+  const stack=[];
+  let matrix=[1,0,0,1,0,0];
+  const noop=(...args)=>{
+    for(const value of args)
+      if(typeof value==="number" && !Number.isFinite(value)) throw Error("invalid coordinate");
+    commands++;
+  };
+  function transform(a,b,c,d,x,y) {
+    const [A,B,C,D,X,Y]=matrix;
+    matrix=[A*a+C*b,B*a+D*b,A*c+C*d,B*c+D*d,A*x+C*y+X,B*x+D*y+Y];
+    noop(...matrix);
+  }
+  const gradient={addColorStop:noop};
+  const g={
+    canvas:{width:w,height:h},globalAlpha:1,
+    save(){stack.push([matrix,this.globalAlpha]);},
+    restore(){assert.ok(stack.length);[matrix,this.globalAlpha]=stack.pop();},
+    scale(x,y){transform(x,0,0,y,0,0);},translate(x,y){transform(1,0,0,1,x,y);},
+    rotate(r){const a=Math.cos(r),b=Math.sin(r);transform(a,b,-b,a,0,0);},
+    resetTransform(){matrix=[1,0,0,1,0,0];},
+    setTransform(...m){matrix=m;noop(...matrix);},transform,
+    getTransform(){const [a,b,c,d,e,f]=matrix;return {a,b,c,d,e,f};},
+    createRadialGradient(...args){noop(...args);return gradient;},
+    createLinearGradient(...args){noop(...args);return gradient;},
+    drawImage(image,...args){assert.ok(image);noop(...args);images++;},
+    measureText(str){return {width:str.length*12};},
+    fillText:noop,fill:noop,lineTo:noop,moveTo:noop,beginPath:noop,closePath:noop,
+    bezierCurveTo:noop,quadraticCurveTo:noop,stroke:noop,rect:noop,clip:noop,
+    ellipse:noop,arc:noop,roundRect:noop,setLineDash:noop,strokeRect:noop,
+    fillRect:noop,clearRect:noop,
+    verify(){assert.equal(stack.length,0);noop(...matrix);},
+  };
+  return g;
+}
+const art=Object.fromEntries([...Spring.layers,...Object.keys(Chapter.areas),
+  "residents","couriers","edges","wildlife"].map(name=>[name,{naturalWidth:2160,naturalHeight:1470}]));
+art.poses={naturalWidth:1752,naturalHeight:1472};
+art.crew={naturalWidth:1500,naturalHeight:2044};
+let phase=0;
+for (const area of Object.keys(Chapter.areas)) {
+  for (const high of [true,false]) {
+    const [lo,hi]=Chapter.bounds(area);
+    const s={area,x:(lo+hi)/2-180,quality:high?"high":"low",story:["meet"],thread:{partner:"walking"},
+      moments:[], posted:[], cards:[], toys:[], flying:[], visits:[], together:true,
+      wait:{area,x:(lo+hi)/2-230},skyAmount:1,skies:true,found:[area]};
+    const m=Traveller.create();
+    Company.join(s);
+    const ctx=high?context(1920,1080):context(1280,720);
+    const draw=(visit,crop)=>{
+      const old=commands;
+      const layer=images;
+      s.clean=!!crop;
+      const cam=Chapter.cam(area,s.x);
+      const faces=Spring.draw(ctx,art,cam,phase,s,m,visit,null,crop);
+      assert.equal(faces.length,2);
+      Skies.foreground(ctx,area,phase,cam,s.skyAmount,true,crop,faces);
+      assert.ok(images-layer>=10,area);
+      const matrix=ctx.getTransform();
+      const view=Weather.viewport(matrix,ctx.canvas.width,ctx.canvas.height);
+      const point=(x,y)=>[x*matrix.a+matrix.e,y*matrix.d+matrix.f];
+      for(const [x,y] of [[view.left,view.top],[view.right,view.bottom]]) {
+        const [px,py]=point(x,y);
+        assert.ok(Math.min(Math.abs(px),Math.abs(px-ctx.canvas.width))<1e-6);
+        assert.ok(Math.min(Math.abs(py),Math.abs(py-ctx.canvas.height))<1e-6);
+        assert.ok(!Weather.outside(view,x,y,0));
+      }
+      assert.ok(Weather.outside(view,view.right+33,view.top,32));
+      ctx.verify();frames++;
+      if(crop){closeShots++;closeCommands+=commands-old;}
+    };
+    for(let i=0;i<60;i++){
+      phase+=1/30;
+      Traveller.move(m,s,1/30,i<40?1:-1,i>=14,hi,lo);
+      Company.update(s,null,1/30,m);
+      Weather.step(s,m,Company.motion,phase);
+      if(i%6===0) {
+        draw(null,null);
+        draw(null,{x:345,y:399,zoom:3});
+      }
+    }
+    const spot=Chapter.stops.find(p=>p.area===area&&p.id!=="letter");
+    if(!spot)continue;
+    s.x=spot.x;s.wait.x=spot.x-50;
+    Company.join(s);
+    for(const amount of [.25,.5,1]) {
+      const v={...Journey.begin(spot),stage:"enter",pose:amount,time:1,clock:0,depth:amount,zoom:amount};
+      draw(v,{x:390,y:275,zoom:2});
+    }
+  }
+}
+console.log("Scene draw",frames,images,commands,closeShots,closeCommands);
+assert.equal(frames,920);
+assert.equal(closeShots,520);
+assert.ok(closeCommands<390000);
