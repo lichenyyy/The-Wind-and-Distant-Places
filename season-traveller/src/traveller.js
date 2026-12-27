@@ -19,10 +19,37 @@ const Traveller = (() => {
       feet: null,
       settle: null,
       restart: null,
+      upper: null,
       turn: 0,
       idle: 0,
       state: "idle",
     };
+  }
+  // Follow the shoulder, elbow and load with distinct response times.
+  // Only physics substeps integrate these springs. Photos and extra draws
+  // can sample the pose without changing the next frame.
+  function follow(spring, goal, hz, damping, h) {
+    const w = hz * tau;
+    spring.v += h * (w * w * (goal - spring.x) - 2 * damping * w * spring.v);
+    spring.x += h * spring.v;
+  }
+  function balance(m, h, acceleration) {
+    if (!m.upper) {
+      if (!m.amount) return;
+      const joint = () => ({ x: 0, v: 0 });
+      m.upper = {
+        arm: joint(), elbow: joint(), lean: joint(), load: joint(), cloth: joint(),
+      };
+    }
+    const u = m.upper, a = tau * m.phase;
+    const weight = ease(m.amount), pace = weight * (0.5 + 0.5 * m.run);
+    const drive = weight * Math.sin(a + 0.28);
+    follow(u.arm, drive, 6.6, 0.81, h);
+    follow(u.elbow, u.arm.x, 7.8, 0.72, h);
+    follow(u.lean, weight * (0.062 + m.run * 0.137) + 0.054 * acceleration, 4.6, 0.8, h);
+    follow(u.load, pace * Math.cos(2 * a - 0.26), 5.2, 0.56, h);
+    follow(u.cloth, pace + 0.125 * acceleration, 3.2, 0.69, h);
+    if (m.idle > 0.65) m.upper = null;
   }
   // Small substeps keep braking and stride phase consistent at both resolutions.
   function move(m, s, dt, dir, fast, limit, first = 80, runSpeed = 330) {
@@ -45,6 +72,7 @@ const Traveller = (() => {
         if (!m.turn || m.turn >= 0.5) rest(m);
         m.idle = 0;
         m.state = "turn";
+        balance(m, h, 0);
         continue;
       }
       const target =
@@ -130,6 +158,7 @@ const Traveller = (() => {
               ? "run"
               : "walk";
       }
+      balance(m, h, (m.speed - prev) / (h * 2260));
     }
   }
   function rest(m) {
@@ -230,7 +259,13 @@ const Traveller = (() => {
       }
     }
     for (const l of legs) bendKnee(l, hip, weight);
-    return { phase, run, weight, hip, legs, t };
+    const u = m.upper;
+    const arm = u?.arm.x ?? weight * Math.sin(phase * tau - 0.17);
+    const elbow = u?.elbow.x ?? weight * Math.sin(phase * tau - 0.51);
+    const lean = u?.lean.x ?? weight * (0.062 + run * 0.137);
+    const load = u?.load.x ?? weight * Math.cos(2 * phase * tau - 1.3);
+    const cloth = u?.cloth.x ?? weight * (0.5 + 0.5 * run);
+    return { phase, run, weight, hip, legs, t, arm, elbow, lean, load, cloth };
   }
   function line(g, path, colour, width) {
     g.lineWidth = width;
@@ -246,16 +281,33 @@ const Traveller = (() => {
     limb.lineTo(l.x, l.y);
     line(g, limb, "#855644", 7.4);
     line(g, limb, near ? "#d79d76" : "#bc8565", 6.4);
-    g.translate(1, 0);
-    line(g, limb, near ? "#f7c69f" : "#d8a280", 4.25);
-    g.translate(l.x - 1, l.y);
+    // Taper from calf to ankle; a small reflected edge stays in the
+    // boot even when the shin trails almost horizontally.
+    g.save();
+    g.translate(l.x, l.y);
+    const length = Math.hypot(l.kx - l.x, l.ky - l.y);
+    g.rotate(Math.atan2(l.kx - l.x, l.y - l.ky));
+    const skin = g.createLinearGradient(-4.4, 0, 4.25, 0);
+    skin.addColorStop(0, near ? "#a4664a" : "#915641");
+    skin.addColorStop(0.52, near ? "#efb78b" : "#ce8965");
+    skin.addColorStop(0.89, near ? "#ffdaae" : "#f4bc92");
+    skin.addColorStop(1, "#c78d69");
+    g.fillStyle = skin;
+    g.beginPath();
+    g.moveTo(-3.1, -2);
+    g.bezierCurveTo(-3.1, -12, -6.6, -17, -3.1, -length);
+    g.lineTo(3.1, -length);
+    g.quadraticCurveTo(4.1, -20, 3.1, -2);
+    g.fill();
+    g.restore();
+    g.translate(l.x, l.y);
     g.rotate(l.pitch);
     g.scale(0.182, 0.182);
     g.translate(-235, -671);
     part(g, image, near ? "boot" : "farBoot");
     g.restore();
   }
-  function skirt(g, p) {
+  function skirt(g, im, p) {
     // Continuous folds, with the front supported by the advancing knee.
     const { legs, weight, run, phase, t, hip } = p;
     const [a, b] = legs;
@@ -265,7 +317,7 @@ const Traveller = (() => {
     const hem = Math.max(...legs.map((l) => l.x));
     const swish = Math.sin(phase * tau * 2 - 1.15) * weight;
     const back =
-      -18 - weight * (10 + run * 7 + 2 * swish) - 0.7 * Math.sin(t * 2.7);
+      -18 - weight * (5 + run * 2 + 2 * swish) - 10 * p.cloth - 0.7 * Math.sin(t * 2.7);
     // Let the fabric drape past the knee. The front fold follows the
     // supporting thigh, without tracing each change of the swinging boot.
     const front = 16 + weight * (Math.max(0, hem) * 0.24 + 1.2 * run);
@@ -305,6 +357,12 @@ const Traveller = (() => {
     g.fill(cloth);
     line(g, cloth, "#855a47", 0.8);
     g.clip(cloth);
+    // The unobstructed back of the painted dress supplies the linen grain
+    // and fine pleats. Keep the animated front edge and its own hemline.
+    g.save();
+    g.globalAlpha *= 0.76;
+    drawPose(g, im, 520, 170, 54, 100, back - 1, -12, edge - back + 3, y + 18);
+    g.restore();
     for (let i = 0; i < 6; i++) {
       const q = i / 5,
         top = -9 + 18 * q;
@@ -319,11 +377,17 @@ const Traveller = (() => {
       );
       g.lineTo(end + (i % 2 ? 5 : 2.7), y + 5);
       g.quadraticCurveTo(end * 0.65 + 3 + weight * (1 + 4 * run), 15, top, -11);
-      g.fillStyle = i % 2 ? "#89574547" : "#fff5dca6";
+      g.fillStyle = i % 2 ? "#89574532" : "#fff5dc70";
       g.fill();
     }
-    g.translate(0, -1.5);
-    line(g, cloth, "#fff2cc96", 0.85);
+    const seam = new Path2D();
+    seam.moveTo(back, trail - 1.7);
+    seam.bezierCurveTo(back + 6, trail + 4.3, -14, y - 4.7, -5, y - 0.7);
+    seam.bezierCurveTo(4, y + 3.3, 8, y - 2.7, edge * 0.56, y - 1.4);
+    seam.quadraticCurveTo(edge * 0.92, y - 1.7, edge, lip - 1.7);
+    line(g, seam, "#fff4d7d0", 0.8);
+    g.setLineDash([0.74, 0.6]);
+    line(g, seam, "#b27c49ab", 0.26);
     g.restore();
   }
   // Atlas cutouts share the same hat, hair, pack, sleeves and boots even on
@@ -331,28 +395,33 @@ const Traveller = (() => {
   const clips = {
     pack: new Path2D("M151 207L224 182L253 217L227 316L146 316Z"),
     torso: new Path2D(
-      "M230 143L333 142L330 284L301 284L294 315L224 312L218 230Z",
+      "M243 143L327 142L326 270L316 280L302 281L296 316L216 310L219 217Z",
     ),
     arm: new Path2D(
-      "M231 199Q258 132 289 194L281 274L290 282L286 310L245 312L239 278Z",
+      "M233 201Q238 158 269 174Q294 189 283 230L289 279Q298 308 282 305Q262 305 248 311Q238 301 247 277Z",
     ),
-    hand: new Path2D("M254 306L282 305L302 399L293 429L258 419Z"),
+    wrist: new Path2D("M256 305L282 303L289 367L267 375L266 355Z"),
+    hand: new Path2D("M266 364L288 360Q306 393 294 412Q284 429 266 409Z"),
     head: new Path2D(
       "M185 10L368 10L368 144L286 139L281 152L215 146L173 139L196 109Z",
     ),
     ribbon: new Path2D("M80 55L206 62L215 97L178 121L83 144Z"),
     scarf: new Path2D("M155 141L250 143L218 184L158 194Z"),
   };
-  const sole = new Path2D("M210 632 L247 631 L249 649 Q251 670 283 677 Q305 680 302 704 L205 707 Z");
+  const sole = new Path2D("M214 631L249 630L252 650Q256 671 287 677Q306 681 302 703L207 705Z");
   clips.boot = clips.farBoot = sole;
   // Source boxes in drawing coordinates. The prepared atlas keeps the original
   // 876 x 360 layout intact and packs the masked pieces below the seated pose.
   const boxes = {
     pack: [148,176,110,146], torso: [213,139,124,182],
-    arm: [224,158,74,156], hand: [246,302,60,124],
+    arm: [224,158,74,156], wrist: [250,302,44,77], hand: [262,354,46,72],
     scarf: [150,139,104,59], ribbon: [80,51,140,95],
     head: [168,6,208,150], boot: [200,626,108,88], farBoot: [200,626,108,88],
   };
+  for (const name of ["arm", "wrist", "hand"]) {
+    boxes["far" + name] = boxes[name];
+    clips["far" + name] = clips[name];
+  }
   const parts = {};
   let right = 2, top = 362;
   for (const [name, [x,y,w,h]] of Object.entries(boxes)) {
@@ -370,9 +439,29 @@ const Traveller = (() => {
     ctx.save();
     ctx.clip(clips[name]);
     drawPose(ctx, source, x/2, y/2, w/2, h/2, x, y, w, h);
-    if (name === "farBoot") {
-      ctx.fillStyle = "#3a22274a";
-      ctx.fill(sole);
+    if (name === "torso") {
+      // Replace the stationary cuff and the strip of bare wrist under it.
+      // Draw the side seam and strap once when packing the character sheet.
+      ctx.save();
+      const jacket = new Path2D("M214 203L267 177Q297 190 288 250L297 317L211 317Z");
+      ctx.clip(jacket);
+      drawPose(ctx, source, 121, 97, 20, 38, 213, 176, 86, 144);
+      const shade = ctx.createLinearGradient(230, 210, 284, 244);
+      shade.addColorStop(0, "#191921a0");
+      shade.addColorStop(1, "#15252744");
+      ctx.fillStyle = shade;
+      ctx.fill(jacket);
+      line(ctx, new Path2D("M248 207Q266 246 263 312"), "#273338", 2);
+      line(ctx, new Path2D("M227 294L290 300"), "#c1aa7666", 1.7);
+      line(ctx, new Path2D("M229 259Q260 246 282 180"), "#402d21", 12);
+      line(ctx, new Path2D("M229 259Q260 246 282 180"), "#855032", 8);
+      line(ctx, new Path2D("M229 257Q260 244 281 178"), "#cb8756", 1.5);
+      ctx.restore();
+    }
+    if (name.startsWith("far")) {
+      ctx.globalCompositeOperation = "source-atop";
+      ctx.fillStyle = name === "farBoot" ? "#3a22274a" : "#5a252c38";
+      ctx.fill(clips[name]);
     }
     ctx.restore();
   }
@@ -400,27 +489,33 @@ const Traveller = (() => {
   function arm(g, im, near, swing, p, reach) {
     const { weight, run } = p;
     g.save();
-    g.translate(near ? 258 : 280, 191);
-    const back = weight * (0.13 + run * 0.31);
-    const flex = weight * (0.29 + run * 0.85) + weight * Math.max(0, -swing) * 0.31;
+    const side = near ? 1 : -1;
+    const layer = near ? "" : "far";
+    g.translate((near ? 258 : 274) + 8 * p.arm * side, 191 + side * 1.8 * p.load);
+    const back = weight * (0.08 + run * 0.15);
+    const flex = weight * (0.25 + run * 0.85) - weight * swing * 0.16
+      + side * (p.elbow - p.arm) * (0.26 + 0.13 * run);
     g.rotate(mix(back + swing, 0.09 - (near ? 0.51 : 0.64), reach));
     g.translate(-263, -191);
-    part(g, im, "arm");
-    g.translate(265, 300);
+    part(g, im, layer + "arm");
+    g.translate(266, 298);
     g.rotate(mix(-flex - 0.08, -1.29, reach));
-    g.translate(-265, -300);
-    part(g, im, "hand");
+    g.translate(-268, -308);
+    part(g, im, layer + "wrist");
+    g.translate(278, 366);
+    g.rotate((1 - reach) * (0.11 * side * p.elbow + 0.12 * run + 0.055 * p.load));
+    g.translate(-278, -366);
+    part(g, im, layer + "hand");
     g.restore();
   }
   function profile(g, im, p, reach = 0, look = 0) {
     const { phase, run, weight, hip, t, legs } = p;
-    const strideSway = Math.sin(phase * tau - 0.17);
-    const sway = weight * strideSway * (0.37 + 0.31 * run)
+    const sway = p.arm * (0.43 + 0.32 * run)
       + (1 - weight) * 0.022 * Math.sin(1.9 * t);
     const landing = weight * Math.cos(2 * phase * tau - 0.14);
     const wave =
       Math.sin(t * 3.8) + weight * 1.25 * Math.sin(2 * phase * tau - 0.45);
-    const lean = weight * (0.062 + run * 0.169) + reach * 0.055;
+    const lean = p.lean + reach * 0.055 + 0.015 * p.load;
     const body = () => {
       g.translate(weight * 1.1 + landing * 0.55, -hip + landing * 0.52);
       g.rotate(lean);
@@ -433,13 +528,13 @@ const Traveller = (() => {
     g.restore();
     boot(g, im, legs[1], hip, false);
     boot(g, im, legs[0], hip, true);
-    skirt(g, p);
+    skirt(g, im, p);
     g.save();
     body();
     g.save();
-    g.translate(-weight * 6, wave * (2 + 0.85 * run));
+    g.translate(3 - p.cloth * 3, 0.95 * wave + 5.6 * p.load);
     g.translate(236, 196);
-    g.rotate(0.015 * wave + 0.034 * strideSway * weight);
+    g.rotate(0.011 * wave + 0.035 * p.elbow + 0.025 * p.load);
     g.translate(-236, -196);
     part(g, im, "pack");
     g.restore();
@@ -447,16 +542,16 @@ const Traveller = (() => {
     arm(g, im, true, -sway, p, reach);
     g.save();
     g.translate(246, 154);
-    g.rotate(0.08 * wave + weight * 0.22 + 0.34 * p.gust);
+    g.rotate(0.065 * wave + p.cloth * 0.31 + 0.086 * p.load + 0.34 * p.gust);
     g.translate(-246, -154);
     part(g, im, "scarf");
     g.restore();
     g.translate(267, 139);
-    g.rotate(-lean * 0.55 - look * 0.16 + Math.sin(t * 1.82) * 0.016);
+    g.rotate(-lean * 0.65 - look * 0.16 + 0.021 * p.load + Math.sin(t * 1.82) * 0.016);
     g.translate(-267, -139);
     g.save();
     g.translate(197, 93);
-    g.rotate(0.068 * wave + 0.12 * weight + 0.31 * p.gust);
+    g.rotate(0.068 * wave + 0.21 * p.cloth + 0.105 * p.load + 0.31 * p.gust);
     g.translate(-197, -93);
     part(g, im, "ribbon");
     g.restore();

@@ -68,3 +68,32 @@ for (const [hz, count, speed] of [[120, 90, 330], [60, 30, 398], [30, 30, 330]])
   ]) max = Math.max(max, test(...args, hz, count, speed));
 }
 assert.ok(max < 1e-5, "planted foot moved " + max);
+
+// Compare the same wall clock times sampled at three rates. Reading the
+// pose again for a photo, a reflection or a footprint must not integrate it.
+function upperBody(hz) {
+  const s = { x: 400 }, m = create(), frames = [];
+  for (const [dir, fast] of [[1,false], [1,true], [1,false], [-1,true], [0,false]]) {
+    for (let i = 1; i <= hz; i++) {
+      move(m, s, 1 / hz, dir, fast, 4000);
+      const p = pose(m, i / hz);
+      if (i % (hz / 30) !== 0) continue;
+      const sample = [p.arm, p.elbow, p.lean, p.load, p.cloth];
+      assert.ok(sample.every(Number.isFinite));
+      assert.ok(Math.abs(p.lean) < 0.3 && Math.abs(p.load) < 1.5);
+      assert.deepEqual(p, pose(m, i / hz));
+      frames.push(sample);
+    }
+  }
+  assert.equal(m.upper, null);
+  return frames;
+}
+const reference = upperBody(120);
+for (const rate of [30, 60]) {
+  const frames = upperBody(rate);
+  for (const [i, sample] of frames.entries())
+    assert.ok(sample.every((v, j) => Math.abs(v - reference[i][j]) < 1e-8));
+}
+assert.ok(reference.some(([arm, elbow]) => Math.abs(arm - elbow) > 0.2));
+assert.ok(reference.some(([, , , , cloth], i) => i > 127 && cloth > 0.05));
+console.log("PASS shoulder, elbow, lean, pack and cloth at 30/60/120 Hz");

@@ -172,11 +172,11 @@ const Company = (() => {
     g.restore();
   }
   function walk(g, im, t, m, clock = 0) {
-    const { legs, hip, run, weight, phase } = Traveller.pose(m, t);
+    const p = Traveller.pose(m, t);
+    const { legs, hip, run, weight, phase } = p;
     const lift = ease((clock - 17.15) / 1.32) * (1 - ease((clock - 21.9) / 1.14));
     const flick = Tale.wave(clock), delay = Tale.wave(clock, 0.065);
-    const strideAngle = Math.sin(phase * 2 * Math.PI - 0.25);
-    const swing = strideAngle * weight * (0.36 + 0.29 * run);
+    const swing = (p.arm * 0.81 + p.elbow * 0.19) * (0.38 + 0.31 * run);
     const landing = Math.cos(phase * 4 * Math.PI - 0.16) * weight;
     const turn = Traveller.turnFront(m.turn);
     if (turn >= 0.5) {
@@ -189,7 +189,7 @@ const Company = (() => {
     g.save();
     if (turn) g.scale(1 - turn * 0.35, 1);
     const waist = hip + 9;
-    const lean = weight * (0.06 + 0.12 * run) + lift * (0.031 + 0.023 * flick);
+    const lean = p.lean * 0.88 + 0.012 * p.load + lift * (0.031 + 0.023 * flick);
     function upper() {
       g.translate(0.9 * weight + landing * 0.66, -waist + landing * 0.64 - 0.36 * Math.sin(2.1 * t));
       g.rotate(lean);
@@ -211,7 +211,7 @@ const Company = (() => {
     }
     g.save();
     upper();
-    torso(g, im, -lean * 0.31 + 0.012 * Math.sin(t * 2.1) + 0.006 * landing + 0.034 * lift);
+    torso(g, im, -lean * 0.31 + 0.012 * Math.sin(t * 2.1) + 0.014 * p.load + 0.034 * lift);
     arm(g, im, true, swing + 0.018 * Math.sin(t * 1.7), run, weight, lift, flick, delay);
     g.restore();
     g.restore();
