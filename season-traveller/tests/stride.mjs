@@ -155,3 +155,28 @@ for (const run of [0, 1]) {
 }
 assert.ok(heel && toe && flight);
 console.log("PASS heel, toe and airborne shadows", heel, toe, flight);
+
+// Sample three successive frames centred at each of 1000 points around
+// the cycle. Bound the change in displacement, not just the maximum speed.
+for (const run of [0, 0.25, 0.5, 0.75, 1]) {
+  const tick = (170 + 160 * run) / (104 + 64 * run) / 60;
+  const sample = phase => Traveller.pose({
+    ...Traveller.create(), run, amount: 1, phase: (phase + 2) % 1,
+  }, 0);
+  let knee = 0, ankle = 0, pitch = 0;
+  for (let n = 0; n < 1000; n++) {
+    const t = n / 1000;
+    const poses = [t - tick, t, t + tick].map(sample);
+    for (const i of [0, 1]) {
+      const [a,b,c] = poses.map(p => p.legs[i]);
+      const delta = field => a[field] - 2*b[field] + c[field];
+      knee = Math.max(knee, Math.hypot(delta("kx"), delta("ky")));
+      ankle = Math.max(ankle, Math.hypot(delta("x"), delta("y")));
+      pitch = Math.max(pitch, Math.abs(delta("pitch")));
+    }
+  }
+  console.log("60 Hz mix", run, "peak displacement change",
+    knee.toFixed(3), ankle.toFixed(3), pitch.toFixed(3));
+  assert.ok(knee < 2.8 + 1.1 * run);
+  assert.ok(ankle < 2.15 + 1.1 * run && pitch < 0.05 + 0.16 * run);
+}

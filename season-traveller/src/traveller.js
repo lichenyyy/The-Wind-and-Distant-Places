@@ -190,12 +190,12 @@ const Traveller = (() => {
       weight *
       (planted
         ? p > 0.5
-          ? landing * (1 - ease((p - 1 + half) / 0.087))
-          : roll * ease((p / half - 0.42) / 0.58)
+          ? landing * (1 - ease((p - 1 + half) / 0.112))
+          : roll * ease((p / half - 0.2) / 0.8)
         : mix(roll, landing, ease(u)) + 0.33 * lift);
-    // Roll around the supporting toe or heel, including the boot thickness.
-    const clearance =
-      3.6 * run * Math.sin(Math.PI * clamp((u - 0.61) / 0.39)) ** 2;
+    // Keep the swinging toe clear a little longer as the shin extends.
+    const clearance = (0.85 + 1.75 * run) *
+      Math.sin(Math.PI * clamp((u - 0.52) / 0.48)) ** 2;
     let sole =
       weight *
       (lift * mix(6.1, 19.6, run) * (1 + 0.52 * Math.sin(tau * u)) + clearance);
@@ -229,6 +229,7 @@ const Traveller = (() => {
       anchor = mix(from, anchor, blend);
       planted = sole < 1e-8;
     }
+    // Roll around the supporting toe or heel, including the boot thickness.
     const pivot = pitch > 0 ? 11.7 : -4.6;
     const x = anchor + pivot * (1 - Math.cos(pitch)) + 6.1 * Math.sin(pitch);
     const y = -sole - 6.1 * Math.cos(pitch) - pivot * Math.sin(pitch);
@@ -256,6 +257,9 @@ const Traveller = (() => {
       mix(66.2 + 1.25 * cycle, 63.3 - 2.65 * cycle, run),
       weight,
     );
+    // Yield just before the leading heel lands, while the knee still has
+    // room to flex. The small phase lead keeps the joint away from lockout.
+    hip -= weight * (0.25 + 1.12 * run) * (1 - Math.cos(phase * tau * 2 + 0.6)) * 0.5;
     const legs = [leg(m, 0, weight), leg(m, 1, weight)];
     // Let the pelvis yield to a wide stance instead of stretching a locked knee.
     if (m.feet) {
