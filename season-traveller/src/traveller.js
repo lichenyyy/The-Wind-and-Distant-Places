@@ -323,7 +323,7 @@ const Traveller = (() => {
     const hem = Math.max(...legs.map((l) => l.x));
     const swish = Math.sin(phase * tau * 2 - 1.15) * weight;
     const back =
-      -18 - weight * (5 + run * 2 + 2 * swish) - 10 * p.cloth - 0.7 * Math.sin(t * 2.7);
+      -18 - weight * (5 + run * 2 + 2 * swish) - 10 * p.cloth - 3.2 * p.wind - 0.7 * Math.sin(t * 2.7);
     // Let the fabric drape past the knee. The front fold follows the
     // supporting thigh, without tracing each change of the swinging boot.
     const front = 16 + weight * (Math.max(0, hem) * 0.24 + 1.2 * run);
@@ -552,6 +552,46 @@ const Traveller = (() => {
     g.fill();
     g.restore();
   }
+  // Use the shoreline wind direction in world space. Sheltered interiors
+  // and reduced-motion views don't add secondary wind or breath motion.
+  function climate(s, t, face) {
+    if (!s?.area || s.still || s.print || s.area === "glasshouse" || s.area === "grotto")
+      return { wind: 0, cold: false };
+    const shore = Shores.port(s.area).area;
+    const weather = clamp(s.skyAmount ?? Number(!!s.skies));
+    const cold = shore === "winter";
+    const coast = shore === "summer";
+    const strength = coast ? 0.47 : cold ? 0.35 : shore === "autumn" ? 0.51 : 0.26;
+    const gust = 0.5 + 0.25 * Math.sin(t * 1.6) + 0.25 * Math.sin(t * 2.77 + 1.3);
+    const direction = coast ? 1 : shore === "road" ? 2 * weather - 1 : -1;
+    return { wind: direction * face * (strength + 0.37 * weather) * gust, cold };
+  }
+  // Draw in the local head frame so an exhale stays at the lips when the
+  // traveler looks up. The two breaths follow different resting rhythms.
+  function exhale(g, t, weight, partner = false) {
+    const u = ((t + (partner ? 1.32 : 0)) % (partner ? 2.99 : 3.29)) / 1.35;
+    if (u <= 0 || u >= 1 || weight >= 0.68) return;
+    const visibility = (1 - ease(weight / 0.68)) * ease(u / 0.13)
+      * (1 - ease((u - 0.48) / 0.52));
+    g.save();
+    g.translate(partner ? 240 : 314, partner ? 66 : 118);
+    const scale = partner ? 1 / 0.276 : 1 / 0.182;
+    g.scale(scale, scale);
+    g.globalAlpha *= visibility;
+    for (let i = 0; i < 5; i++) {
+      const v = u - i * 0.067;
+      if (v <= 0) continue;
+      const r = 1.75 + v * 9.6;
+      const x = 3 + 21 * v + Math.sin(i + 6 * v) * v * 3;
+      const y = -v * (5 + v * 13) + Math.cos(8 * v + i) * 2 * v;
+      const plume = g.createRadialGradient(x, y, 0, x, y, r);
+      plume.addColorStop(0, "#f3fcff58");
+      plume.addColorStop(1, "#e6faff00");
+      g.fillStyle = plume;
+      g.fillRect(x-r, y-r, r*2, r*2);
+    }
+    g.restore();
+  }
   function profile(g, im, p, reach = 0, look = 0) {
     const { phase, run, weight, hip, t, legs } = p;
     const sway = p.arm * (0.43 + 0.32 * run)
@@ -587,7 +627,7 @@ const Traveller = (() => {
     arm(g, im, true, -sway, p, reach);
     g.save();
     g.translate(246, 154);
-    g.rotate(0.065 * wave + p.cloth * 0.31 + 0.086 * p.load + 0.34 * p.gust);
+    g.rotate(0.065 * wave + p.cloth * 0.31 + 0.086 * p.load + 0.34 * p.gust + 0.21 * p.wind);
     g.translate(-246, -154);
     part(g, im, "scarf");
     g.restore();
@@ -596,12 +636,13 @@ const Traveller = (() => {
     g.translate(-267, -139);
     g.save();
     g.translate(197, 93);
-    g.rotate(0.068 * wave + 0.21 * p.cloth + 0.105 * p.load + 0.31 * p.gust);
+    g.rotate(0.068 * wave + 0.21 * p.cloth + 0.105 * p.load + 0.31 * p.gust + 0.27 * p.wind);
     g.translate(-197, -93);
     part(g, im, "ribbon");
     g.restore();
     part(g, im, "head");
     eyelid(g, p.blink, 297.2, 94.1, 1);
+    if (p.cold) exhale(g, t, weight);
     g.restore();
   }
   // Use the angled face of the seated painting between profile and front.
@@ -817,7 +858,7 @@ const Traveller = (() => {
         shadow(x + center * face * scale, ground, radius * scale, (2.1 + height * 1.7) * scale, opacity);
     }
   }
-  function draw(g, im, x, m, t, shadow, v, keepsake, portrait = false) {
+  function draw(g, im, x, m, t, shadow, v, keepsake, portrait = false, scene) {
     if (!im) return;
     const depth = v?.depth || 0,
       ground = 616 - depth * (v?.spot.depth || 0);
@@ -837,6 +878,9 @@ const Traveller = (() => {
       t,
     );
     p.blink = portrait ? 0 : blink(t);
+    const airFlow = climate(scene, t, m.face);
+    p.wind = airFlow.wind * (1 - 0.52 * p.weight) * (1 - turnFront(m.turn));
+    p.cold = airFlow.cold && !m.turn && !v && !portrait;
     const air = Math.min(...p.legs.map((l) => l.sole));
     shadow(x + 21, ground, 61, 9, 0.33);
     const scale = 1 - 0.042 * depth;
@@ -1006,5 +1050,5 @@ const Traveller = (() => {
   function turnFront(progress) {
     return ease((0.435 - Math.abs(progress - 0.5)) / 0.415);
   }
-  return { create, move, pose, draw, peony, prepare, turnFront, contacts, blink, eyelid };
+  return { create, move, pose, draw, peony, prepare, turnFront, contacts, blink, eyelid, climate, exhale };
 })();

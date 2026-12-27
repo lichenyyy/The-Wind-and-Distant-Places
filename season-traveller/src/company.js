@@ -176,7 +176,7 @@ const Company = (() => {
     }
     g.restore();
   }
-  function torso(g, im, nod, blink) {
+  function torso(g, im, nod, blink, p) {
     // Retain the painted collar, hair and waist pouch. Only the near arm
     // is cut out of the source drawing, exposing the side seam beneath it.
     g.save();
@@ -198,6 +198,7 @@ const Company = (() => {
     g.translate(-210, -80);
     profilePaint(g, im, 167, 6, 91, 82, 167, 6, 91, 82);
     Traveller.eyelid(g, blink, 233, 49.9, 0.53);
+    if (p.cold) Traveller.exhale(g, p.t, p.weight, true);
     g.restore();
   }
   function walk(g, im, t, m, clock = 0, p = Traveller.pose(m, t), portrait = false) {
@@ -249,7 +250,7 @@ const Company = (() => {
     upper();
     const nod = -lean * 0.31 + 0.012 * Math.sin(t * 2.1)
       + 0.014 * p.load + 0.034 * lift - 0.061 * m.gaze;
-    torso(g, im, nod, portrait ? 0 : Traveller.blink(t, true));
+    torso(g, im, nod, portrait ? 0 : Traveller.blink(t, true), p);
     arm(g, im, true, swing + 0.018 * Math.sin(t * 1.7), run, weight, lift, flick, delay);
     g.restore();
     g.restore();
@@ -308,6 +309,7 @@ const Company = (() => {
       g.globalAlpha = 1 - ease((p - 0.12) / 0.83);
       g.scale(m.face, 0.98);
       g.translate(0, sit ? p * 16 : repairBoat ? p * 25 : 0);
+      gait.cold = !v && !s.clean && !m.turn && Traveller.climate(s, t, m.face).cold;
       walk(g, im, t, m, 0, gait, s.clean);
       g.restore();
     }
