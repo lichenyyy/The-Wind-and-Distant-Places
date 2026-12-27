@@ -83,8 +83,18 @@ const Traveller = (() => {
             ? runSpeed
             : 170
           : 0;
-      if (target && m.settle) {
-        const { legs } = pose(m, 0);
+      // When the rear foot is stretched back, finish the short landing
+      // before taking off again. Horizontal acceleration starts immediately.
+      if (target && m.settle && !m.settle.recover) {
+        const { time, duration, support, legs, travel } = m.settle;
+        const left = duration * 0.5 - time;
+        const back = travel - legs[support].anchor;
+        if (left > 0 && left < 0.06 && back > 22 && back + (m.speed + 775 * left) * left < 44)
+          m.settle.recover = true;
+      }
+      const planted = m.settle && m.settle.time >= m.settle.duration / 2;
+      if (m.settle && (m.settle.recover ? planted && (target || m.speed) : target)) {
+        const { legs, hip } = pose(m, 0);
         // Rebuild the cycle from the load-bearing boot, not from the phase
         // saved before braking. The free leg blends into the new step.
         const score = l => (l.planted ? 0 : 64) + 5 * l.sole - l.anchor;
@@ -99,7 +109,7 @@ const Traveller = (() => {
         const lead = legs[1 - support];
         const close = ease((lead.anchor + 5) / 20);
         const landing = 0.14 - 0.06 * ease((age - 6) / 22) * close;
-        m.restart = { legs, support, landing, time: 0, travel: 0 };
+        m.restart = { legs, hip, support, landing, time: 0, travel: 0 };
         m.settle = null;
       }
       // At a path end or a fixed waiting mark there is no distance left
@@ -287,6 +297,7 @@ const Traveller = (() => {
     // room to flex. The small phase lead keeps the joint away from lockout.
     let hip = middle + weight * (mix(1.25, -2.65, run) * cycle +
       dip * Math.cos(phase * tau * 2 + 0.6));
+    if (m.restart) hip = mix(m.restart.hip, hip, ease(m.restart.time / 0.08));
     const legs = [leg(m, 0, weight), leg(m, 1, weight)];
     // Let the pelvis yield to a wide stance instead of stretching a locked knee.
     if (m.feet) {

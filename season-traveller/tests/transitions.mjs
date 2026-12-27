@@ -121,8 +121,8 @@ console.log("PASS blink timing, gaze and return to movement");
 // may still carry the character briefly through the air while slowing.
 let resumes = 0, hovering = 0, slip = 0, knee = 0, ankle = 0;
 for (const running of [false, true]) {
-  for (let phase = 0; phase < 80; phase += 4) {
-    for (let pause = 1; pause <= 33; pause += 2) {
+  for (let phase = 0; phase < 80; phase++) {
+    for (let pause = 1; pause <= 33; pause++) {
       const m = create(), s = { x: 120 };
       const tick = (dir, fast) => move(m, s, 1/120, dir, fast, 4000);
       for (let i=0; i<80+phase; i++) tick(1, running);
@@ -148,7 +148,7 @@ for (const running of [false, true]) {
   }
 }
 console.log("Interrupted stops", resumes, "both soles clear", hovering, "peak slip", slip);
-assert.ok(resumes >= 450 && hovering < 180 && slip < 1e-5 && knee < 8 && ankle < 8);
+assert.ok(resumes >= 3600 && hovering < 350 && slip < 1e-5 && knee < 5 && ankle < 8);
 
 // At the switch from the side drawing to the front, the trailing foot
 // should already be beneath the waist. Cover short taps and long sprints.
