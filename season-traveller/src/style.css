@@ -1107,7 +1107,7 @@ main { width:min(100vw,177.77777vh); width:min(100vw,177.77777dvh); }
   display:block;
   margin:.5em auto;
 }
-#chat, #rub {
+#chat, #rub, #windToy {
   position:absolute;
   top:16%;
   right:3%;
@@ -1119,9 +1119,9 @@ main { width:min(100vw,177.77777vh); width:min(100vw,177.77777dvh); }
   border-radius:1.6em;
   pointer-events:auto;
 }
-#chat:hover, #chat:focus-visible, #rub:hover, #rub:focus-visible {background:#833e28}
+#windToy:hover, #windToy:focus-visible, #chat:hover, #chat:focus-visible, #rub:hover, #rub:focus-visible {background:#833e28}
 @media (pointer:coarse) {
-  #chat, #rub {top:20%;min-height:32px;font-size:clamp(11px,1.85cqw,16px)}
+  #chat, #rub, #windToy {top:20%;min-height:32px;font-size:clamp(11px,1.85cqw,16px)}
 }
 #travelFiles {
   font-size: .96em;

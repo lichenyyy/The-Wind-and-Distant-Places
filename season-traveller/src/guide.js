@@ -26,7 +26,8 @@ const Guide = (() => {
     if (!target) return;
     s.guide=id;
     const view=Shores.vistas[id];
-    if ((action==="bird" && view?.bird) ||
+    if ((action==="wind" && Wind.goal(s,id)) ||
+        (action==="bird" && view?.bird) ||
         (action==="find" && Finds.supports(id)) ||
         (action==="rub" && Rubbings.ids.includes(id)) ||
         (action==="note" && Shores.stops.some(([,spot])=>spot===id)) ||
@@ -43,6 +44,10 @@ const Guide = (() => {
     rub:"R 拓印",note:"E 阅读小记",lamp:"Q 收集灯材"
   };
   function label(s,target) {
+    if (s.guideAction==="wind") {
+      const toy=Wind.byArea.get(target.area);
+      return (target.id===toy.start?"唤风":"收好")+" · "+toy.name;
+    }
     if (s.guideAction==="bird") return "观鸟 · "+Birds.name(target.id);
     if (s.guideAction==="find") return "寻物 · "+Finds.progress(s,target.id)+" / 3";
     if (s.guideAction==="note") return "小记 · "+Shores.scenes[target.id][0];
@@ -108,11 +113,13 @@ const Guide = (() => {
     const route=next(s);
     if (!route) return "";
     const {step,target}=route;
+    if (!step.to && atStep(route,spot) && s.guideAction==="wind")
+      return "到了　·　X "+label(s,target);
     if (!step.to && atStep(route,spot))
       return "到了　·　"+(actions[s.guideAction] || (target.chat?"Q 聊聊":Rubbings.ids.includes(target.id)?"R 拓印 · E 停留":"E 停留"));
-    const label=step.to ? step.title : target.label;
-    if (step.to && atStep(route,spot)) return "按 E　·　"+label;
-    return (s.x<step.x?"向右 →　":"← 向左　")+label;
+    const destination=step.to ? step.title : target.label;
+    if (step.to && atStep(route,spot)) return "按 E　·　"+destination;
+    return (s.x<step.x?"向右 →　":"← 向左　")+destination;
   }
   function choices(select,s) {
     select.replaceChildren(new Option("选择步行目的地",""));
@@ -132,7 +139,8 @@ const Guide = (() => {
     const resident=!step.to && target.chat && Lantern.villagers[s.area];
     const x=(resident?resident.x:step.x)-cam;
     if (x< -36 || x>1316) return;
-    const y=(s.area==="creek"?400:s.area==="square"?390:365);
+    const landing=s.guideAction==="wind" && !step.to && Wind.byArea.get(s.area)?.end===step.id;
+    const y=landing?282:s.area==="creek"?400:s.area==="square"?390:365;
     const pulse=Math.sin(t*3.2);
     g.save();
     g.translate(x,y+4*pulse);
@@ -163,7 +171,7 @@ const Guide = (() => {
     } else {
       g.font="bold 26px Georgia,serif";
       g.textAlign="center";
-      g.fillText(target.chat?"Q":s.guideAction!=="note" && Rubbings.ids.includes(target.id)?"R":"E",0,9);
+      g.fillText(s.guideAction==="wind"?"X":target.chat?"Q":s.guideAction!=="note" && Rubbings.ids.includes(target.id)?"R":"E",0,9);
     }
     g.restore();
   }

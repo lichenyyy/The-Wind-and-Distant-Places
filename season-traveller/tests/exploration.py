@@ -36,14 +36,14 @@ with session() as (browser,url):
     assert run("!explore.hidden && mapPage instanceof Function && stopList.hidden")
     spring=p.locator('#explore [data-port="road"]')
     print("Spring",spring.inner_text())
-    assert '5 / 16' in spring.inner_text()
+    assert '5 / 17' in spring.inner_text()
     assert '2/3' in p.locator("#explore").inner_text()
     shot("spring")
     for i,area in enumerate(["road","summer","autumn","winter"]):
         if i:key("ArrowRight")
         tick(2)
         assert run("checklist.area")==area
-        assert p.locator("#explore [data-spot]").count()==(16 if not i else 20)
+        assert p.locator("#explore [data-spot]").count()==(17 if not i else 21)
         assert run("""[...explore.querySelectorAll('[data-spot]')].every(b=>
             Guide.resolve(b.dataset.spot,s) && b.scrollWidth<=b.clientWidth+1)""")
         shot(area)
@@ -74,7 +74,7 @@ with session() as (browser,url):
     assert run("!visit && !s.guide && Shores.done(s,'bridge')")
     key("m")
     key("l")
-    assert "7 / 16" in spring.inner_text()
+    assert "7 / 17" in spring.inner_text()
     p.locator('#explore .checklist:first-child button').last.focus()
     assert run("""()=>{
       const b=document.activeElement.getBoundingClientRect();
@@ -90,4 +90,4 @@ with session() as (browser,url):
     assert run("checklist.area==='winter'")
     key("Escape")
     assert run("!mapping && s.area==='creek'")
-    print("PASS four shores, 76 goals, touch, keyboard, saved progress, two rewards")
+    print("PASS four shores, 80 goals, touch, keyboard, saved progress, two rewards")

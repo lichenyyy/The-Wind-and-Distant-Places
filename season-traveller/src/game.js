@@ -57,6 +57,8 @@ function restoreJourney(a) {
   s.finds = cleanList(a.finds, Finds.ids);
   s.rubbings = cleanList(a.rubbings, Rubbings.ids);
   s.skies = a.skies === true;
+  s.toys = cleanList(a.toys,Wind.ids);
+  s.flying = cleanList(a.flying,Wind.ids);
   Guide.select(s,a.guide,a.guideAction);
   // A graphics preference alone should not skip the prologue.
   s.introSeen = a.introSeen === true || s.thread.day >= 1 ||
@@ -311,6 +313,7 @@ function mapOpen(value, world = false) {
 function travel(gate) {
   keys.clear();
   pointer = null;
+  flight=null;
   const trip = (transition = { gate, time: 0, loaded: false, moved: false });
   // A stalled asset request must never trap a traveller behind a black fade.
   trip.timeout = setTimeout(() => {
@@ -580,7 +583,40 @@ function ambient(dt) {
 function localGuest(spot) {
   return Lantern.offer(s,spot) || Relay.offer(s,spot);
 }
+let flight=null;
+function callToy() {
+  if (!ready || opening || transition || visit || mapping || photoMode || paused || reading || rubbing.paused()) return;
+  const toy=Wind.byArea.get(s.area),spot=nearby();
+  if (!toy || Wind.target(s,toy)!==spot?.id) return;
+  const start=toy.start, end=toy.end;
+  if (spot.id===start) {
+    SpringSound.foley("whistle");
+    flight={id:start,time:sim};
+    s.flying.push(start);
+    guideTo(end,"wind");
+    notify(toy.name+"　·　按 G 跟上");
+  } else {
+    SpringSound.foley("paper");
+    flight=null;
+    s.flying=s.flying.filter(id=>id!==start);
+    if (!s.toys.includes(start)) s.toys.push(start);
+    Guide.finish(s,end,"wind");
+    save();
+    notify("收好"+toy.name+"　·　唤风纸偶 "+s.toys.length+" / 4");
+  }
+  underfoot(spot);
+  guideStep(spot);
+  draw();
+}
+$("windToy").onclick=callToy;
 function underfoot(spot) {
+  const toy=Wind.byArea.get(s.area);
+  const wind=$("windToy");
+  setHidden(wind,!!transition || !toy || Wind.target(s,toy)!==spot?.id);
+  if (!wind.hidden) {
+    const text="X　"+(spot.id===toy.start?"唤风":"收好")+" · "+toy.name;
+    if (wind.textContent!==text) wind.textContent=text;
+  }
   rubbing.offer(transition ? null : spot);
   const guest = localGuest(spot);
   const chat = $("chat");
@@ -639,6 +675,7 @@ function pageNotes() {
   }
   journalDeck(Shores.detours,"小路拾遗","saveDetours","四条小路各藏一张明信片。点地点开始指路，收齐后可以保存纪念卡。");
   journalDeck(Shores.hidden,"四季秘境","saveHidden","从小路的东口或西口进入秘境。点地点指路，收齐四张可保存纪念卡。");
+  Wind.journal(s,entry,guideTo);
   finds.journal(entry);
   entry(...Lantern.note(s));
   rubbing.journal(entry);
@@ -1234,7 +1271,7 @@ function draw() {
     art,
     cam,
     sim,
-    { ...s, skyAmount, backdrop, social: listening ? socialClock : 0, clean: photoMode, still: reducedMotion.matches },
+    { ...s, skyAmount, backdrop, flight, social: listening ? socialClock : 0, clean: photoMode, still: reducedMotion.matches },
     motion,
     visit,
   );
@@ -1476,6 +1513,10 @@ addEventListener("keydown", (e) => {
   }
   if (k === "f" && visit) {
     advance(true);
+    return;
+  }
+  if (k==="x" && !e.metaKey && !e.ctrlKey && !e.altKey && !visit) {
+    callToy();
     return;
   }
   if (k === "r" && !visit) {

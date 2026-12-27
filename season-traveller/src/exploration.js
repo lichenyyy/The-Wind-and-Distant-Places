@@ -25,6 +25,9 @@ const Exploration=(()=>{
       done:s.rubbings.includes(plate)});
     const [area,npc]=Object.entries(Lantern.residents).find(([a])=>local(a));
     tasks.push({id:npc.id,area,action:"lamp",name:"灯材 · "+npc.item,done:s.story.includes(npc.id)});
+    const toy=Wind.toys.find(p=>local(p.area));
+    tasks.push({area:toy.area,id:Wind.target(s,toy),action:"wind",name:"纸偶 · "+toy.name,
+      done:s.toys.includes(toy.start)});
     return {notes,tasks};
   }
   function render(root,s,port,choose,route) {
