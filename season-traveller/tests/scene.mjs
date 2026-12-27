@@ -6,8 +6,8 @@ const sources = ["tale","traveller","journey","shores","rubbings","relay","lante
 const code = sources.map(n =>
   readFileSync(new URL("../src/" + n + ".js", import.meta.url), "utf8")
 ).join("\n");
-const { Spring, Weather, Skies, Chapter, Company, Journey, Traveller } = runInNewContext(
-  code + "\n;({Spring,Weather,Skies,Chapter,Company,Journey,Traveller})",
+const { Spring, Weather, Skies, Chapter, Company, Journey, Traveller, Wildlife } = runInNewContext(
+  code + "\n;({Spring,Weather,Skies,Chapter,Company,Journey,Traveller,Wildlife})",
   {
     Path2D: class { moveTo(){} lineTo(){} bezierCurveTo(){} quadraticCurveTo(){} closePath(){} },
     SpringSound:{footstep(){}},
@@ -112,3 +112,45 @@ console.log("Scene draw",frames,images,commands,closeShots,closeCommands);
 assert.equal(frames,920);
 assert.equal(closeShots,520);
 assert.ok(closeCommands<390000);
+
+// No drift from the whistle mark, even when the player faces away or
+// sprints past the animal. The photo lens samples the pose without stepping.
+let encounters=0;
+for (const animal of Wildlife.byId.values()) {
+  const {area,x,id}=animal;
+  const [lo,hi]=Chapter.bounds(area);
+  const mark=x-203;
+  for(const hz of [15,30,60,120]) for(const face of [-1,1]) {
+    for(const offset of [-100,0,100]) for(const fast of [false,true]) {
+      const m=Traveller.create(), s={area,x:mark+offset-face*166,wait:{area,x:mark-50},
+        together:true,alertAnimal:id,clean:true,story:["meet"],thread:{partner:"walking"},
+        quality:"high",moments:[],flying:[],skyAmount:0};
+      m.face=face;
+      for (let i=0;i<hz;i++) Traveller.move(m,s,1/hz,face,fast,hi,lo);
+      s.x=mark+offset;
+      assert.equal(Chapter.nearest(s)?.id,id);
+      Company.join(s);
+      const ctx=context(1920,1080);
+      for(let i=0;i<hz*2;i++) {
+        Traveller.watch(m,s,1/hz,x);
+        assert.equal(s.x,mark+offset);
+        if(i===0 || i===hz) {
+          const before=JSON.stringify(m);
+          Spring.draw(ctx,art,Chapter.cam(area,s.x),i/hz,s,m);
+          assert.equal(JSON.stringify(m),before);
+          ctx.verify();
+        }
+      }
+      assert.equal(m.face,1);
+      assert.equal(m.attention,1);
+      assert.equal(m.state,"idle");
+      assert.ok(Traveller.pose(m,0).legs.every(l=>l.planted));
+      for(let i=0;i<hz*.25;i++) Traveller.move(m,s,1/hz,1,false,hi,lo);
+      assert.equal(m.attention,0);
+      assert.ok(s.x>mark+offset);
+      encounters++;
+    }
+  }
+}
+assert.equal(encounters,192);
+console.log("PASS",encounters,"whistle stops, turns, portraits and departures");

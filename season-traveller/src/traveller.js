@@ -25,6 +25,7 @@ const Traveller = (() => {
       turn: 0,
       idle: 0,
       gaze: 0,
+      attention: 0,
       state: "idle",
     };
   }
@@ -55,10 +56,11 @@ const Traveller = (() => {
     if (m.idle > 0.65) m.upper = null;
   }
   // Small substeps keep braking and stride phase consistent at both resolutions.
-  function move(m, s, dt, dir, fast, limit, first = 80, runSpeed = 330) {
+  function move(m, s, dt, dir, fast, limit, first = 80, runSpeed = 330, observing = false) {
     while (dt > 1e-8) {
       const h = Math.min(1 / 120, dt);
       dt -= h;
+      if (!observing && m.attention) m.attention = towards(m.attention, 0, h * 6);
       if (m.turn > 0 || (dir && dir !== m.face && !m.speed)) {
         const before = m.turn;
         m.turn += h / 0.19;
@@ -204,9 +206,23 @@ const Traveller = (() => {
       balance(m, h, (m.speed - prev) / (h * 2260));
     }
   }
+  // A whistle is a stop at a fixed lookout. Transfer weight, turn in
+  // place if needed, then lean down to meet the animal's eyes.
+  function watch(m, s, dt, x) {
+    const facing = Math.sign(x-s.x) || m.face;
+    while (dt > 1e-8) {
+      const h = Math.min(dt, 1/120);
+      dt -= h;
+      const settled = m.state === "idle" && !m.turn;
+      const turn = settled && m.face !== facing;
+      move(m,s,h,turn ? facing : 0,false,s.x,s.x,330,true);
+      if (settled && !turn) m.attention = towards(m.attention,1,h*2.6);
+    }
+  }
   function atRest(m, dt) {
     // Keep the visit's gaze independent of the free-roaming idle timer.
     m.gaze = towards(m.gaze, 0, dt * 5);
+    m.attention = towards(m.attention, 0, dt * 6);
     while (m.upper && dt > 1e-8) {
       const h = Math.min(dt, 1 / 120);
       dt -= h;
@@ -666,7 +682,7 @@ const Traveller = (() => {
     const wave =
       Math.sin(t * 3.8) + weight * 1.25 * Math.sin(2 * phase * tau - 0.45);
     const breath = (1 - weight) * Math.sin(t * 1.91 + 0.13 * Math.sin(t * 0.51));
-    const lean = p.lean + reach * 0.055 + 0.015 * p.load + 0.008 * breath;
+    const lean = p.lean + reach * 0.055 + 0.015 * p.load + 0.008 * breath + 0.064 * p.watch;
     const body = () => {
       g.translate(weight * 1.1 + landing * 0.38, -p.torso + landing * 0.3);
       g.rotate(lean);
@@ -975,6 +991,7 @@ const Traveller = (() => {
         : 0;
     const p = visitPose(m, t, depth);
     p.blink = portrait ? 0 : blink(t);
+    p.watch = ease(m.attention ?? 0) * (1 - depth);
     const airFlow = climate(scene, t, m.face);
     const facing = turnFront(m.turn, m.settle);
     p.wind = airFlow.wind * (1 - 0.52 * p.weight) * (1 - facing);
@@ -1028,7 +1045,7 @@ const Traveller = (() => {
       }
       // Draw directly at the active camera transform, including close-ups.
       p.gust = v?.spot.reunion ? Tale.wave(v.clock, 0.15) : 0;
-      const gaze = m.gaze * 0.64 * (1 - depth) +
+      const gaze = mix(m.gaze * 0.64, -0.9, p.watch) * (1 - depth) +
         (kind === "boat" ? -0.98 * settle : look + 0.22 * settle);
       profile(g, im, p, Journey.giftMotion(v), gaze);
       if (keepsake)
@@ -1152,5 +1169,5 @@ const Traveller = (() => {
     const ready = settle ? ease((settle.time / settle.duration - 0.91) / 0.09) : 1;
     return Math.min(0.24 + 0.76 * ready, ease((0.435 - Math.abs(progress - 0.5)) / 0.415));
   }
-  return { create, move, atRest, pose, visitPose, footprint, silhouette, draw, peony, prepare, turnFront, contacts, blink, eyelid, climate, exhale };
+  return { create, move, watch, atRest, pose, visitPose, footprint, silhouette, draw, peony, prepare, turnFront, contacts, blink, eyelid, climate, exhale };
 })();

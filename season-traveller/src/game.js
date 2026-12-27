@@ -325,7 +325,7 @@ function travel(gate) {
   keys.clear();
   pointer = null;
   flight=null;
-  alertAnimal=null;
+  alertAnimal=watching=null;
   const trip = (transition = { gate, time: 0, loaded: false, moved: false });
   // A stalled asset request must never trap a traveller behind a black fade.
   trip.timeout = setTimeout(() => {
@@ -587,14 +587,14 @@ function ambient(dt) {
 function localGuest(spot) {
   return Lantern.offer(s,spot) || Relay.offer(s,spot);
 }
-let alertAnimal=null;
+let alertAnimal=null, watching=null;
 function whistle() {
   if (!ready || !art.wildlife || opening || transition || visit || mapping || photoMode || paused || reading || rubbing.paused()) return;
   const animal=Wildlife.byId.get(nearby()?.id);
   if (!animal) return;
   stopFollowing();
   keys.clear();
-  motion.speed=0;
+  watching=animal;
   SpringSound.foley("whistle");
   alertAnimal=animal.id;
   underfoot(nearby());
@@ -1443,20 +1443,17 @@ function tick(now) {
         else stopFollowing();
       }
     }
-    Traveller.move(
-      motion,
-      s,
-      dt,
-      d,
-      keys.has("shift"),
-      Chapter.bounds(s.area)[1],
-      Chapter.bounds(s.area)[0],
-    );
+    if (d || following || watching?.id !== alertAnimal) watching=null;
+    if (watching) Traveller.watch(motion,s,dt,watching.x);
+    else {
+      const [first, last] = Chapter.bounds(s.area);
+      Traveller.move(motion,s,dt,d,keys.has("shift"),last,first);
+    }
   }
   SpringSound.scene(lakeSound(),
     visit?.seq === "meet" && visit.clock > 11 && visit.clock < 21, s.area,s.skies);
   if (!visit?.spot.replay) Company.update(s, visit, dt, motion);
-  if (alertAnimal && (visit || nearby()?.id!==alertAnimal)) alertAnimal=null;
+  if (alertAnimal && (visit || nearby()?.id!==alertAnimal)) alertAnimal=watching=null;
   Weather.step(s, motion, Company.motion, sim, reducedMotion.matches);
   ambient(dt);
   let goal = Chapter.cam(
@@ -1767,6 +1764,7 @@ $("reset").onclick = async event => {
   Journey.world.train = -1;
   s.x = 400;
   s.area = "road";
+  alertAnimal=watching=null;
   Company.join(s);
   previousGoal = cam = 0;
   motion = Traveller.create();
