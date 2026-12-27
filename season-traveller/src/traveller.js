@@ -22,6 +22,7 @@ const Traveller = (() => {
       upper: null,
       turn: 0,
       idle: 0,
+      gaze: 0,
       state: "idle",
     };
   }
@@ -72,6 +73,7 @@ const Traveller = (() => {
         if (!m.turn || m.turn >= 0.5) rest(m);
         m.idle = 0;
         m.state = "turn";
+        m.gaze = towards(m.gaze, 0, h * 7);
         balance(m, h, 0);
         continue;
       }
@@ -158,6 +160,10 @@ const Traveller = (() => {
               ? "run"
               : "walk";
       }
+      const pause = m.idle % 13.4;
+      const glance = ease((pause - 2.3) / 1.16) * (1 - ease((pause - 5.2) / 1.35))
+        - 0.46 * ease((pause - 9.2) / 0.94) * (1 - ease((pause - 10.4) / 0.86));
+      m.gaze = towards(m.gaze, glance, h * (m.idle ? 2 : 5));
       balance(m, h, (m.speed - prev) / (h * 2260));
     }
   }
@@ -508,6 +514,44 @@ const Traveller = (() => {
     part(g, im, layer + "hand");
     g.restore();
   }
+  // Eyelids move in the same coordinates as the painted profile. A longer
+  // opening than closing and a staggered cycle keep the pair out of sync.
+  function blink(t, partner = false) {
+    const time = (t + (partner ? 1.83 : 0)) % 17.4;
+    for (const onset of [2.12, 6.31, 6.66, 12.58, 15.77]) {
+      const u = time - onset;
+      if (u >= 0 && u <= 0.185)
+        return ease(u / 0.061) * (1 - ease((u - 0.08) / 0.105));
+    }
+    return 0;
+  }
+  function eyelid(g, amount, x, y, scale) {
+    if (amount <= 0.001) return;
+    g.save();
+    g.translate(x, y);
+    g.scale(scale, scale);
+    g.beginPath();
+    g.moveTo(-7, 0.2);
+    g.bezierCurveTo(-4, -6, 3, -10, 8.8, -6.9);
+    g.quadraticCurveTo(7, -3, 7.2, -5 + 10.8 * amount);
+    g.quadraticCurveTo(0.8, -7 + 15 * amount, -7, 0.2);
+    const tone = g.createLinearGradient(0, -6, 0, 6);
+    tone.addColorStop(0, "#e9ac83");
+    tone.addColorStop(0.55, "#ffdab5");
+    tone.addColorStop(1, "#efb18a");
+    g.fillStyle = tone;
+    g.globalAlpha *= ease(amount / 0.4);
+    g.fill();
+    g.fillStyle = "#55301f";
+    g.beginPath();
+    const corner = -4.2 + 7.6 * amount;
+    g.moveTo(-6.7, 0.4);
+    g.quadraticCurveTo(0.8, -8.6 + 14.6 * amount, 6.6, corner);
+    g.lineTo(8.2, corner - 0.8);
+    g.quadraticCurveTo(2.3, -4.8 + 14.6 * amount, -6.7, 0.4);
+    g.fill();
+    g.restore();
+  }
   function profile(g, im, p, reach = 0, look = 0) {
     const { phase, run, weight, hip, t, legs } = p;
     const sway = p.arm * (0.43 + 0.32 * run)
@@ -515,11 +559,12 @@ const Traveller = (() => {
     const landing = weight * Math.cos(2 * phase * tau - 0.14);
     const wave =
       Math.sin(t * 3.8) + weight * 1.25 * Math.sin(2 * phase * tau - 0.45);
-    const lean = p.lean + reach * 0.055 + 0.015 * p.load;
+    const breath = (1 - weight) * Math.sin(t * 1.91 + 0.13 * Math.sin(t * 0.51));
+    const lean = p.lean + reach * 0.055 + 0.015 * p.load + 0.008 * breath;
     const body = () => {
       g.translate(weight * 1.1 + landing * 0.55, -hip + landing * 0.52);
       g.rotate(lean);
-      g.scale(0.182, 0.182 + 0.002 * (1 - weight) * Math.sin(t * 2.5));
+      g.scale(0.182, 0.182 + 0.0026 * breath);
       g.translate(-260, -339);
     };
     g.save();
@@ -556,6 +601,7 @@ const Traveller = (() => {
     part(g, im, "ribbon");
     g.restore();
     part(g, im, "head");
+    eyelid(g, p.blink, 297.2, 94.1, 1);
     g.restore();
   }
   // Use the angled face of the seated painting between profile and front.
@@ -771,7 +817,7 @@ const Traveller = (() => {
         shadow(x + center * face * scale, ground, radius * scale, (2.1 + height * 1.7) * scale, opacity);
     }
   }
-  function draw(g, im, x, m, t, shadow, v, keepsake) {
+  function draw(g, im, x, m, t, shadow, v, keepsake, portrait = false) {
     if (!im) return;
     const depth = v?.depth || 0,
       ground = 616 - depth * (v?.spot.depth || 0);
@@ -790,6 +836,7 @@ const Traveller = (() => {
       stepIn > 0.001 ? { ...m, amount: stepIn * 0.43, phase: depth * 0.88 } : m,
       t,
     );
+    p.blink = portrait ? 0 : blink(t);
     const air = Math.min(...p.legs.map((l) => l.sole));
     shadow(x + 21, ground, 61, 9, 0.33);
     const scale = 1 - 0.042 * depth;
@@ -838,7 +885,8 @@ const Traveller = (() => {
       }
       // Draw directly at the active camera transform, including close-ups.
       p.gust = v?.spot.reunion ? Tale.wave(v.clock, 0.15) : 0;
-      const gaze = kind === "boat" ? -0.98 * settle : look + 0.22 * settle;
+      const gaze = kind === "boat" ? -0.98 * settle
+        : look + 0.22 * settle + (v ? 0 : m.gaze * 0.64);
       profile(g, im, p, Journey.giftMotion(v), gaze);
       if (keepsake)
         peony(g, -12 - 5 * p.weight, -p.hip - 16 + Math.sin(t * 3) * 0.6, 0.81);
@@ -958,5 +1006,5 @@ const Traveller = (() => {
   function turnFront(progress) {
     return ease((0.435 - Math.abs(progress - 0.5)) / 0.415);
   }
-  return { create, move, pose, draw, peony, prepare, turnFront, contacts };
+  return { create, move, pose, draw, peony, prepare, turnFront, contacts, blink, eyelid };
 })();

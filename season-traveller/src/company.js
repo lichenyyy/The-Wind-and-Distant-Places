@@ -176,7 +176,7 @@ const Company = (() => {
     }
     g.restore();
   }
-  function torso(g, im, nod) {
+  function torso(g, im, nod, blink) {
     // Retain the painted collar, hair and waist pouch. Only the near arm
     // is cut out of the source drawing, exposing the side seam beneath it.
     g.save();
@@ -197,9 +197,10 @@ const Company = (() => {
     g.rotate(nod);
     g.translate(-210, -80);
     profilePaint(g, im, 167, 6, 91, 82, 167, 6, 91, 82);
+    Traveller.eyelid(g, blink, 233, 49.9, 0.53);
     g.restore();
   }
-  function walk(g, im, t, m, clock = 0, p = Traveller.pose(m, t)) {
+  function walk(g, im, t, m, clock = 0, p = Traveller.pose(m, t), portrait = false) {
     const { legs, hip, run, weight, phase } = p;
     const lift = ease((clock - 17.15) / 1.32) * (1 - ease((clock - 21.9) / 1.14));
     const flick = Tale.wave(clock), delay = Tale.wave(clock, 0.065);
@@ -246,17 +247,19 @@ const Company = (() => {
     }
     g.save();
     upper();
-    torso(g, im, -lean * 0.31 + 0.012 * Math.sin(t * 2.1) + 0.014 * p.load + 0.034 * lift);
+    const nod = -lean * 0.31 + 0.012 * Math.sin(t * 2.1)
+      + 0.014 * p.load + 0.034 * lift - 0.061 * m.gaze;
+    torso(g, im, nod, portrait ? 0 : Traveller.blink(t, true));
     arm(g, im, true, swing + 0.018 * Math.sin(t * 1.7), run, weight, lift, flick, delay);
     g.restore();
     g.restore();
   }
   const standing = Traveller.create();
-  function fan(g, im, x, y, t, n) {
+  function fan(g, im, x, y, t, n, portrait) {
     g.save();
     g.translate(x, y);
     g.scale(-1, 1);
-    walk(g, im, t, standing, n);
+    walk(g, im, t, standing, n, undefined, portrait);
     g.restore();
   }
   function walkingGround(delta) {
@@ -272,7 +275,7 @@ const Company = (() => {
       g.save();
       g.globalAlpha = Journey.ease((v.progress - 0.32) * 2);
       shadow(x, y, 45, 7);
-      fan(g, im, x, y, t, n);
+      fan(g, im, x, y, t, n, s.clean);
       g.restore();
       return;
     }
@@ -305,7 +308,7 @@ const Company = (() => {
       g.globalAlpha = 1 - ease((p - 0.12) / 0.83);
       g.scale(m.face, 0.98);
       g.translate(0, sit ? p * 16 : repairBoat ? p * 25 : 0);
-      walk(g, im, t, m, 0, gait);
+      walk(g, im, t, m, 0, gait, s.clean);
       g.restore();
     }
     if (p > 0) {

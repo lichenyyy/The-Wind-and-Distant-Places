@@ -8,7 +8,7 @@ import { resolve } from "node:path";
 const source = process.env.WIND_RIG_ROOT
   ? resolve(process.env.WIND_RIG_ROOT, "src/traveller.js")
   : new URL("../src/traveller.js", import.meta.url);
-const { create, move, pose } = runInNewContext(
+const { create, move, pose, blink } = runInNewContext(
   readFileSync(source, "utf8") + "\nTraveller",
   { Path2D: class {} },
 );
@@ -97,3 +97,22 @@ for (const rate of [30, 60]) {
 assert.ok(reference.some(([arm, elbow]) => Math.abs(arm - elbow) > 0.2));
 assert.ok(reference.some(([, , , , cloth], i) => i > 127 && cloth > 0.05));
 console.log("PASS shoulder, elbow, lean, pack and cloth at 30/60/120 Hz");
+
+const m = create(), s = { x: 400 };
+for (let i = 0; i < 240; i++) move(m, s, 1/60, 0, false, 4000);
+assert.equal(m.gaze, 1);
+assert.equal(s.x, 400);
+move(m, s, 1/60, 1, true, 4000);
+assert.ok(m.gaze > 0.9 && m.gaze < 1);
+for (let i = 0; i < 15; i++) move(m, s, 1/60, 1, true, 4000);
+assert.equal(m.gaze, 0);
+let closed = 0, partner = 0;
+for (let i = 0; i < 17.4 * 120; i++) {
+  const a = blink(i/120), b = blink(i/120, true);
+  assert.ok(a>=0 && a<=1 && b>=0 && b<=1);
+  if (a>0.8) closed++;
+  if (b>0.8) partner++;
+  assert.ok(!a || !b);
+}
+assert.ok(closed>30 && partner>30);
+console.log("PASS blink timing, gaze and return to movement");

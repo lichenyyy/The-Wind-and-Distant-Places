@@ -765,6 +765,7 @@ const Spring = (() => {
       shadow,
       v,
       s.moments?.includes("peony"),
+      s.clean || s.print,
     );
     if (s.area === "creek") g.translate(0,-36);
     if (main)
