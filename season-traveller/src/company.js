@@ -181,13 +181,21 @@ const Company = (() => {
     const turn = Traveller.turnFront(m.turn);
     if (turn >= 0.5) {
       g.save();
-      g.scale(0.77 + 0.23 * turn, 1);
-      sprite(g, im, [500, 6, 149, 495], 0, 0, 136);
+      // Keep the pouch on one side through the pivot. Let the shoulders
+      // and gaze travel a little farther than the feet.
+      const angle = (1 - turn) * m.face;
+      g.scale(m.face, 1);
+      g.rotate(0.044 * angle);
+      g.scale(0.67 + 0.33 * turn, 1);
+      sprite(g, im, [500, 6, 149, 495], 0, 0, 136 - 1.2 * turn);
       g.restore();
       return;
     }
     g.save();
-    if (turn) g.scale(1 - turn * 0.35, 1);
+    if (turn) {
+      g.scale(1 - turn * 0.26, 1);
+      g.rotate(-turn * 0.041);
+    }
     const waist = hip + 9;
     const lean = p.lean * 0.88 + 0.012 * p.load + lift * (0.031 + 0.023 * flick);
     function upper() {

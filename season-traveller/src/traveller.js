@@ -558,6 +558,46 @@ const Traveller = (() => {
     part(g, im, "head");
     g.restore();
   }
+  // Use the angled face of the seated painting between profile and front.
+  // Its neck meets the collar on the standing drawing. No translucent heads.
+  function pivot(g, im, m, front, keepsake) {
+    const angle = 1 - ease((front - 0.31) / 0.63);
+    const signed = m.face * angle;
+    const tuck = Math.sin(Math.PI * m.turn);
+    g.save();
+    g.scale(m.face, 1);
+    g.translate(0, 0.4);
+    // Two boots pivot about the inner heel, then the pelvis changes sides.
+    for (const side of [-1, 1]) {
+      g.save();
+      g.translate(side * (4.1 - angle * 0.65), 0);
+      g.rotate(0.043 * signed);
+      const x = side < 0 ? 181 : 230;
+      drawPose(g, im, 240 + x / 2, 271, 24.5, 85, -4.47, -30.94, 8.94, 30.94);
+      g.restore();
+    }
+    g.translate(1.1 * signed, 1.25 * tuck);
+    g.rotate(0.009 * signed);
+    g.save();
+    g.scale(1 - 0.2 * angle, 1);
+    drawPose(g, im, 281, 68, 145, 213, -27.8, -104.46, 52.78, 77.53);
+    g.restore();
+    if (angle > 0.44) {
+      g.scale(m.face, 1);
+      g.translate(0.35 + 0.72 * angle, -102.8);
+      g.rotate(0.19 - 0.08 * angle);
+      const face = new Path2D("M-29 -26H19V-5L9 -3L6 0L2 1L-4 1L-10 -1L-22 -1L-29 5Z");
+      g.clip(face);
+      drawPose(g, im, 670, 52, 127, 69, -28, -24, 46.23, 25.12);
+    } else {
+      g.translate(1.4 * signed, -102.9);
+      g.rotate(-0.041 * signed);
+      drawPose(g, im, 278, 5, 126, 64, -29.1, -23.3, 45.86, 23.3);
+    }
+    g.restore();
+    if (keepsake && angle > 0.5)
+      peony(g, -11, -78, 0.81 * angle);
+  }
   function view(g, im, index, t) {
     const anchor = [236, 190, 152][index];
     const scale = 0.181 + 0.001 * Math.sin(t * 2.3);
@@ -757,7 +797,7 @@ const Traveller = (() => {
       }
     }
     const front = sit || look ? 0 : turnFront(m.turn);
-    const turning = front >= 0.5;
+    const turning = front >= 0.31;
     const change = Math.max(
       turning ? 1 : 0,
       ease((sit - 0.29) / 0.42),
@@ -766,7 +806,10 @@ const Traveller = (() => {
     if (change < 1) {
       g.save();
       g.globalAlpha = 1 - change ** 2;
-      if (front) g.scale(1 - front * 0.35, 1);
+      if (front) {
+        g.scale(1 - front * 0.42, 1);
+        g.rotate(-front * 0.048);
+      }
       if (sit) {
         p.hip -= sit * 19;
         for (const l of p.legs) {
@@ -786,8 +829,8 @@ const Traveller = (() => {
     if (change > 0) {
       g.globalAlpha = 1 - (1 - change) ** 2;
       if (sit) g.translate(0, -(1 - sit) * 8);
-      if (turning) g.scale(m.face * (0.77 + 0.23 * front), 1);
-      if (tea && sit) teaBreak(g, im, v, t);
+      if (turning) pivot(g, im, m, front, keepsake);
+      else if (tea && sit) teaBreak(g, im, v, t);
       else view(g, im, sit ? 2 : look ? 1 : 0, t);
       if (!tea && sit === 1 && v.time > 1) {
         // A single petal settles on the skirt, then catches the wind again.
@@ -895,7 +938,7 @@ const Traveller = (() => {
   // Keep the fully turned profile readable. The front only takes over during
   // the middle of the pivot, after the near foot has come to rest.
   function turnFront(progress) {
-    return ease((0.32 - Math.abs(progress - 0.5)) / 0.23);
+    return ease((0.435 - Math.abs(progress - 0.5)) / 0.415);
   }
   return { create, move, pose, draw, peony, prepare, turnFront };
 })();
