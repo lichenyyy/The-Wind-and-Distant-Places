@@ -116,3 +116,36 @@ for (let i = 0; i < 17.4 * 120; i++) {
 }
 assert.ok(closed>30 && partner>30);
 console.log("PASS blink timing, gaze and return to movement");
+
+// Release during a stride, then resume before both boots settle. A sprint
+// may still carry the character briefly through the air while slowing.
+let resumes = 0, hovering = 0, slip = 0, knee = 0, ankle = 0;
+for (const running of [false, true]) {
+  for (let phase = 0; phase < 80; phase += 4) {
+    for (let pause = 1; pause <= 33; pause += 2) {
+      const m = create(), s = { x: 120 };
+      const tick = (dir, fast) => move(m, s, 1/120, dir, fast, 4000);
+      for (let i=0; i<80+phase; i++) tick(1, running);
+      for (let i=0; i<pause; i++) tick(0, false);
+      let last = pose(m, 0);
+      if (m.state !== "stop" || m.speed >= 155 || !last.legs.some(l => l.planted)) continue;
+      resumes++;
+      for (let i=0; i<26; i++) {
+        const x = s.x;
+        tick(1, false);
+        const p = pose(m, i/120);
+        if (p.legs.every(l => l.sole > 0.4)) hovering++;
+        for (const [j, l] of p.legs.entries()) {
+          const old = last.legs[j];
+          if (old.planted && l.planted)
+            slip = Math.max(slip, Math.abs(x + old.anchor - s.x - l.anchor));
+          ankle = Math.max(ankle, Math.hypot(l.x-old.x, l.y-old.y));
+          knee = Math.max(knee, Math.hypot(l.kx-old.kx, l.ky-old.ky));
+        }
+        last = p;
+      }
+    }
+  }
+}
+console.log("Interrupted stops", resumes, "both soles clear", hovering, "peak slip", slip);
+assert.ok(resumes >= 450 && hovering < 180 && slip < 1e-5 && knee < 8 && ankle < 8);

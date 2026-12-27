@@ -85,7 +85,21 @@ const Traveller = (() => {
           : 0;
       if (target && m.settle) {
         const { legs } = pose(m, 0);
-        m.restart = { legs, time: 0, travel: 0 };
+        // Rebuild the cycle from the load-bearing boot, not from the phase
+        // saved before braking. The free leg blends into the new step.
+        const score = l => (l.planted ? 0 : 64) + 5 * l.sole - l.anchor;
+        const support = score(legs[0]) <= score(legs[1]) ? 0 : 1;
+        const contact = legs[support];
+        const age = (support ? 0.05 : -3.05) - mix(4.2, 6.3, m.run) - contact.anchor;
+        const phase = (Math.max(-29, Math.min(29, age)) / stride(m.run) + 1) % 1;
+        m.phase = (phase + support * 0.5) % 1;
+        m.feet = [m.phase, (m.phase + 0.5) % 1];
+        // If the trailing toe is already far behind the hip, finish the
+        // opposing foot's landing sooner to support the first short step.
+        const lead = legs[1 - support];
+        const close = ease((lead.anchor + 5) / 20);
+        const landing = 0.14 - 0.06 * ease((age - 6) / 22) * close;
+        m.restart = { legs, support, landing, time: 0, travel: 0 };
         m.settle = null;
       }
       if (!target && m.amount && !m.settle && m.speed < 155) {
@@ -216,14 +230,15 @@ const Traveller = (() => {
       const hold = m.settle && side === transfer.support;
       const u = m.settle
         ? clamp((transfer.time / transfer.duration - (hold ? 0.5 : 0)) * 2)
-        : clamp(transfer.time / 0.14);
+        : clamp(transfer.time / (side === transfer.support ? 0.14 : transfer.landing));
       const blend = ease(u);
       if (m.settle) {
         anchor = side ? 2.3 : -2.3;
         pitch = sole = 0;
       }
+      const stance = m.restart && side === transfer.support;
       const lift = Math.min(4.5, Math.abs(anchor - from) * 0.19);
-      const height = hold ? start.sole * (1 - ease(transfer.time / 0.063)) : start.sole;
+      const height = hold || stance ? start.sole * (1 - ease(transfer.time / 0.063)) : start.sole;
       sole = mix(height, sole, blend) + 4 * blend * (1 - blend) * lift;
       pitch = mix(start.pitch, pitch, blend);
       anchor = mix(from, anchor, blend);
