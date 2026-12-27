@@ -518,8 +518,8 @@ function caption(v) {
     (s.story.includes("xu") || s.story.includes("meet")) &&
     !s.story.includes("deliver") &&
     id !== "deliver";
-  $("offer").hidden = !gift;
-  $("dialogKeys").hidden = true;
+  setHidden($("offer"),!gift);
+  if (!active || !id || v.verse) setHidden($("dialogKeys"),true);
   $("story").classList.toggle(
     "chapter",
     (active && !!id) || v.spot.id === "shop",
@@ -527,31 +527,23 @@ function caption(v) {
   $("story").classList.toggle("paperCard", id === "letter");
   $("story").classList.toggle("cafe", id === "tea");
   if (v.verse) {
-    $("story").hidden = true;
-    $("visit").classList.remove("quiet");
+    setHidden($("story"),true);
     return;
   }
   if (!id || !active) return;
   const next =
     id === "meet" && v.clock >= 11 && v.clock < 13 ? "吹口哨" : "继续";
   if ($("nextBeat").textContent !== next) $("nextBeat").textContent = next;
-  $("advance").hidden = id === "meet" && v.clock >= 13 && v.clock < 20.1;
-  $("visit").classList.remove("quiet");
+  setHidden($("advance"),id==="meet" && v.clock>=13 && v.clock<20.1);
   const waiting = id === "meet" && !v.parked;
-  const [, who, words] = Chapter.scenes[id]
-    .slice(1)
-    .findLast(([at]) => at <= v.clock);
-  const quiet = v.finished && !gift;
-  $("story").hidden = quiet;
-  $("dialogKeys").hidden = waiting || v.finished;
-  const speaker = v.spot.replay ? "回看 · " + who : who;
-  if ($("speaker").textContent !== speaker) $("speaker").textContent = speaker;
-  if ($("line").textContent !== words) $("line").textContent = words;
-  if (v.finished && id === "meet" && !v.spot.replay) {
-    $("story").hidden = false;
-    $("speaker").textContent = "时屿";
-    $("line").textContent = "我在钟楼下等你。离开站台后，按 C 就能一起散步。";
-  }
+  const [, who, line] = Chapter.scenes[id].findLast(row=>Array.isArray(row) && row[0]<=v.clock);
+  const invitation=v.finished && id==="meet" && !v.spot.replay;
+  setHidden($("story"),!!v.finished && !gift && !invitation);
+  setHidden($("dialogKeys"),waiting || !!v.finished);
+  const speaker=invitation?"时屿":v.spot.replay?"回看 · "+who:who;
+  const words=invitation?"我在钟楼下等你。离开站台后，按 C 就能一起散步。":line;
+  if ($("speaker").textContent!==speaker) $("speaker").textContent=speaker;
+  if ($("line").textContent!==words) $("line").textContent=words;
 }
 // Nearby bystanders have a short exchange once per outing, even if
 // the player just passes by. A deliberate stop has its own timeline.
@@ -1165,18 +1157,18 @@ function story() {
   const postal = kind === "mail";
   $("visit").classList.toggle(
     "quiet",
-    stay && time > 4 && !rail && !flower && !postal && !scenic,
+    stay && time > 4 && !rail && !flower && !postal && !scenic && !visit.seq && !visit.verse,
   );
-  $("postcard").hidden = !postal || !stay;
+  setHidden($("postcard"),!postal || !stay);
   if (postal && stay) {
     const { card, post, posting } = visit,
       sent = post === 1;
-    $("stamp").hidden = !card;
-    $("send").hidden = !card || posting;
-    $("send").disabled = visit.preview === "loading";
+    setHidden($("stamp"),!card);
+    setHidden($("send"),!card || !!posting);
+    const loading=visit.preview==="loading";
+    if ($("send").disabled!==loading) $("send").disabled=loading;
     label("postAction", visit.preview === "loading" ? "载入中" : visit.preview === "failed" ? "重试" : "投递");
-    $("switchCard").hidden =
-      (posting && !sent) || s.cards.length - s.posted.length < (sent ? 1 : 2);
+    setHidden($("switchCard"),(posting && !sent) || s.cards.length-s.posted.length<(sent?1:2));
     label(
       "address",
       card ? (sent ? "已寄出 · " : "寄给远方 · ") + card : s.area === "mill" ? "秋穗原邮筒" : "春谷邮筒",
@@ -1190,8 +1182,8 @@ function story() {
           : "在喜欢的景点按 E 留一张明信片吧。",
     );
   }
-  $("story").hidden = !stay || (!flower && !rail);
-  $("accept").hidden = !flower || given || accept;
+  if (!stay || (!visit.seq && !visit.verse)) setHidden($("story"),!stay || (!flower && !rail));
+  setHidden($("accept"),!flower || given || !!accept);
   $("story").classList.toggle("rail", rail);
   function label(id, text) {
     if ($(id).textContent !== text) $(id).textContent = text;
