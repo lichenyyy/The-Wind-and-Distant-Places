@@ -213,6 +213,21 @@
             <div id="snapshots"></div>
           </div>
           <div id="diary">
+            <div id="bookTools">
+              <div role="group" aria-label="手账目录">
+                <button data-shelf="all" aria-pressed="true">全部</button>
+                <button data-shelf="keepsakes" aria-pressed="false">收藏</button>
+                <button data-shelf="stories" aria-pressed="false">小记</button>
+                <button id="findPage" aria-expanded="false" aria-controls="bookSearch" title="搜索手账 (/)">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg>搜索
+                </button>
+              </div>
+              <div id="bookSearch" hidden>
+                <input type="search" id="bookQuery" maxlength="48" aria-label="搜索手账" placeholder="地名、人物或对白" autocomplete="off"/>
+                <button id="endSearch">收起</button>
+              </div>
+            </div>
+            <div id="bookIntro">
             <div class="kicker">沿途小记</div>
             <p id="route"></p>
             <p id="goal"></p>
@@ -227,6 +242,8 @@
               <p id="stampHint" aria-live="polite"></p>
               <button id="saveSouvenir" hidden>保存四岸纪念卡</button>
             </section>
+            </div>
+            <p id="matches" role="status" hidden></p>
             <div id="chapters"></div>
             <div id="notes"></div>
           </div>
@@ -407,6 +424,7 @@
     <script src="src/finds.js"></script>
     <script src="src/luggage.js"></script>
     <script src="src/framing.js"></script>
+    <script src="src/book.js"></script>
     <script src="src/exploration.js"></script>
     <script src="src/game.js"></script>
   </body>

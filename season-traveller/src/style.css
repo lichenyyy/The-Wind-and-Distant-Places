@@ -1526,3 +1526,42 @@ nav #skySwitch[aria-pressed=true] {color:#fff1c3;background:#176760ed;border-col
   #atlas aside {padding:.68em .72em;gap:.4em}
   #atlas h2 {display:none}
 }
+
+/* The index stays inside the right leaf. Leave the corner clear for ×. */
+#diary {padding-top:0;scroll-padding-top:5.8em}
+#bookTools {
+  position:sticky;top:0;z-index:1;
+  background:linear-gradient(90deg,#fff8e9,#fffaf0);
+  padding:1.1em 1.45em .6em 0;
+  border-bottom:1px solid #c7a673;
+  margin-bottom:.75em;
+}
+#bookTools>div {display:flex;gap:.35em;align-items:center}
+#bookTools button {
+  border-radius:.32em;
+  padding:.48em .62em;
+  transition:none;
+  font:600 .98em/1.4 var(--serif);
+  color:#355650;
+  white-space:nowrap;
+}
+#bookTools button:is([aria-pressed=true],[aria-expanded=true]) {
+  color:#fff8e7;background:#285955;
+}
+#bookTools button:hover {box-shadow:inset 0 0 0 1px #8d774f}
+#findPage {margin-left:auto}
+#findPage svg {vertical-align:middle;width:1em;height:1em;margin-right:.35em}
+#bookSearch {padding-top:.56em}
+#bookQuery {
+  min-width:0;flex:1;width:100%;padding:.43em .64em;
+  background:#fffdf5;color:#204441;
+  border:1px solid #987346;border-radius:.3em;
+}
+#matches {font:600 .93em/1.55 var(--serif);color:#825023}
+#closeBook {z-index:2}
+#chapters summary {padding:.28em .12em}
+@media (max-height:510px) {
+  #bookTools {padding:.8em 1.85em .42em 0}
+  #bookTools button {padding:.5em .46em;font-size:1.08em}
+  #diary {padding-inline:1.5em}
+}

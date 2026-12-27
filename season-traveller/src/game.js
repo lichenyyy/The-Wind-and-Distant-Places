@@ -665,17 +665,20 @@ function underfoot(spot) {
   const txt = s.together ? "C　请时屿等候" : "C　时屿跟随";
   if ($("company").textContent !== txt) $("company").textContent = txt;
 }
+const book=Book.install();
 function pageNotes() {
   $("goal").textContent = Chapter.hint(s);
   const div = $("chapters");
   div.replaceChildren();
+  let shelf="keepsakes";
   function entry(name, lines) {
     const item = document.createElement("details");
     const title = document.createElement("summary");
     title.textContent = name;
+    item.dataset.shelf=shelf;
     item.append(title);
     item.ontoggle = () => {
-      if (item.open && reading) item.scrollIntoView({block:"nearest",inline:"nearest"});
+      if (item.open && reading && !item.hidden) book.reveal(item);
     };
     for (const line of lines) {
       const row = document.createElement("p");
@@ -715,6 +718,7 @@ function pageNotes() {
   rubbing.journal(entry);
   Relay.journal(s,entry,guideTo,loadArt,downloadPNG);
   Birds.journal(s,entry,guideTo,downloadPNG);
+  shelf="stories";
   entry("随身的小本子 · 十二张", ["一年一张，写给时屿。地址都空着，等我亲手交给他。"]);
   for (const id of s.poems) {
     const poem = Tale.poems[id];
@@ -722,7 +726,17 @@ function pageNotes() {
   }
   for (const key of s.story.slice().reverse()) {
     const [name, ...lines] = Chapter.scenes[key];
-    entry(name, lines.map(([, speaker, line]) => speaker + "　" + line));
+    const page=entry(name, lines.map(([, speaker, line]) => speaker + "　" + line));
+    const id=key.replace(/Pair$/,"");
+    const stop=Guide.resolve(id,s);
+    if (stop && Shores.scenes[id]) {
+      const button=document.createElement("button");
+      button.className="sideCard";
+      button.dataset.revisit=id;
+      button.textContent=Shores.port(stop.area).name+" · "+Chapter.areas[stop.area]+"　指路";
+      button.onclick=()=>guideTo(id,"note");
+      page.append(button);
+    }
   }
   if (s.shared.length) {
     const line = document.createElement("p");
@@ -730,6 +744,7 @@ function pageNotes() {
       "和时屿走过　" + s.shared.map((a) => Chapter.areas[a]).join("、");
     div.prepend(line);
   }
+  shelf="keepsakes";
   if (s.thread.portrait) {
     const saved = entry("单独珍藏 · 时屿", ["最近一次和时屿的留影会保存在这里。"]);
     const image = new Image();
@@ -1048,6 +1063,7 @@ function journal(v,selected) {
     Spring.draw(frame,art,cam,sim,{...s,print:true,quality:"low"},Traveller.create());
     $("caption").textContent=Chapter.areas[s.area];
   } else printCard(newest);
+  book.reset();
 }
 function interact(replay = false) {
   stopFollowing();
@@ -1479,6 +1495,7 @@ addEventListener("keydown", (e) => {
     toggleFollowing();
     return;
   }
+  if (reading && !mapping && book.key(e)) return;
   if (reading && e.target === $("guideChoice") && !["escape","m","j"].includes(k)) return;
   if (!ready || transition) return;
   if (opening) {
@@ -1634,6 +1651,7 @@ c.addEventListener("lostpointercapture", (e) => {
   save();
 });
 addEventListener("keyup", (e) => {
+  if (e.target===$("bookQuery")) return;
   keys.delete(e.key.toLowerCase());
   save();
 });
