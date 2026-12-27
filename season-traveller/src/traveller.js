@@ -755,6 +755,22 @@ const Traveller = (() => {
     }
     g.restore();
   }
+  // A compact, dark contact shadow follows each sole independently of
+  // the broad body shadow. Transfer the pressure from heel to toe, letting
+  // the shadow diffuse and fade while the boot is in the air.
+  function contacts(shadow, p, x, ground, face, scale, visibility) {
+    if (visibility <= 0.01) return;
+    for (const foot of p.legs) {
+      const height = clamp(foot.sole / 10);
+      const roll = ease(foot.pitch / 0.6);
+      const heel = ease(-foot.pitch / 0.16);
+      const center = foot.anchor + 3.5 + 7.5 * roll - 7 * heel;
+      const radius = 12.5 - 5.5 * roll - 5 * heel + height * 2.5;
+      const opacity = (0.43 + 0.06 * (heel + roll)) * visibility * (1 - ease(height));
+      if (opacity > 0.01)
+        shadow(x + center * face * scale, ground, radius * scale, (2.1 + height * 1.7) * scale, opacity);
+    }
+  }
   function draw(g, im, x, m, t, shadow, v, keepsake) {
     if (!im) return;
     const depth = v?.depth || 0,
@@ -776,10 +792,12 @@ const Traveller = (() => {
     );
     const air = Math.min(...p.legs.map((l) => l.sole));
     shadow(x + 21, ground, 61, 9, 0.33);
-    shadow(x + 18 * sit, ground, 31, 4, Math.max(0.13, 0.47 - air * 0.033));
+    const scale = 1 - 0.042 * depth;
+    const pressure = p.weight * (1 - Math.max(sit, look, turnFront(m.turn)));
+    shadow(x + 18 * sit, ground, 31, 4, Math.max(0.13, 0.47 - air * 0.033 - pressure * 0.22));
+    contacts(shadow, p, x, ground, m.face, scale, pressure);
     g.save();
     g.translate(x, ground);
-    const scale = 1 - 0.042 * depth;
     g.scale(m.face * scale, scale);
     if (v?.spot.reunion) {
       // Rock on the heels a fraction after each stroke, then lean in laughing.
@@ -940,5 +958,5 @@ const Traveller = (() => {
   function turnFront(progress) {
     return ease((0.435 - Math.abs(progress - 0.5)) / 0.415);
   }
-  return { create, move, pose, draw, peony, prepare, turnFront };
+  return { create, move, pose, draw, peony, prepare, turnFront, contacts };
 })();

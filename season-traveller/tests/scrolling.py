@@ -71,11 +71,30 @@ with session() as (browser,url):
           if (captured.length!==3) throw Error("unexpected allocation count");
           Spring.draw(ctx,art,0,0,{...s,area:"square"},motion,null);
           if (captured.some(image=>image.width)) throw Error("scrolling bitmap retained");
+          // Compare actual pixels on the path as the camera moves a tenth
+          // of a physical pixel at a time. An integer crop caused one large
+          // jump at 0.5 while the boot and contact shadows moved smoothly.
+          const scale=width/1280;
+          const path=[];
+          for(let i=0;i<=10;i++) {
+            Spring.draw(ctx,art,814+i/10/scale,0,{...state,print:true},null,null);
+            path.push(ctx.getImageData(506*scale,606*scale,110*scale,60*scale).data);
+          }
+          const difference=(a,b)=>{
+            let diff=0;
+            for(let i=0;i<a.length;i+=4)
+              diff+=Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2]);
+            return diff*4/(3*a.length);
+          };
+          const full=difference(path[0],path[10]);
+          const worst=Math.max(...path.slice(1).map((a,i)=>difference(a,path[i])));
+          if(full<1 || worst>0.35*full)
+            throw Error("ground judder "+[full,worst]);
           const stats=times.map(a=>({
             median:+a.sort((x,y)=>x-y)[50].toFixed(1),
             trimmed:+(a.slice(5,95).reduce((x,y)=>x+y)/90).toFixed(1)
           }));
-          return {width,direct:stats[0],cached:stats[1],delta:+delta.toFixed(3),peak};
+          return {width,groundPeak:+(worst/full).toFixed(3),direct:stats[0],cached:stats[1],delta:+delta.toFixed(3),peak};
         }""",width)
         print(result,flush=True)
         assert result['delta']<1.0 and result['peak']<300

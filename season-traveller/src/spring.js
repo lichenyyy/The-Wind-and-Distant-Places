@@ -418,17 +418,17 @@ const Spring = (() => {
     // Source rectangles stay in bitmap pixels, independent of the destination.
     const image = panorama?.image;
     if (image) {
-      g.drawImage(
-        image,
-        Math.round(cam * panorama.scale),
-        0,
-        W * panorama.scale,
-        H * panorama.scale,
-        0,
-        0,
-        W,
-        H,
-      );
+      const k = panorama.scale, x = cam * k;
+      if (Number.isInteger(x)) {
+        g.drawImage(image, x, 0, W*k, H*k, 0, 0, W, H);
+      } else {
+        // Below the last verge and bench the path is opaque. Keep boots,
+        // footprints and fine gravel on one fractional origin. The static
+        // upper layer can still use the cheaper aligned bitmap copy.
+        const edge = 584;
+        g.drawImage(image, Math.round(x), 0, W*k, edge*k, 0, 0, W, edge);
+        g.drawImage(image, x, edge*k, W*k, (H-edge)*k, 0, edge, W, H-edge);
+      }
     } else path(cam);
     if (cam + W > 2910) {
       // The platform bench and postbox are painted into the station. Always

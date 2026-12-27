@@ -199,8 +199,7 @@ const Company = (() => {
     profilePaint(g, im, 167, 6, 91, 82, 167, 6, 91, 82);
     g.restore();
   }
-  function walk(g, im, t, m, clock = 0) {
-    const p = Traveller.pose(m, t);
+  function walk(g, im, t, m, clock = 0, p = Traveller.pose(m, t)) {
     const { legs, hip, run, weight, phase } = p;
     const lift = ease((clock - 17.15) / 1.32) * (1 - ease((clock - 21.9) / 1.14));
     const flick = Tale.wave(clock), delay = Tale.wave(clock, 0.065);
@@ -295,7 +294,10 @@ const Company = (() => {
         ? v.pose
         : 0;
     const ground = walkingGround(delta) + p * (21 - (v?.spot.depth || 0) - (tea ? 4 : 0));
-    shadow(x + 7, ground, 40, 6, 0.48);
+    const gait = p < 1 && Traveller.pose(m, t);
+    const pressure = gait ? gait.weight * (1 - p) * (1 - Traveller.turnFront(m.turn)) : 0;
+    shadow(x + 7, ground, 40, 6, 0.48 - pressure * 0.21);
+    if (pressure) Traveller.contacts(shadow, gait, x, ground, m.face, 1, pressure);
     g.save();
     g.translate(x, ground);
     if (p < 1) {
@@ -303,7 +305,7 @@ const Company = (() => {
       g.globalAlpha = 1 - ease((p - 0.12) / 0.83);
       g.scale(m.face, 0.98);
       g.translate(0, sit ? p * 16 : repairBoat ? p * 25 : 0);
-      walk(g, im, t, m);
+      walk(g, im, t, m, 0, gait);
       g.restore();
     }
     if (p > 0) {

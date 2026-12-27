@@ -121,3 +121,37 @@ for (const run of [0, 0.25, 0.5, 0.75, 1]) {
   );
   assert.ok(mean > 4 && mean < 10 && forward < 29 && delta < 0.4);
 }
+
+// A contact shadow stays under the same plant on a mirrored character.
+// Each foot can fade independently, including full flight and sitting.
+let flight = 0, heel = 0, toe = 0;
+for (const run of [0, 1]) {
+  for (let i = 0; i < 240; i++) {
+    const p = Traveller.pose({ ...Traveller.create(), run, amount: 1, phase: i / 240 }, 0);
+    function capture(face, visibility) {
+      const marks = [];
+      Traveller.contacts((...values) => marks.push(values), p, 740, 616, face, 1, visibility);
+      return marks;
+    }
+    const right = capture(1, 1), left = capture(-1, 1);
+    assert.equal(right.length, left.length);
+    assert.equal(capture(1, 0).length, 0);
+    for (const [j, [x, y, w, h, alpha]] of right.entries()) {
+      assert.ok(Math.abs(x + left[j][0] - 1480) < 1e-7);
+      assert.ok(y === 616 && w > h && alpha > 0 && alpha <= 0.5);
+    }
+    for (const l of p.legs) {
+      if (!l.planted) continue;
+      const x = 740 + l.anchor + (l.pitch > 0 ? 11.7 : -4.6);
+      assert.ok(right.some(([cx,,rx,,opacity]) => Math.abs(x - cx) < rx && opacity > 0.39));
+      if (l.pitch < -0.06) heel++;
+      if (l.pitch > 0.4) toe++;
+    }
+    if (p.legs.every(l => !l.planted)) {
+      flight++;
+      assert.ok(right.every(mark => mark[4] < 0.5));
+    }
+  }
+}
+assert.ok(heel && toe && flight);
+console.log("PASS heel, toe and airborne shadows", heel, toe, flight);
