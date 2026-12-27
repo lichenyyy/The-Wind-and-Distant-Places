@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
-const files = ["tale", "traveller", "journey", "shores", "company"];
+const files = ["tale", "traveller", "journey", "shores", "company", "weather"];
 const code = files.map(n =>
   readFileSync(new URL("../src/" + n + ".js", import.meta.url), "utf8")
 ).join("\n");
-const { Traveller, Company, Shores } = runInNewContext(
-  code + "\n;({Traveller, Company, Shores})",
-  { Path2D: class { moveTo() {} lineTo() {} bezierCurveTo() {}
+const { Traveller, Company, Shores, Weather } = runInNewContext(
+  code + "\n;({Traveller, Company, Shores, Weather})",
+  { SpringSound: { footstep() {} }, Path2D: class { moveTo() {} lineTo() {} bezierCurveTo() {}
       quadraticCurveTo() {} closePath() {} } },
 );
 
@@ -178,3 +178,49 @@ function envelope(partner,face,run) {
 }
 for(const p of [false,true])for(const run of [false,true])for(const face of [-1,1])envelope(p,face,run);
 console.log("PASS 3840 mirrored protagonist and companion frames within portrait bounds");
+
+// Sample the actual spray and ground marks at common presentation times.
+// Repeated renders and changes in frame rate must not re-roll the particles.
+function trackTrace(area,hz,fast,face,still=false) {
+  const s={area,x:face>0?300:1700,wait:{area,x:250},together:false,skies:false};
+  const motion=Traveller.create(), frames=[];
+  motion.face=face;
+  Company.join(s);
+  const g={
+    save(){},restore(){},rotate(){},scale(){},fill(){},beginPath(){},stroke(){},
+    translate(x,y){frames.push(x,y);},
+    ellipse(x,y,w,h,angle){frames.push(x,y,w,h,angle);},
+  };
+  Weather.step({...s,area:""},null,null,0);
+  for(let i=1;i<=3*hz;i++){
+    const t=i/hz;
+    Traveller.move(motion,s,1/hz,face,fast,2070,90);
+    Weather.step(s,motion,null,t,still);
+    const {legs}=Traveller.pose(motion,t);
+    for (const [k,foot] of legs.entries()) {
+      const x=Traveller.footprint(motion,k);
+      assert.equal(x!==null,foot.planted);
+      if (foot.planted) assert.ok(Math.abs(foot.anchor-x)<1e-6);
+    }
+    if (i % (hz/5)===0) Weather.tracks(g,area,t,370,still);
+  }
+  const count=frames.length;
+  Weather.step(s,null,null,14,still);
+  Weather.tracks(g,area,14,370,still);
+  assert.equal(frames.length,count);
+  return frames;
+}
+for (const area of ["road","shoal","autumn","winter"]) {
+  const quiet=trackTrace(area,30,true,1,true);
+  assert.equal(quiet.length>0,area==="winter" || area==="shoal");
+  for (const fast of [false,true]) for (const face of [-1,1]) {
+    const ref=trackTrace(area,120,fast,face);
+    assert.ok(ref.length>100);
+    for (const hz of [15,20,30,60]) {
+      const observed=trackTrace(area,hz,fast,face);
+      assert.equal(observed.length,ref.length,area+" "+hz+" "+observed.length+" "+ref.length);
+      assert.ok(observed.every((x,i)=>Math.abs(x-ref[i])<1e-6),area+" "+hz);
+    }
+  }
+}
+console.log("PASS four seasons of footfalls at 15/20/30/60/120 Hz");

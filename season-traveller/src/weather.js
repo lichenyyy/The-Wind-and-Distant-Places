@@ -158,8 +158,7 @@ const Weather = (() => {
     if (s.area !== previousArea) {
       previousArea = s.area;
       prints.length = 0;
-      planted[0] = [];
-      planted[1] = [];
+      planted[0].length = planted[1].length = 0;
     }
     const kind=surface(s);
     const soft=kind==="sand" || kind==="snow";
@@ -167,22 +166,25 @@ const Weather = (() => {
     while (prints.length && t-prints[0].born>life) prints.shift();
     function imprint(actor, motion, x, y) {
       if (!motion || motion.amount < .55 || motion.turn) {
-        planted[actor] = [];
+        planted[actor].length = 0;
         return;
       }
-      const {legs} = Traveller.pose(motion,t);
       for (let i=0;i<2;i++) {
-        const foot = legs[i];
-        if (foot.planted && planted[actor][i] === false) {
+        const anchor = Traveller.footprint(motion, i);
+        if (anchor !== null && planted[actor][i] === false) {
           SpringSound.footstep(s.area, motion.speed, i, actor === 1);
           if (kind && (!still || soft)) {
             const ground=y+(s.area==="creek"?36:0);
-            prints.push({x:x+motion.face*(foot.anchor+3),
-              y:ground+(i?-3:2),born:t,face:motion.face,angle:i ? .12 : -.12,
-              kind,still,run:motion.run,actor,seed:Math.floor(x*13+37*i+actor*11)});
+            const contact=x+motion.face*(anchor+3);
+            const age=motion.sinceStrike[i];
+            const born=age <= 0.08 ? t-age : t;
+            const run=age <= 0.08 ? motion.strikeRun[i] : motion.run;
+            prints.push({x:contact, y:ground+(i?-3:2),born,face:motion.face,
+              angle:i ? .12 : -.12, kind,still,run,actor,
+              seed:Math.round(contact*13)+37*i+actor*11});
           }
         }
-        planted[actor][i] = foot.planted;
+        planted[actor][i] = anchor !== null;
       }
     }
     imprint(0,leader,s.x,616);
@@ -237,7 +239,7 @@ const Weather = (() => {
     const soft=sand || prints[0].kind==="snow";
     g.save();
     for (const mark of prints) {
-      const age = t - mark.born;
+      const age = Math.round((t - mark.born) * 1e6) / 1e6;
       const x = mark.x - cam;
       if (x < -85 || x > 1365 || age < 0) continue;
       g.save();

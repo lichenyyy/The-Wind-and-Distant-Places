@@ -17,6 +17,8 @@ const Traveller = (() => {
       amount: 0,
       run: 0,
       feet: null,
+      sinceStrike: [1, 1],
+      strikeRun: [0, 0],
       settle: null,
       restart: null,
       upper: null,
@@ -167,6 +169,13 @@ const Traveller = (() => {
             next = free + error * clamp(distance / 9) * Math.sin(u * Math.PI);
           }
           m.feet[i] = (next + 1) % 1;
+          // Measure from the physics tick when the heel first lands. An
+          // animation frame may contain several ticks at low refresh rates.
+          const landed = Math.abs(age) > 29 &&
+            Math.abs(next - Math.round(next)) * length <= 29;
+          if (landed) m.strikeRun[i] = m.run;
+          m.sinceStrike[i] = landed && !transfer ? 0 :
+            transfer ? 1 : m.sinceStrike[i] + h;
         }
       }
       m.amount = towards(
@@ -208,6 +217,7 @@ const Traveller = (() => {
   function rest(m) {
     m.phase = m.run = m.amount = 0;
     m.settle = m.restart = m.feet = null;
+    m.sinceStrike[0] = m.sinceStrike[1] = 1;
   }
   function leg(m, side, weight) {
     const { phase, run } = m, contact = m.feet?.[side];
@@ -273,6 +283,17 @@ const Traveller = (() => {
     const x = anchor + pivot * (1 - Math.cos(pitch)) + 6.1 * Math.sin(pitch);
     const y = -sole - 6.1 * Math.cos(pitch) - pivot * Math.sin(pitch);
     return { origin, x, y, anchor, sole, pitch, planted };
+  }
+  // Most footsteps need only the support coordinate. Defer the full boot
+  // curve to braking and restart, where time also drives the contact.
+  function footprint(m, side) {
+    if (m.settle || m.restart || !m.feet) {
+      const foot = leg(m, side, ease(m.amount));
+      return foot.planted ? foot.anchor : null;
+    }
+    const phase = m.feet[side];
+    const age = (phase - Math.round(phase)) * stride(m.run);
+    return Math.abs(age) <= 29 ? (side ? 0.05 : -3.05) - age - mix(4.2,6.3,m.run) : null;
   }
   function bendKnee(leg, hip, weight) {
     const { x, y, origin } = leg;
@@ -1131,5 +1152,5 @@ const Traveller = (() => {
     const ready = settle ? ease((settle.time / settle.duration - 0.91) / 0.09) : 1;
     return Math.min(0.24 + 0.76 * ready, ease((0.435 - Math.abs(progress - 0.5)) / 0.415));
   }
-  return { create, move, atRest, pose, visitPose, silhouette, draw, peony, prepare, turnFront, contacts, blink, eyelid, climate, exhale };
+  return { create, move, atRest, pose, visitPose, footprint, silhouette, draw, peony, prepare, turnFront, contacts, blink, eyelid, climate, exhale };
 })();
