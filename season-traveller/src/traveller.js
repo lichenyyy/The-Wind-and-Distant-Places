@@ -281,14 +281,12 @@ const Traveller = (() => {
     const { phase, run } = m,
       weight = ease(m.amount);
     const cycle = Math.cos(2 * tau * phase);
-    let hip = mix(
-      65.5,
-      mix(66.2 + 1.25 * cycle, 63.3 - 2.65 * cycle, run),
-      weight,
-    );
+    const dip = 0.125 + 0.56 * run;
+    const middle = mix(65.5, mix(66.2, 63.3, run) - dip, weight);
     // Yield just before the leading heel lands, while the knee still has
     // room to flex. The small phase lead keeps the joint away from lockout.
-    hip -= weight * (0.25 + 1.12 * run) * (1 - Math.cos(phase * tau * 2 + 0.6)) * 0.5;
+    let hip = middle + weight * (mix(1.25, -2.65, run) * cycle +
+      dip * Math.cos(phase * tau * 2 + 0.6));
     const legs = [leg(m, 0, weight), leg(m, 1, weight)];
     // Let the pelvis yield to a wide stance instead of stretching a locked knee.
     if (m.feet) {
@@ -304,7 +302,10 @@ const Traveller = (() => {
     const lean = u?.lean.x ?? weight * (0.062 + run * 0.137);
     const load = u?.load.x ?? weight * Math.cos(2 * phase * tau - 1.3);
     const cloth = u?.cloth.x ?? weight * (0.5 + 0.5 * run);
-    return { phase, run, weight, hip, legs, t, arm, elbow, lean, load, cloth };
+    // Let the waist yield inside the waistband. Keep the painted head,
+    // shoulders and hands rigid relative to the coat as the knees compress.
+    const torso = hip + Math.max(-1.25, Math.min(1.25, (middle - hip) * 0.36));
+    return { phase, run, weight, hip, torso, legs, t, arm, elbow, lean, load, cloth };
   }
   function line(g, path, colour, width) {
     g.lineWidth = width;
@@ -635,7 +636,7 @@ const Traveller = (() => {
     const breath = (1 - weight) * Math.sin(t * 1.91 + 0.13 * Math.sin(t * 0.51));
     const lean = p.lean + reach * 0.055 + 0.015 * p.load + 0.008 * breath;
     const body = () => {
-      g.translate(weight * 1.1 + landing * 0.55, -hip + landing * 0.52);
+      g.translate(weight * 1.1 + landing * 0.38, -p.torso + landing * 0.3);
       g.rotate(lean);
       g.scale(0.182, 0.182 + 0.0026 * breath);
       g.translate(-260, -339);
@@ -966,6 +967,7 @@ const Traveller = (() => {
       }
       if (sit) {
         p.hip -= sit * 19;
+        p.torso -= sit * 19;
         for (const l of p.legs) {
           l.kx += sit * 22;
           l.ky += sit * 9;

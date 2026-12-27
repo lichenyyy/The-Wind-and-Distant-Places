@@ -228,7 +228,7 @@ const Company = (() => {
     const waist = hip + 9;
     const lean = p.lean * 0.88 + 0.012 * p.load + lift * (0.031 + 0.023 * flick);
     function upper() {
-      g.translate(0.9 * weight + landing * 0.66, -waist + landing * 0.64 - 0.36 * Math.sin(2.1 * t));
+      g.translate(0.9 * weight + landing * 0.48, -p.torso - 9 + landing * 0.4 - 0.36 * Math.sin(2.1 * t));
       g.rotate(lean);
     }
     g.save();

@@ -86,3 +86,55 @@ for (const area of areas) {
 const sea = trace("summer",0.8).angles;
 assert.ok(trace("autumn",0.8).angles.some((a,i) => a !== sea[i]));
 console.log("PASS", samples, "wind samples, paired breaths, still views and portraits");
+
+// Measure the painted eye and hat with the same affine transforms as Canvas.
+function gazeTrace(run, hz, face) {
+  let mat = [1,0,0,1,0,0];
+  const frames = [], stack = [];
+  function transform(a,b,c,d,x,y) {
+    const [A,B,C,D,X,Y]=mat;
+    mat=[A*a+C*b,B*a+D*b,A*c+C*d,B*c+D*d,A*x+C*y+X,B*x+D*y+Y];
+  }
+  const point=(x,y)=>[mat[0]*x+mat[2]*y+mat[4],mat[1]*x+mat[3]*y+mat[5]];
+  const g = {
+    save() {stack.push(mat);},
+    restore() {mat=stack.pop();},
+    scale(x,y) {transform(x,0,0,y,0,0);},
+    translate(x,y) {transform(1,0,0,1,x,y);},
+    rotate(r) {const a=Math.cos(r), b=Math.sin(r); transform(a,b,-b,a,0,0);},
+    drawImage(im,u,v,w,h,x,y) {
+      if (x===168 && y===6) frames.push([...point(297.2,94.1),...point(267,12)]);
+    },
+    createLinearGradient(){return {addColorStop(){}};},
+    setLineDash(){},fillRect(){},beginPath(){},fill(){},stroke(){},moveTo(){},lineTo(){},clip(){},
+    quadraticCurveTo(){},bezierCurveTo(){},closePath(){},ellipse(){},arc(){},
+  };
+  const m=Traveller.create(), s={x:1500,area:"road"};
+  m.face=face;
+  for(let i=0;i<3*hz;i++) {
+    Traveller.move(m,s,1/hz,face,run,3920);
+    Traveller.draw(g,{naturalWidth:1752,naturalHeight:1472},0,m,i/hz,()=>{},null,false,true,s);
+    assert.equal(stack.length,0);
+  }
+  assert.equal(frames.length,3*hz);
+  let speed=0, acceleration=0, height=0;
+  const loop=frames.slice(hz);
+  for (let i=2;i<loop.length;i++) {
+    const [a,b,c]=[loop[i-2],loop[i-1],loop[i]];
+    speed=Math.max(speed,Math.abs(c[1]-b[1])*hz);
+    acceleration=Math.max(acceleration,Math.abs(c[1]-2*b[1]+a[1])*hz*hz);
+    height=Math.max(height,616-c[3]);
+  }
+  const spread=k=>Math.max(...loop.map(f=>f[k]))-Math.min(...loop.map(f=>f[k]));
+  return [spread(1),spread(3), speed,acceleration,height,spread(0)];
+}
+for (const fast of [false,true]) for (const hz of [30,60,120]) {
+  const values=gazeTrace(fast,hz,1), mirrored=gazeTrace(fast,hz,-1);
+  const [eye,hat,speed,acceleration,height,width]=values;
+  assert.ok(values.every((n,i)=>Math.abs(n-mirrored[i])<1e-5));
+  assert.ok(height < 130 && width < 2.5);
+  assert.ok(eye > (fast?3:1) && eye < (fast?4:1.3));
+  assert.ok(hat < (fast?3.7:1.2));
+  assert.ok(speed < (fast?47:12) && acceleration < (fast?1150:230));
+  console.log("Sight",fast,hz,...values.map(n=>n.toFixed(3)));
+}
