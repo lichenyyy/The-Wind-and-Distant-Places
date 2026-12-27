@@ -185,6 +185,16 @@ const Traveller = (() => {
       balance(m, h, (m.speed - prev) / (h * 2260));
     }
   }
+  function atRest(m, dt) {
+    // Keep the visit's gaze independent of the free-roaming idle timer.
+    m.gaze = towards(m.gaze, 0, dt * 5);
+    while (m.upper && dt > 1e-8) {
+      const h = Math.min(dt, 1 / 120);
+      dt -= h;
+      m.idle += h;
+      balance(m, h, 0);
+    }
+  }
   function rest(m) {
     m.phase = m.run = m.amount = 0;
     m.settle = m.restart = m.feet = null;
@@ -868,6 +878,22 @@ const Traveller = (() => {
   // A compact, dark contact shadow follows each sole independently of
   // the broad body shadow. Transfer the pressure from heel to toe, letting
   // the shadow diffuse and fade while the boot is in the air.
+  // Enter and leave in opposite directions along the same short step.
+  // Residual movement from the approach decays independently of that step.
+  function visitPose(m, t, depth) {
+    if (depth <= 0 || depth >= 1) return pose(m, t);
+    const step = { ...m, amount: Math.sin(depth * Math.PI) * 0.43,
+      phase: depth * 0.88, upper: null };
+    const p = pose(step, t);
+    if (m.upper) {
+      p.arm += m.upper.arm.x;
+      p.elbow += m.upper.elbow.x;
+      p.lean += m.upper.lean.x;
+      p.load += m.upper.load.x;
+      p.cloth += m.upper.cloth.x;
+    }
+    return p;
+  }
   function contacts(shadow, p, x, ground, face, scale, visibility) {
     if (visibility <= 0.01) return;
     for (const foot of p.legs) {
@@ -895,11 +921,7 @@ const Traveller = (() => {
       (kind === "rail" && !v.spot.reunion)
         ? settle
         : 0;
-    const stepIn = Math.sin(depth * Math.PI);
-    const p = pose(
-      stepIn > 0.001 ? { ...m, amount: stepIn * 0.43, phase: depth * 0.88 } : m,
-      t,
-    );
+    const p = visitPose(m, t, depth);
     p.blink = portrait ? 0 : blink(t);
     const airFlow = climate(scene, t, m.face);
     p.wind = airFlow.wind * (1 - 0.52 * p.weight) * (1 - turnFront(m.turn));
@@ -952,8 +974,8 @@ const Traveller = (() => {
       }
       // Draw directly at the active camera transform, including close-ups.
       p.gust = v?.spot.reunion ? Tale.wave(v.clock, 0.15) : 0;
-      const gaze = kind === "boat" ? -0.98 * settle
-        : look + 0.22 * settle + (v ? 0 : m.gaze * 0.64);
+      const gaze = m.gaze * 0.64 * (1 - depth) +
+        (kind === "boat" ? -0.98 * settle : look + 0.22 * settle);
       profile(g, im, p, Journey.giftMotion(v), gaze);
       if (keepsake)
         peony(g, -12 - 5 * p.weight, -p.hip - 16 + Math.sin(t * 3) * 0.6, 0.81);
@@ -1073,5 +1095,5 @@ const Traveller = (() => {
   function turnFront(progress) {
     return ease((0.435 - Math.abs(progress - 0.5)) / 0.415);
   }
-  return { create, move, pose, draw, peony, prepare, turnFront, contacts, blink, eyelid, climate, exhale };
+  return { create, move, atRest, pose, visitPose, draw, peony, prepare, turnFront, contacts, blink, eyelid, climate, exhale };
 })();

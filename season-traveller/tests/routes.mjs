@@ -402,3 +402,60 @@ for (const visiting of [true, false]) {
   assert.ok(Math.abs(end-Chapter.followCamera(middle,88.5,90,0.06,visiting)) < 1e-8);
   assert.ok(end > 90 && end < 95);
 }
+
+// Enter while sprinting from either side. Let the coat, arms and bag
+// finish moving even while the camera is travelling into a close-up.
+let arrivals=0, peak=0, peakStep=0, largest=0, dead=0, residual=0, over=0;
+const stops = [...Journey.stops.map(spot=>({...spot,area:"road"})), ...Chapter.stops];
+for (const spot of stops) {
+  const [first,last]=Chapter.bounds(spot.area);
+  for (const hz of [30, 60, 120]) for (const direction of [-1,1]) {
+    for (const offset of [-70,-24,0,14,70]) {
+      const s={area:spot.area,x:Chapter.clamp(spot.area,spot.x+offset)},m=Traveller.create();
+      m.face=direction;
+      const target=s.x;
+      s.x=Chapter.clamp(spot.area, target-direction*225);
+      for (let i=0;i<160 && direction*(target-s.x)>0;i++)
+        Traveller.move(m,s,1/120,direction,true,last,first);
+      s.x=target;
+      const v=Journey.begin(spot);
+      let n=0;
+      while (v.stage==="approach" && n++ < hz*4) {
+        Journey.update(v,m,s,1/hz,()=>{});
+        if(s.x<first || s.x>last)over++;
+      }
+      if(v.stage==="approach"){dead++;continue}
+      arrivals++;
+      peak=Math.max(peak,n/hz);
+      let p=Traveller.visitPose(m,0,0);
+      largest=Math.max(largest,Math.abs(p.arm),Math.abs(p.lean),Math.abs(p.load),Math.abs(p.cloth));
+      const mark=s.x;
+      for(let i=0;i<hz;i++) {
+        Journey.update(v,m,s,1/hz,()=>{});
+        assert.equal(s.x,mark);
+        const q=Traveller.visitPose(m,i/hz,v.depth);
+        for(const key of ["arm","elbow","lean","load","cloth"])
+          peakStep=Math.max(peakStep,Math.abs(q[key]-p[key])*hz);
+        p=q;
+      }
+      const q=Traveller.pose(m,0);
+      residual=Math.max(residual,Math.abs(q.arm),Math.abs(q.lean),Math.abs(q.load),Math.abs(q.cloth));
+    }
+  }
+}
+console.log("visits", arrivals, peak, largest, residual, dead, over, peakStep);
+assert.ok(arrivals===stops.length*30 && peak < 1.5 && !dead && !over);
+assert.ok(largest>0.1 && residual===0 && peakStep < 12);
+for (const sign of [-1,1]) {
+  const m=Traveller.create(), s={x:400};
+  m.gaze=sign;
+  const v=Journey.begin(Chapter.nearest({area:"road",x:400}));
+  Journey.update(v,m,s,1/60,()=>{});
+  assert.equal(v.stage,"enter");
+  for (let i=0;i<12;i++) Journey.update(v,m,s,1/60,()=>{});
+  assert.ok(Math.abs(m.gaze)<1e-6);
+  v.stage="leave";
+  while(v.progress>0) Journey.update(v,m,s,1/60,()=>{});
+  assert.equal(s.x,400);
+  assert.deepEqual(Traveller.visitPose(m,2,0),Traveller.pose(m,2));
+}

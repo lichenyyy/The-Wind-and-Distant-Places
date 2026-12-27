@@ -161,6 +161,9 @@ const Journey = (() => {
         }
       }
     } else if (v.stage === "enter") {
+      // Finish the swing after braking. Ground position and facing stay
+      // fixed while the traveller takes the short step into the scene.
+      Traveller.atRest(m, dt);
       v.progress = Math.min(1, v.progress + dt / 1.12);
       if (v.progress === 1) {
         v.stage = "stay";
@@ -174,6 +177,7 @@ const Journey = (() => {
       v.time += dt;
       if (spot.kind === "rail" && trainState() === "stopped") remember("train");
     } else {
+      if (v.progress > 0) Traveller.atRest(m, dt);
       v.progress = Math.max(0, v.progress - dt / 0.74);
       if (v.progress === 0) return false;
     }
