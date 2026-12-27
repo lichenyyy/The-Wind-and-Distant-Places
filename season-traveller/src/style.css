@@ -604,13 +604,15 @@ select {
   pointer-events: auto;
 }
 #atlas button[aria-pressed="true"],
-#atlas button:hover,
 #openAtlas:hover,
 #replayOpening:hover,
 #offer:hover,
 #dialogKeys button:hover {
   background: #285955;
   color: #fff7e1;
+}
+@media (hover:hover) {
+  #atlas button:hover {background:#285955;color:#fff7e1}
 }
 #closeMap {
   margin-top: auto;
@@ -1311,7 +1313,7 @@ nav #skySwitch[aria-pressed=true] {color:#fff1c3;background:#176760ed;border-col
 }
 #stopList button:is(:hover,:focus-visible,[aria-current]) small {color:#ffefbd}
 #atlas #stopList button:disabled {opacity:.66;cursor:default}
-#atlas aside>button {padding:.29em .3em}
+#atlas aside>button {padding:.29em .3em;transition:none}
 #atlas aside>button:focus-visible {outline-offset:-2px}
 
 #findPanel {
@@ -1469,7 +1471,10 @@ nav #skySwitch[aria-pressed=true] {color:#fff1c3;background:#176760ed;border-col
 }
 #atlas:has(#explore:not([hidden])) #mapInfo {
   font:500 clamp(12px,1.35cqw,24px)/1.62 var(--serif);
-  padding:.65em .12em;
+  padding:.35em .12em;
+  margin:0;
+  overflow:auto;
+  min-height:0;
 }
 #explore h3 {
   position:sticky;top:0;background:#fdf6e5;
@@ -1494,6 +1499,12 @@ nav #skySwitch[aria-pressed=true] {color:#fff1c3;background:#176760ed;border-col
   gap:.54em;
   text-align:left;
 }
+#atlas #explore .checklist button.suggested {
+  background:#ffe7b7;
+  box-shadow:inset .22em 0 var(--accent);
+}
+#atlas #nearestStop:disabled {opacity:.6;cursor:default}
+#explore .allDone {color:var(--accent);text-align:center;margin:2em 0}
 #explore .checklist b {font-weight:600}
 #explore .checklist i {
   flex:0 0 2.2em;

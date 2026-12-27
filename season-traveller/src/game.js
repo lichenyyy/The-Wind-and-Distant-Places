@@ -126,6 +126,8 @@ let mapping = false,
   worldMap = false,
   circuitMap = false,
   checklist = null,
+  unfinished = false,
+  suggestion = null,
   transition = null;
 const postcards = Postcards.install({
   state:s, places, paint:paintCard, save, download:downloadPNG,
@@ -257,6 +259,8 @@ function listSeason(port) {
 }
 async function mapPage(world, circuit=false, port=null) {
   checklist=port;
+  suggestion=null;
+  $("unfinished").hidden=$("nearestStop").hidden=!port;
   $("mapPage").hidden=!!port;
   $("explore").hidden=!port;
   $("explorePage").setAttribute("aria-pressed",String(!!port));
@@ -276,8 +280,12 @@ async function mapPage(world, circuit=false, port=null) {
   const waiting = !s.together && Tale.canJoin(s) ? "\n时屿在" + Chapter.areas[s.wait.area] + "等候。" : "";
   const tip = visit ? "离开停留点后可换岸。" : "按 1–4 或点地名直达。";
   if (port) {
-    $("mapInfo").textContent="上下滑动清单，点条目指路。\n\n小记需读完对白。寻物每处三件，找齐计一项。";
-    Exploration.render($("explore"),s,port,listSeason,guideTo);
+    $("unfinished").setAttribute("aria-pressed",String(unfinished));
+    suggestion=Exploration.render($("explore"),s,port,listSeason,guideTo,unfinished);
+    $("nearestStop").disabled=!suggestion;
+    $("mapInfo").textContent=suggestion
+      ? "最近 · "+Shores.areas[suggestion.area]+"\n"+suggestion.name+"\n\n点条目指路　G 跟随"
+      : port.name+"已走遍。\n点季节印章查看别处。";
     return;
   }
   if (circuit) {
@@ -306,6 +314,7 @@ function mapOpen(value, world = false) {
   mapping = value;
   panels();
   if (value) {
+    unfinished=false;
     mapPage(world);
     $("closeMap").focus({ preventScroll: true });
   }
@@ -1464,6 +1473,10 @@ addEventListener("keydown", (e) => {
       if (checklist) mapPage(false);
       else listSeason(Shores.port(s.area));
     }
+    if (checklist && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (k==="u") $("unfinished").click();
+      if (k==="n") $("nearestStop").click();
+    }
     if (checklist && ["arrowleft","arrowright"].includes(k)) {
       e.preventDefault();
       const index=Shores.ports.indexOf(checklist)+(k==="arrowleft"?3:1);
@@ -1590,6 +1603,14 @@ $("closeMap").onclick = () => mapOpen(false);
 $("localMap").onclick = () => mapPage(false);
 $("worldMap").onclick = () => mapPage(true);
 $("circuitPage").onclick = () => mapPage(false,true);
+$("unfinished").onclick=()=>{
+  unfinished=!unfinished;
+  mapPage(false,false,checklist);
+  $("unfinished").focus({preventScroll:true});
+};
+$("nearestStop").onclick=()=>{
+  if (mapping && checklist && suggestion) guideTo(suggestion.id,suggestion.action);
+};
 $("explorePage").onclick = () => listSeason(checklist||Shores.port(s.area));
 $("chat").onclick = () => interact("chat");
 $("company").onclick = companion;

@@ -30,7 +30,22 @@ const Exploration=(()=>{
       done:s.toys.includes(toy.start)});
     return {notes,tasks};
   }
-  function render(root,s,port,choose,route) {
+  function nearest(s,items) {
+    const cost=Guide.costsFrom(s);
+    let pick,best=Infinity;
+    for (const item of items) {
+      if (item.done) continue;
+      const d=cost(item.id);
+      const waiting=item.action==="wind" && Wind.byArea.get(item.area).end===item.id;
+      if (d<best || (waiting && d===best && Number.isFinite(d))) {
+        best=d;
+        pick=item;
+      }
+    }
+    return pick;
+  }
+  function render(root,s,port,choose,route,unfinished) {
+    let suggestion;
     root.replaceChildren();
     const el=(tag,cls,label)=>{
       const node=document.createElement(tag);
@@ -49,9 +64,12 @@ const Exploration=(()=>{
       const heading=el("h3","",title);
       heading.append(el("small","",count+" / "+items.length));
       section.append(heading);
+      if (unfinished && count===items.length) section.append(el("p","allDone","✓　"+title+"已集齐"));
       for (const item of items) {
+        if (unfinished && item.done) continue;
         const button=el("button",item.done?"complete":"");
         button.dataset.spot=item.id;
+        if (item===suggestion) button.classList.add("suggested");
         const location=Shores.areas[item.area];
         const status=item.done?"✓":item.count||"○";
         button.append(el("i","",status),el("b","",item.name));
@@ -82,11 +100,13 @@ const Exploration=(()=>{
       button.onclick=()=>choose(p);
       tabs.append(button);
       if (selected) {
+        suggestion=nearest(s,all);
         root.style.setProperty("--accent",p.color);
         column("环湖小记",notes,true);
         column("沿途收藏",tasks,false);
       }
     }
+    return suggestion;
   }
-  return {rows,render};
+  return {rows,render,nearest};
 })();

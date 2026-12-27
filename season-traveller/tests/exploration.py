@@ -39,6 +39,24 @@ with session() as (browser,url):
     assert '5 / 17' in spring.inner_text()
     assert '2/3' in p.locator("#explore").inner_text()
     shot("spring")
+    assert run("suggestion.id==='bridge' && suggestion.action==='note'")
+    tap("#unfinished")
+    assert p.locator("#explore [data-spot]").count()==12
+    assert p.locator("#explore .complete").count()==0
+    assert "5 / 17" in spring.inner_text()
+    assert run("mapInfo.scrollHeight<=mapInfo.clientHeight+1")
+    shot("filtered")
+    key("ArrowRight")
+    assert run("unfinished && checklist.area==='summer' && suggestion.area!=='creek'")
+    key("ArrowLeft")
+    tap("#nearestStop")
+    assert run("!mapping && !following && s.guide==='bridge' && s.guideAction==='note'")
+    key("m")
+    key("l")
+    assert run("!unfinished")
+    key("u")
+    assert run("unfinished")
+    key("u")
     for i,area in enumerate(["road","summer","autumn","winter"]):
         if i:key("ArrowRight")
         tick(2)
@@ -58,7 +76,7 @@ with session() as (browser,url):
     key("q")
     assert run("worldMap && explore.hidden && !circuitMap")
     key("l")
-    tap('.checklist:first-child [data-spot="bridge"]')
+    key("n")
     assert run("!mapping && s.guide==='bridge'")
     assert run("s.guideAction==='note'")
     key("e")
@@ -75,6 +93,8 @@ with session() as (browser,url):
     key("m")
     key("l")
     assert "7 / 17" in spring.inner_text()
+    assert run("suggestion.id==='bridge' && suggestion.action==='find'")
+    assert run("suggestion.count==='2/3'")
     p.locator('#explore .checklist:first-child button').last.focus()
     assert run("""()=>{
       const b=document.activeElement.getBoundingClientRect();
@@ -90,4 +110,31 @@ with session() as (browser,url):
     assert run("checklist.area==='winter'")
     key("Escape")
     assert run("!mapping && s.area==='creek'")
-    print("PASS four shores, 80 goals, touch, keyboard, saved progress, two rewards")
+    # Verify the final page and all four landing ties without persisting fixtures.
+    run("""()=>{
+      for (const toy of Wind.toys) {
+        const pos=Guide.resolve(toy.end,s);
+        const sample={...s,area:pos.area,x:pos.x,flying:[toy.start]};
+        const {notes,tasks}=Exploration.rows(sample,Shores.port(pos.area));
+        const hit=Exploration.nearest(sample,notes.concat(tasks));
+        if(hit.id!==toy.end || hit.action!=="wind")throw Error(toy.name);
+      }
+      s.story.push(...Shores.stops.map(row=>row[1]),...Object.values(Lantern.residents).map(n=>n.id));
+      s.cards.push(...Shores.cards.map(card=>card.name));
+      s.birds=Object.fromEntries(Shores.stamps.map(card=>[card.id,"photo"]));
+      s.finds=Finds.ids.slice();
+      s.rubbings=Rubbings.ids.slice();
+      s.toys=Wind.ids.slice();
+    }""")
+    key("m")
+    key("l")
+    key("u")
+    for i in range(4):
+        assert run("nearestStop.disabled && !suggestion")
+        assert p.locator("#explore .allDone").count()==2
+        key("n")
+        assert run("mapping && !s.guide")
+        key("ArrowRight")
+    shot("complete")
+    tick()
+    print("PASS four shores, 80 goals, filtered touch, nearest walk, paper landings, completion")

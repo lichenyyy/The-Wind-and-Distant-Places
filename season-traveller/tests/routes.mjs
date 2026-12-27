@@ -143,6 +143,7 @@ console.log(
   assert(!state.guide && !state.guideAction);
 }
 let walks=0;
+const starts=new Map();
 const story=["ticketCut","wick","tassel","bamboo"];
 assert.equal(Guide.resolve("fourLights",{story:[]}),undefined);
 assert.equal(Guide.resolve("__proto__",{story}),undefined);
@@ -151,6 +152,9 @@ for (const dest of Guide.places) {
     const [lo,hi]=Chapter.bounds(area);
     for (const x of [lo,(lo+hi)/2,hi]) {
       const current={area,x,guide:dest.id,story,thread:{partner:"unmet"}};
+      const start=area+"@"+x;
+      if (!starts.has(start)) starts.set(start,Guide.costsFrom(current));
+      assert.equal(starts.get(start)(dest.id),Guide.next(current).cost,start+" → "+dest.id);
       const used=new Set();
       while (true) {
         const {step}=Guide.next(current);
@@ -176,7 +180,7 @@ for (const dest of Guide.places) {
     }
   }
 }
-console.log("PASS",walks,"directed walking routes from all twenty areas");
+console.log("PASS",walks,"walking routes and matching forward costs across all twenty areas");
 
 assert.deepEqual(Object.keys(Circuit.stops).sort(),regions.sort());
 for (const area of regions) {

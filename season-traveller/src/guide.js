@@ -56,6 +56,7 @@ const Guide = (() => {
   }
   // Crossing the fade costs about the same time as running 200 units.
   // Propagate minimum remaining costs backward once per chosen destination.
+  const crossing=200;
   let cached, costs;
   function distances(target) {
     if (cached===target) return costs;
@@ -63,13 +64,13 @@ const Guide = (() => {
     costs=new Map();
     const gates=Chapter.gates;
     for (const a of gates)
-      costs.set(a,a.to===target.area?200+Math.abs(a.y-target.x):Infinity);
+      costs.set(a,a.to===target.area?crossing+Math.abs(a.y-target.x):Infinity);
     for (let n=0;n<gates.length;n++) {
       let changed=false;
       for (const a of gates) {
         for (const b of gates) {
           if (a.to!==b.area) continue;
-          const via=200+Math.abs(a.y-b.x)+costs.get(b);
+          const via=crossing+Math.abs(a.y-b.x)+costs.get(b);
           if (via<costs.get(a)) {
             costs.set(a,via);
             changed=true;
@@ -94,7 +95,32 @@ const Guide = (() => {
         best=total;
       }
     }
-    return {target,step};
+    return {target,step,cost:best};
+  }
+  // For a list of destinations, propagate from the walker once. Each gate
+  // has its own landing position, even when two lead into the same area.
+  function costsFrom(s) {
+    const landings=new Map();
+    const pending=[{to:s.area,y:s.x}];
+    landings.set(pending[0],0);
+    for (let i=0;i<pending.length;i++) {
+      const from=pending[i];
+      for (const gate of Chapter.gates) {
+        if (gate.area!==from.to) continue;
+        const cost=landings.get(from)+Math.abs(from.y-gate.x)+crossing;
+        if (cost>=(landings.get(gate)??Infinity)) continue;
+        landings.set(gate,cost);
+        pending.push(gate);
+      }
+    }
+    return id=>{
+      const stop=resolve(id,s);
+      let best=Infinity;
+      if (stop) for (const [gate,cost] of landings) {
+        if (gate.to===stop.area) best=Math.min(best,cost+Math.abs(stop.x-gate.y));
+      }
+      return best;
+    };
   }
   function atStep(route,spot) {
     const {step,target}=route;
@@ -175,5 +201,5 @@ const Guide = (() => {
     }
     g.restore();
   }
-  return { resolve, select, finish, label, next, atStep, steering, describe, choices, places, marker };
+  return { resolve, select, finish, label, next, costsFrom, atStep, steering, describe, choices, places, marker };
 })();
