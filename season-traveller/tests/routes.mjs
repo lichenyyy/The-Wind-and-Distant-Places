@@ -313,3 +313,48 @@ for (const area of regions) {
   }
 }
 console.log("PASS companion at both ends of all twenty maps");
+
+// Hold the direction at an end, or ask a sprinting companion to wait mid-path.
+let impacts = 0, air = 0, idle = 0, ankleJump = 0, kneeJump = 0, slipAtEdge = 0;
+for (const area of regions) {
+  const [lo, hi] = Chapter.bounds(area);
+  for (const face of [-1, 1]) {
+    for (const speed of [170, 330, 398]) {
+      for (const hz of [20, 30, 60, 120]) {
+        const wait = speed === 398;
+        const boundary = face === 1 ? hi : lo;
+        const edge = wait ? (lo + hi) / 2 : boundary;
+        const m = Traveller.create();
+        m.face = face;
+        const s = { x: edge - face * (175 + regions.indexOf(area)*8.31) };
+        for (let i=0; i<3*hz && face*(edge-s.x) > 0; i++)
+          Traveller.move(m, s, 1/hz, face, speed > 170, hi, lo, speed);
+        if (!wait) assert.equal(s.x, edge);
+        const mark = s.x;
+        impacts++;
+        let last = Traveller.pose(m, 0);
+        let airborne = last.legs.every(l => !l.planted);
+        for (let j = 1; j <= hz/2; j++) {
+          Traveller.move(m, s, 1/hz, wait ? 0 : face, !wait, wait ? mark : hi, wait ? mark : lo, speed);
+          assert.equal(s.x, mark);
+          const p = Traveller.pose(m, 0);
+          if (airborne) air = Math.max(air, j / hz);
+          airborne = airborne && p.legs.every(l => !l.planted);
+          if (m.state !== "idle") idle = Math.max(idle, j / hz);
+          for (const [k, l] of p.legs.entries()) {
+            const prev = last.legs[k];
+            if (prev.planted && l.planted)
+              slipAtEdge = Math.max(slipAtEdge, Math.abs(l.anchor - prev.anchor));
+            ankleJump = Math.max(ankleJump, Math.hypot(l.x-prev.x, l.y-prev.y)*hz);
+            kneeJump = Math.max(kneeJump, Math.hypot(l.kx-prev.kx, l.ky-prev.ky)*hz);
+          }
+          last = p;
+        }
+        assert.equal(m.state, "idle");
+      }
+    }
+  }
+}
+console.log("Boundary test", impacts, air, idle, ankleJump, kneeJump, slipAtEdge);
+assert.ok(air <= 0.101 && idle < 0.245 && slipAtEdge < 1e-6);
+assert.ok(ankleJump < 700 && kneeJump < 430);

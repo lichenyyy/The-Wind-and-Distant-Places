@@ -102,14 +102,18 @@ const Traveller = (() => {
         m.restart = { legs, support, landing, time: 0, travel: 0 };
         m.settle = null;
       }
-      if (!target && m.amount && !m.settle && m.speed < 155) {
+      // At a path end or a fixed waiting mark there is no distance left
+      // to advance the swing. Let the boot land while the torso slows.
+      const blocked = m.face > 0 ? s.x >= limit : s.x <= first;
+      if (!target && m.amount && !m.settle && (blocked || m.speed < 155)) {
         // A moving foot returns first. Hold the loaded boot at its actual
         // ground coordinate until the other foot can take the weight.
         const { legs } = pose(m, 0);
-        const score = l => (l.planted ? 0 : 64) + l.sole * 6 + Math.abs(l.anchor - m.speed ** 2 / 4520);
+        const coast = blocked ? 0 : m.speed ** 2 / 4520;
+        const score = l => (l.planted ? 0 : 64) + l.sole * 6 + Math.abs(l.anchor - coast);
         const support = score(legs[0]) <= score(legs[1]) ? 0 : 1;
         m.settle = { legs, support, time: 0, travel: 0,
-          duration: 0.075 + 0.12 * m.amount };
+          duration: 0.075 + (blocked ? 0.165 : 0.12) * m.amount };
         m.restart = null;
       }
       const prev = m.speed;
@@ -157,7 +161,7 @@ const Traveller = (() => {
       }
       m.amount = towards(
         m.amount,
-        clamp(m.speed / 130),
+        blocked ? 0 : clamp(m.speed / 130),
         h * (target ? 7.5 : 5.6),
       );
       if (!m.speed && !m.amount && (!m.settle || m.settle.time >= m.settle.duration)) {
