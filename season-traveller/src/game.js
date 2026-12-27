@@ -338,6 +338,9 @@ function travel(gate) {
 function crossing(dt) {
   const trip = transition,
     gate = trip.gate;
+  // Settle at the entrance during the fade. In particular, a slow or
+  // failed load must not leave a running pose frozen above the old path.
+  if (!trip.moved) Traveller.stopAtMark(motion,s,dt);
   trip.time += dt;
   if (trip.time >= 0.32 && !trip.moved) {
     trip.time = 0.32;
@@ -1444,7 +1447,8 @@ function tick(now) {
       }
     }
     if (d || following || watching?.id !== alertAnimal) watching=null;
-    if (watching) Traveller.watch(motion,s,dt,watching.x);
+    if (transition) Traveller.stopAtMark(motion,s,dt);
+    else if (watching) Traveller.watch(motion,s,dt,watching.x);
     else {
       const [first, last] = Chapter.bounds(s.area);
       Traveller.move(motion,s,dt,d,keys.has("shift"),last,first);

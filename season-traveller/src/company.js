@@ -24,7 +24,7 @@ const Company = (() => {
         if (step.state === "idle" && step.idle > 0.32 &&
             Math.abs(s.x - walker.x) > 20 && facing !== step.face)
           step.turn = 0.001;
-        Traveller.move(step, walker, dt, 0, false, walker.x, walker.x);
+        Traveller.stopAtMark(step,walker,dt);
         depth *= Math.exp(-10 * dt);
       }
       return;

@@ -219,6 +219,9 @@ const Traveller = (() => {
       if (settled && !turn) m.attention = towards(m.attention,1,h*2.6);
     }
   }
+  function stopAtMark(m, s, dt) {
+    move(m, s, dt, 0, false, s.x, s.x);
+  }
   function atRest(m, dt) {
     // Keep the visit's gaze independent of the free-roaming idle timer.
     m.gaze = towards(m.gaze, 0, dt * 5);
@@ -1169,5 +1172,5 @@ const Traveller = (() => {
     const ready = settle ? ease((settle.time / settle.duration - 0.91) / 0.09) : 1;
     return Math.min(0.24 + 0.76 * ready, ease((0.435 - Math.abs(progress - 0.5)) / 0.415));
   }
-  return { create, move, watch, atRest, pose, visitPose, footprint, silhouette, draw, peony, prepare, turnFront, contacts, blink, eyelid, climate, exhale };
+  return { create, move, watch, stopAtMark, atRest, pose, visitPose, footprint, silhouette, draw, peony, prepare, turnFront, contacts, blink, eyelid, climate, exhale };
 })();

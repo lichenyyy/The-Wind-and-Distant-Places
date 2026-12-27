@@ -459,3 +459,27 @@ for (const sign of [-1,1]) {
   assert.equal(s.x,400);
   assert.deepEqual(Traveller.visitPose(m,2,0),Traveller.pose(m,2));
 }
+
+// A slow area load keeps the source mark. A failed trip should be safe
+// to reverse with no residual speed once the 320 ms fade has completed.
+let approachesHeld=0;
+for(const gate of Chapter.gates) for(const hz of [15,30,60,120]) {
+  for(const face of [-1,1]) {
+    const [first,last]=Chapter.bounds(gate.area);
+    const m=Traveller.create(), s={x:1000};
+    m.face=face;
+    Traveller.move(m,s,.8,face,true,3920);
+    s.x=gate.x;
+    for(let i=0;i<Math.ceil(.32*hz);i++){
+      Traveller.stopAtMark(m,s,1/hz);
+      assert.equal(s.x,gate.x);
+    }
+    assert.equal(m.state,"idle");
+    assert.ok(Traveller.pose(m,0).legs.every(l=>l.planted));
+    const away=gate.x<(first+last)/2?1:-1;
+    Traveller.move(m,s,.5,away,false,last,first);
+    assert.ok((s.x-gate.x)*away>30);
+    approachesHeld++;
+  }
+}
+console.log("PASS",approachesHeld,"settled gate approaches and returns");
