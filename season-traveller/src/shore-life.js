@@ -166,16 +166,42 @@ const ShoreLife = (() => {
     puff(g,128,355,63,.36+.1*sin(t*3.6));
     for (let i=0;i<6;i++) puff(g,950+i*94,40+23*cos(i+t),61,.12+.08*sin(t+i));
   }
-  function pool(g,t) {
-    cascade(g,1703,391,-56,117,t);
+  function vapour(g,t) {
     for (let i=0;i<25;i++) {
       const u=(i*.618034+t*.142)%1;
       const x=615+(i*397)%1050+36*u+24*sin(t*.53+i);
       const y=535-138*u-31*(i%2);
       puff(g,x,y,39+90*u,.14*sin(u*PI));
     }
+  }
+  // The hot spring drifts less than two world pixels per update. Cache only
+  // its soft vapour. Moving the camera still moves the layer on every frame.
+  let steamLayer,steamFrame;
+  function pool(g,t,onScreen) {
+    if (onScreen(1703)) cascade(g,1703,391,-56,117,t);
+    const supported=typeof OffscreenCanvas!=="undefined";
+    if (supported && steamLayer===undefined) {
+      try {
+        steamLayer=new OffscreenCanvas(468,120).getContext("2d");
+      } catch { steamLayer=null; }
+    }
+    if (supported && steamLayer && !steamLayer.isContextLost?.()) {
+      const frame=Math.floor(t*20);
+      if (frame!==steamFrame) {
+        steamLayer.setTransform(1/3,0,0,1/3,-150,-76);
+        steamLayer.clearRect(450,228,1404,360);
+        vapour(steamLayer,frame/20);
+        steamFrame=frame;
+      }
+      g.globalAlpha=1;
+      g.drawImage(steamLayer.canvas,450,228,1404,360);
+    } else {
+      steamFrame=undefined;
+      vapour(g,t);
+    }
     g.globalCompositeOperation="lighter";
-    for (const [x,y] of [[274,161],[541,264],[1996,363]]) puff(g,x,y,66,.33+.09*sin(x+t*2));
+    for (const [x,y] of [[274,161],[541,264],[1996,363]])
+      if (onScreen(x)) puff(g,x,y,66,.33+.09*sin(x+t*2));
   }
   function butterflies(g,t) {
     for (let i=0;i<7;i++) {
@@ -266,7 +292,7 @@ const ShoreLife = (() => {
         g.globalCompositeOperation="lighter";
         puff(g,1410,171,100,.23+.045*cos(t));
         break;
-      case "onsen": pool(g,t); break;
+      case "onsen": pool(g,t,onScreen); break;
       case "ferry":
         flock(g,t,false);
         if (onScreen(1886)) chimney(g,1886,248,t,false,steam);
