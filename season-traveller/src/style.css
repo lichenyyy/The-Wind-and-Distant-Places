@@ -971,6 +971,12 @@ main { width:min(100vw,177.77777vh); width:min(100vw,177.77777dvh); }
   #toast {font-size:1.85cqw}
 }
 
+#controls #moment {
+  color:#fff3cb;
+  background:#834622;
+  border:1px solid #f4cb79;
+}
+#controls #moment:hover {background:#9c5328}
 #controls #scenic {
   background: #eff3ce;
   color: #213b34;

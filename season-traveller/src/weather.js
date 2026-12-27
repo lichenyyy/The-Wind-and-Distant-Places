@@ -280,5 +280,5 @@ const Weather = (() => {
       g.restore();
     }
   }
-  return { paint, landmarks, step, tracks, rim };
+  return { paint, landmarks, step, tracks, rim, spark };
 })();

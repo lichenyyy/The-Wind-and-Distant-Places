@@ -15,6 +15,13 @@ const Company = (() => {
   }
   function update(s, v, dt, leader) {
     if (!s.together) return;
+    // While posing for a photograph, choose the braking direction often
+    // enough to avoid repeatedly overshooting the mark at 15-20 Hz.
+    if (v && dt>1/60) {
+      const steps=Math.ceil(dt*60);
+      for (let i=0;i<steps;i++) update(s,v,dt/steps,leader);
+      return;
+    }
     const diff = s.x - walker.x;
     const [first, last] = Chapter.bounds(s.area);
     const walking = leader && leader.speed > 0 && !v;

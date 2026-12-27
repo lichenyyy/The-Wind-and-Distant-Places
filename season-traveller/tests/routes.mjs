@@ -235,3 +235,22 @@ for (const dest of Guide.places) {
   }
 }
 console.log("PASS",approaches,"guided approaches with braking at 80 ms");
+// The partner's feet and shadow must remain planted while the vista replays.
+for (const card of Shores.stamps) {
+  const spot=Guide.resolve(card.id,{});
+  for (const dt of [0.08,1/15,1/20,1/30,1/60,1/120]) {
+    for (const delta of [-135,-50,50,135]) {
+      const state={together:true,x:spot.x,area:spot.area,wait:{area:spot.area,x:spot.x+delta}};
+      Company.join(state);
+      const pose={stage:"stay",spot,pose:1};
+      for(let i=0;i<Math.ceil(3/dt);i++)Company.update(state,pose,dt);
+      const x=state.wait.x;
+      assert(Math.abs(x-spot.x-64)<3.1,[card.id,dt,delta,x]);
+      for(let i=0;i<Math.ceil(5/dt);i++) {
+        Company.update(state,pose,dt);
+        assert.equal(state.wait.x,x,[card.id,dt,delta].join(" "));
+      }
+    }
+  }
+}
+console.log("PASS 96 companion positions held steady at four vistas");

@@ -1137,10 +1137,20 @@ function leave() {
   $("story").hidden = true;
   $("visit").classList.remove("quiet");
 }
+function playMoment() {
+  if (!Moments.label(visit) || paused || photoMode || panorama || mapping || reading || transition) return;
+  visit.moment=visit.time;
+  draw();
+}
+$("moment").onclick=playMoment;
 function story() {
   const { stage, spot, time, accept, gift } = visit;
   const kind = spot.kind,
     stay = stage === "stay";
+  const moment=Moments.label(visit);
+  setHidden($("moment"),!moment);
+  if (moment && $("moment").lastElementChild.textContent!==moment)
+    $("moment").lastElementChild.textContent=moment;
   const scenic = stay && Panorama.views[spot.id];
   setHidden($("scenic"),!scenic);
   if (scenic && !pendingPanorama) {
@@ -1589,8 +1599,9 @@ addEventListener("keydown", (e) => {
     advance(true);
     return;
   }
-  if (k==="x" && !e.metaKey && !e.ctrlKey && !e.altKey && !visit) {
-    if (Wildlife.byArea.has(s.area)) whistle();
+  if (k==="x" && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    if (visit) playMoment();
+    else if (Wildlife.byArea.has(s.area)) whistle();
     else callToy();
     return;
   }
