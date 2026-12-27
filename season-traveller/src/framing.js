@@ -9,7 +9,7 @@ const Framing = (() => {
     const touches=new Map();
     const clip=(n,limit)=>Math.max(0,Math.min(n,limit));
     const focus=by("focusShot");
-    let source=null,subject,x=0,y=0,zoom=1;
+    let source=null,subject,render,x=0,y=0,zoom=1;
     function compose() {
       if (!source || !subject?.name) return;
       const {left,right,top,bottom}=subject.compose||subject;
@@ -24,9 +24,16 @@ const Framing = (() => {
       if (!source) return;
       x=clip(x,1280-1280/zoom);
       y=clip(y,720-720/zoom);
-      const scale=source.width/1280;
-      ctx.drawImage(source,x*scale,y*scale,source.width/zoom,source.height/zoom,
-        0,0,paper.width,paper.height);
+      if (render && zoom > 1) {
+        // Draw the frozen scene through a tighter lens. Keep the original
+        // snapshot for reset and for panoramas, which use a different camera.
+        ctx.save();
+        try { render(ctx, {x,y,zoom}); } finally { ctx.restore(); }
+      } else {
+        const scale=source.width/1280;
+        ctx.drawImage(source,x*scale,y*scale,source.width/zoom,source.height/zoom,
+          0,0,paper.width,paper.height);
+      }
       label.textContent=Number(zoom.toFixed(2))+"×";
       by("zoomOut").disabled=zoom===1;
       by("zoomIn").disabled=zoom===3;
@@ -39,8 +46,9 @@ const Framing = (() => {
       const text=subject.tip || subject.name+(complete?"已入镜":"未拍全")+"　·　C 构图";
       if (focus.lastElementChild.textContent!==text) focus.lastElementChild.textContent=text;
     }
-    function open(image,target) {
+    function open(image,target,paint) {
       source=image;
+      render=paint;
       subject=target;
       holder.hidden=false;
       paper.width=image.width;
@@ -50,6 +58,7 @@ const Framing = (() => {
     }
     function close() {
       source=null;
+      render=null;
       subject=null;
       focus.hidden=true;
       touches.clear();

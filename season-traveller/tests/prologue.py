@@ -200,6 +200,7 @@ with session() as (browser, url):
     tap('skipIntro')
     compare_landing(low)
     assert page.evaluate("""() => {
+        const book=document.getElementById("book");
         const b=book.getBoundingClientRect();
         return book.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
     }""")

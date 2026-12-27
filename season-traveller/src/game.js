@@ -767,6 +767,18 @@ const framing = Framing.install();
 function photoFrame() {
   return framing.frame() || (panorama ? panoramaCanvas : c);
 }
+function soloPortrait() {
+  if (panorama || visit || transition || s.together) return;
+  const x = s.x - cam;
+  const ground = s.area === "creek" ? 652 : 616;
+  const left = x - 52, right = x + 52;
+  // Leave a little more room in front of the traveler's gaze.
+  return {
+    name: "寻枝", left, right, top: ground - 137, bottom: ground + 2,
+    compose: { left: left + motion.face * 26, right: right + motion.face * 26,
+      top: ground - 145, bottom: ground + 4 },
+  };
+}
 function photoSubject() {
   if (panorama) return Birds.subject(panorama);
   if (!art.crew) return;
@@ -875,7 +887,7 @@ function setPhoto(v) {
   draw();
   if (v) {
     const animal=!panorama && !visit && Wildlife.subject(alertAnimal,cam);
-    const group=photoSubject();
+    const group=photoSubject() || soloPortrait();
     if (animal) {
       const ground=s.area==="creek"?652:616;
       const left=Math.min(animal.left,group?.left??s.x-cam-25);
@@ -883,7 +895,8 @@ function setPhoto(v) {
       animal.compose={left,right,top:Math.min(animal.top,group?.top??ground-132),
         bottom:Math.max(animal.bottom,group?.bottom??ground)};
     }
-    framing.open(panorama ? panoramaCanvas : c,animal || group);
+    framing.open(panorama ? panoramaCanvas : c, animal || group,
+      panorama ? null : renderWorld);
   }
 }
 async function enterPanorama() {
@@ -1335,17 +1348,7 @@ function draw() {
     return;
   }
   if (opening) return opening.paint();
-  const backdrop=Skies.background(s.area,art[s.area],skyAmount);
-  Spring.draw(
-    g,
-    art,
-    cam,
-    sim,
-    { ...s, skyAmount, backdrop, flight, alertAnimal, social: listening ? socialClock : 0, clean: photoMode, still: reducedMotion.matches },
-    motion,
-    visit,
-  );
-  Skies.foreground(g,s.area,reducedMotion.matches?0:sim,cam,skyAmount,!!backdrop);
+  renderWorld(g);
   if (s.guide && !photoMode && !visit && !transition) {
     const route=Guide.next(s);
     if (route) Guide.marker(g,route,cam,s,reducedMotion.matches?0:sim);
@@ -1358,6 +1361,21 @@ function draw() {
     g.textAlign = "left";
     g.fillText("素材缺失：" + errors.join(", "), 15, 21);
   }
+}
+function renderWorld(ctx, crop = null) {
+  const backdrop=Skies.background(s.area,art[s.area],skyAmount);
+  Spring.draw(
+    ctx,
+    art,
+    cam,
+    sim,
+    { ...s, skyAmount, backdrop, flight, alertAnimal, social: listening ? socialClock : 0, clean: photoMode, still: reducedMotion.matches },
+    motion,
+    visit,
+    null,
+    crop,
+  );
+  Skies.foreground(ctx,s.area,reducedMotion.matches?0:sim,cam,skyAmount,!!backdrop,crop);
 }
 function tick(now) {
   const elapsed = last ? (now - last) / 1000 : 0;

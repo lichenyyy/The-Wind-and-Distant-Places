@@ -206,11 +206,12 @@ const Skies = (() => {
     }
     return cached.bitmap;
   }
-  function foreground(g,area,t,cam,amount,baked=false) {
+  function foreground(g,area,t,cam,amount,baked=false,crop=null) {
     if (!amount) return;
     const i=season(area);
     g.save();
-    g.setTransform(g.canvas.width/1280,0,0,g.canvas.height/720,0,0);
+    const scale = g.canvas.width / 1280 * (crop?.zoom ?? 1);
+    g.setTransform(scale, 0, 0, scale, -(crop?.x ?? 0)*scale, -(crop?.y ?? 0)*scale);
     g.globalAlpha=amount;
     if (!baked) tint(g,i,1280);
     if (i<2 && area!=="grotto" && area!=="glasshouse") rain(g,t,cam,i===1,false);

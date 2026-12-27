@@ -419,7 +419,7 @@ const Spring = (() => {
     const image = panorama?.image;
     if (image) {
       const k = panorama.scale, x = cam * k;
-      if (Number.isInteger(x)) {
+      if (Number.isInteger(x) || g.getTransform().a !== k) {
         g.drawImage(image, x, 0, W*k, H*k, 0, 0, W, H);
       } else {
         // Below the last verge and bench the path is opaque. Keep boots,
@@ -681,11 +681,13 @@ const Spring = (() => {
       }
     }
   }
-  function draw(ctx, images, cam, t, s, motion, v = null, lens = null) {
+  function draw(ctx, images, cam, t, s, motion, v = null, lens = null, crop = null) {
     g = ctx;
     art = images;
     const scale = g.canvas.width / W;
-    g.setTransform(scale, 0, 0, scale, 0, 0);
+    const zoom = crop?.zoom ?? 1;
+    const raster = scale * zoom;
+    g.setTransform(raster, 0, 0, raster, -raster * (crop?.x ?? 0), -raster * (crop?.y ?? 0));
     if (lens) {
       g.translate(640, 360);
       g.scale(lens.zoom, lens.zoom);
@@ -735,7 +737,7 @@ const Spring = (() => {
     if (v?.lastNight) {
       const night = v.zoom * (1 - Journey.ease((v.clock - 11.9) / 2.1));
       g.save();
-      g.setTransform(scale, 0, 0, scale, 0, 0);
+      g.setTransform(raster, 0, 0, raster, -raster * (crop?.x ?? 0), -raster * (crop?.y ?? 0));
       g.globalAlpha = night;
       const sky = g.createLinearGradient(0, 0, 0, H);
       sky.addColorStop(0, "#0a1941df");
