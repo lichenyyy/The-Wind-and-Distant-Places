@@ -772,10 +772,11 @@ function soloPortrait() {
   if (panorama || visit || transition || s.together) return;
   const x = s.x - cam;
   const ground = s.area === "creek" ? 652 : 616;
-  const left = x - 52, right = x + 52;
+  const margin = Traveller.silhouette(motion);
+  const left = x + Math.min(-52, margin.left), right = x + Math.max(52, margin.right);
   // Leave a little more room in front of the traveler's gaze.
   return {
-    name: "寻枝", left, right, top: ground - 137, bottom: ground + 2,
+    name: "寻枝", left, right, top: ground - 137, bottom: ground + margin.bottom,
     compose: { left: left + motion.face * 26, right: right + motion.face * 26,
       top: ground - 145, bottom: ground + 4 },
   };
@@ -792,10 +793,19 @@ function photoSubject() {
     return {x:p.x/scale,y:p.y/scale};
   };
   const a=position(s.x,616-(visit?.depth||0)*(visit?.spot.depth||0));
-  const b=position(meeting?3537:s.wait.x,meeting?580:Company.walkingGround(s.wait.x-s.x));
-  const k=matrix.a/scale;
-  const target={name:"双人合照",left:Math.min(a.x,b.x)-25*k,right:Math.max(a.x,b.x)+25*k,
-    top:Math.min(a.y-132*k,b.y-136*k),bottom:Math.max(a.y,b.y)};
+  const stage = !meeting && Company.staging(s, visit);
+  const b = meeting ? position(3537,580) : position(s.wait.x,stage.ground);
+  const k = matrix.a/scale;
+  const hero = Traveller.silhouette(motion);
+  const friend = Traveller.silhouette(Company.motion, true);
+  // Leave room for seated legs and the raised ticket at the station.
+  const extra = visit?.pose ? 52 : 0;
+  const reach = meeting ? 64 : stage.p ? 54 : 0;
+  const target = { name:"双人合照",
+    left: Math.min(a.x + Math.min(hero.left,-extra)*k, b.x + Math.min(friend.left,-reach)*k),
+    right: Math.max(a.x + Math.max(hero.right,extra)*k, b.x + Math.max(friend.right,reach)*k),
+    top: Math.min(a.y + hero.top*k, b.y + friend.top*k),
+    bottom: Math.max(a.y + hero.bottom*k, b.y + friend.bottom*k) };
   if (target.left>=0 && target.right<=1280 && target.top>=0 && target.bottom<=720)
     return target;
 }

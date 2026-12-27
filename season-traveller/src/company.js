@@ -266,6 +266,22 @@ const Company = (() => {
   function walkingGround(delta) {
     return 595 - (depth ?? avoid(delta));
   }
+  function staging(s, v) {
+    const delta = s.wait.x - s.x;
+    const kind = v?.spot.kind,
+      paired = s.together && v;
+    const facing = paired && ["vista", "look", "summit", "pier", "rail"].includes(kind);
+    const tea = paired && kind === "tea";
+    const sit = paired && (kind === "seat" || tea);
+    const repairBoat = paired && kind === "boat";
+    const p = repairBoat
+      ? v.pose * (1 - ease((v.clock - 4.2) / 1.15))
+      : sit || facing
+        ? v.pose
+        : 0;
+    const ground = walkingGround(delta) + p * (21 - (v?.spot.depth || 0) - (tea ? 4 : 0));
+    return { ground, facing, tea, sit, repairBoat, p };
+  }
   function draw(g, art, cam, t, s, v, shadow) {
     if (!art.crew || s.print || v?.spot.id === "letter") return;
     const im = art.crew;
@@ -282,22 +298,10 @@ const Company = (() => {
     }
     if (!Tale.canJoin(s) || (!s.together && s.wait.area !== s.area))
       return;
-    const x = s.wait.x - cam,
-      delta = s.wait.x - s.x;
+    const x = s.wait.x - cam;
     if (x < -110 || x > 1390) return;
     const m = step;
-    const kind = v?.spot.kind,
-      paired = s.together && v;
-    const facing = paired && ["vista", "look", "summit", "pier", "rail"].includes(kind);
-    const tea = paired && kind === "tea";
-    const sit = paired && (kind === "seat" || tea);
-    const repairBoat = paired && kind === "boat";
-    const p = repairBoat
-      ? v.pose * (1 - ease((v.clock - 4.2) / 1.15))
-      : sit || facing
-        ? v.pose
-        : 0;
-    const ground = walkingGround(delta) + p * (21 - (v?.spot.depth || 0) - (tea ? 4 : 0));
+    const { ground, facing, tea, sit, repairBoat, p } = staging(s, v);
     const gait = p < 1 && Traveller.pose(m, t);
     const pressure = gait ? gait.weight * (1 - p) * (1 - Traveller.turnFront(m.turn)) : 0;
     shadow(x + 7, ground, 40, 6, 0.48 - pressure * 0.21);
@@ -403,5 +407,5 @@ const Company = (() => {
     sprite(g, art.crew, [1265, 564, 142, 450], 0, 0, 86 + nod, 0.5);
     g.restore();
   }
-  return { join, update, walkingGround, draw, master, child, get motion() { return step; } };
+  return { join, update, walkingGround, staging, draw, master, child, get motion() { return step; } };
 })();

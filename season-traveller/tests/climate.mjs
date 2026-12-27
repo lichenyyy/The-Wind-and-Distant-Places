@@ -88,9 +88,9 @@ assert.ok(trace("autumn",0.8).angles.some((a,i) => a !== sea[i]));
 console.log("PASS", samples, "wind samples, paired breaths, still views and portraits");
 
 // Measure the painted eye and hat with the same affine transforms as Canvas.
-function gazeTrace(run, hz, face) {
+function painter(sample) {
   let mat = [1,0,0,1,0,0];
-  const frames = [], stack = [];
+  const stack = [];
   function transform(a,b,c,d,x,y) {
     const [A,B,C,D,X,Y]=mat;
     mat=[A*a+C*b,B*a+D*b,A*c+C*d,B*c+D*d,A*x+C*y+X,B*x+D*y+Y];
@@ -102,13 +102,18 @@ function gazeTrace(run, hz, face) {
     scale(x,y) {transform(x,0,0,y,0,0);},
     translate(x,y) {transform(1,0,0,1,x,y);},
     rotate(r) {const a=Math.cos(r), b=Math.sin(r); transform(a,b,-b,a,0,0);},
-    drawImage(im,u,v,w,h,x,y) {
-      if (x===168 && y===6) frames.push([...point(297.2,94.1),...point(267,12)]);
-    },
+    drawImage(im,u,v,w,h,x,y,dw,dh) { sample(point,x,y,dw,dh); },
     createLinearGradient(){return {addColorStop(){}};},
-    setLineDash(){},fillRect(){},beginPath(){},fill(){},stroke(){},moveTo(){},lineTo(){},clip(){},
+    roundRect(){},setLineDash(){},fillRect(){},beginPath(){},fill(){},stroke(){},moveTo(){},lineTo(){},clip(){},
     quadraticCurveTo(){},bezierCurveTo(){},closePath(){},ellipse(){},arc(){},
   };
+  return {g,stack};
+}
+function gazeTrace(run, hz, face) {
+  const frames = [];
+  const {g,stack}=painter((point,x,y)=>{
+    if (x===168 && y===6) frames.push([...point(297.2,94.1),...point(267,12)]);
+  });
   const m=Traveller.create(), s={x:1500,area:"road"};
   m.face=face;
   for(let i=0;i<3*hz;i++) {
@@ -138,3 +143,38 @@ for (const fast of [false,true]) for (const hz of [30,60,120]) {
   assert.ok(speed < (fast?47:12) && acceleration < (fast?1150:230));
   console.log("Sight",fast,hz,...values.map(n=>n.toFixed(3)));
 }
+
+// Check the transformed sprite corners at walk, run, turn and rest.
+function envelope(partner,face,run) {
+  let bounds, maximum=0, frames=0;
+  const {g,stack}=painter((point,x,y,dw,dh)=>{
+    for (const i of [x,x+dw]) for (const j of [y,y+dh]) {
+      const [px,py]=point(i,j);
+      maximum=Math.max(maximum,bounds.left-px,px-bounds.right,bounds.top-py,py-bounds.bottom);
+    }
+    frames++;
+  });
+  const s={x:1500,area:"winter",together:true,wait:{x:1450,area:"winter"},
+    story:["meet"],thread:{partner:"walking"},clean:true};
+  Company.join(s);
+  const m=partner?Company.motion:Traveller.create();
+  m.face=face;
+  for(let i=0;i<480;i++) {
+    const dir = i < 120 ? face : i < 180 ? 0 : i < 240 ? face : i<410 ? -face : 0;
+    Traveller.move(m,s,1/120,dir,run,3920,80,partner?398:330);
+    bounds=Traveller.silhouette(m,partner);
+    g.save();
+    if(partner) {
+      g.translate(0,-Company.walkingGround(s.wait.x-s.x));
+      Company.draw(g,{crew:{naturalHeight:2044}},s.wait.x,i/120,s,null,()=>{});
+    } else {
+      g.translate(0,-616);
+      Traveller.draw(g,{naturalWidth:1752,naturalHeight:1472},0,m,i/120,()=>{},null,false,true,s);
+    }
+    g.restore();
+    assert.equal(stack.length,0);
+  }
+  assert.ok(frames>480 && maximum < 1e-6);
+}
+for(const p of [false,true])for(const run of [false,true])for(const face of [-1,1])envelope(p,face,run);
+console.log("PASS 3840 mirrored protagonist and companion frames within portrait bounds");

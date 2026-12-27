@@ -895,6 +895,25 @@ const Traveller = (() => {
     }
     return p;
   }
+  // Photo bounds in logical pixels relative to the ground. Keep room for
+  // the hat ribbon, hands and pack, then include both rotated boot sprites.
+  function silhouette(m, partner = false) {
+    const { legs, weight, run } = pose(m, 0);
+    const upper = partner ? 25 + weight * (13 + 10 * run) :
+      37 + weight * (2 + 4 * run);
+    let left = -upper, right = upper;
+    for (const leg of legs) {
+      const c = Math.cos(leg.pitch), s = Math.sin(leg.pitch);
+      const x = leg.x;
+      const heel = partner ? -6 : -6.37, toe = partner ? 16 : 13.29;
+      const top = partner ? -7 : -8.19, base = partner ? 6 : 7.83;
+      const min = x + heel * c - Math.max(top * s, base * s);
+      const max = x + toe * c - Math.min(top * s, base * s);
+      left = Math.min(left, min * m.face, max * m.face);
+      right = Math.max(right, min * m.face, max * m.face);
+    }
+    return { left, right, top: partner ? -138 : -133, bottom: 4 };
+  }
   function contacts(shadow, p, x, ground, face, scale, visibility) {
     if (visibility <= 0.01) return;
     for (const foot of p.legs) {
@@ -1097,5 +1116,5 @@ const Traveller = (() => {
   function turnFront(progress) {
     return ease((0.435 - Math.abs(progress - 0.5)) / 0.415);
   }
-  return { create, move, atRest, pose, visitPose, draw, peony, prepare, turnFront, contacts, blink, eyelid, climate, exhale };
+  return { create, move, atRest, pose, visitPose, silhouette, draw, peony, prepare, turnFront, contacts, blink, eyelid, climate, exhale };
 })();
