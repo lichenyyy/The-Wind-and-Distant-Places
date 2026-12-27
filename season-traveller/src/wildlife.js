@@ -54,9 +54,66 @@ const Wildlife=(()=>{
     g.drawImage(image,f.u,f.v,f.w,f.h,-f.width/2,-f.height+breath,f.width,f.height-breath);
     g.restore();
   }
-  function journal(s,entry,route) {
+  // Each print uses the player's four stored 16:9 frames, with the resting
+  // pose in the margin for comparison with the animal in the photograph.
+  function album(photos,sheet) {
+    const page=document.createElement("canvas");
+    page.width=1600;page.height=1920;
+    const g=page.getContext("2d");
+    const text=(value,x,y,size,ink,bold=false)=>{
+      g.fillStyle=ink;
+      g.font=(bold?"bold ":"")+size+'px "Noto Serif CJK SC",SimSun,serif';
+      g.fillText(value,x,y);
+    };
+    g.fillStyle="#faf6e9";g.fillRect(0,0,1600,1920);
+    g.fillStyle="#285348";g.fillRect(0,0,1600,18);
+    g.fillStyle="#b08c52";g.fillRect(0,22,1600,3);
+    text("小路生灵",92,151,82,"#214840",true);
+    text("寻枝的四季手账",1114,126,32,"#355b51",true);
+    text("风与远方    /    四季湖",1114,171,26,"#775d3a");
+    for (let i=0;i<4;i++) Passport.seal(g,i,578+98*i,119,40,true);
+    for (const [i,animal] of animals.entries()) {
+      const {area,name,note}=animal;
+      const port=Shores.ports[i],ink=port.color;
+      const y=218+410*i;
+      const photoX=i%2?859:88, x=i%2?97:814;
+      g.save();
+      g.strokeStyle="#aa8b5e95";g.lineWidth=2;
+      g.setLineDash([6,10]);
+      g.beginPath();g.moveTo(87,y);g.lineTo(1513,y);g.stroke();
+      g.translate(photoX+328,y+205);
+      g.rotate(i%2?.016:-.016);
+      g.shadowColor="#553c2250";g.shadowBlur=14;g.shadowOffsetY=5;
+      g.fillStyle="white";g.fillRect(-332,-191,664,382);
+      g.shadowColor="transparent";
+      g.drawImage(photos[i],-320,-180,640,360);
+      for (const dir of [-1,1]) {
+        g.save();g.translate(313*dir,-165*dir);g.rotate(.73);
+        g.fillStyle=ink+"8c";g.fillRect(-54,-16,108,32);g.restore();
+      }
+      g.restore();
+      text("0"+(i+1)+"     "+port.name+"  /  "+Shores.areas[area],x,y+73,28,ink,true);
+      text(name,x,y+151,49,"#243f36",true);
+      const [u,v,w,h]=animal.frames[0];
+      const k=Math.min(197/w,136/h);
+      g.drawImage(sheet,u,v,w,h,x+558-w*k/2,y+170-h*k,w*k,h*k);
+      let line="",row=0;
+      for (const c of note) {
+        line+=c;
+        if ("。，".includes(c) && (line.length>=12 || c==="。")) {
+          text(line,x,y+227+row*48,31,"#554430");
+          line="";row++;
+        }
+      }
+      if (line) text(line,x,y+227+row*48,31,"#554430");
+    }
+    g.fillStyle="#285348";g.fillRect(86,1867,1428,3);
+    return page;
+  }
+  function journal(s,entry,route,load,download) {
     const chapter=entry("小路生灵　"+Object.keys(s.wildlife).length+" / 4",
       ["点地名指路。走到观景点，按 X 吹口哨。等它抬头，按 P 取景、C 构图，再按空格拍照。离开前可以重拍。"]);
+    const photos=[];
     for (const {id,name,area,note} of animals) {
       const photo=s.wildlife[id];
       const label=document.createElement("button");
@@ -73,8 +130,37 @@ const Wildlife=(()=>{
         const caption=document.createElement("p");
         caption.textContent=note;
         chapter.append(image,caption);
+        photos.push(image);
       }
     }
+    if (photos.length!==animals.length) return;
+    const save=document.createElement("button");
+    save.id="saveWildlife";
+    save.className="saveDeck";
+    save.textContent="保存四季生灵合影页";
+    chapter.append(save);
+    const active=()=>save.isConnected && chapter.open && !chapter.closest('[hidden]');
+    save.onclick=async()=>{
+      save.disabled=true;
+      try {
+        const sheet=await load("wildlife",true);
+        if (!active()) return;
+        if (!sheet) {
+          save.textContent="动物插图未载入，点此重试";
+          return;
+        }
+        for (const photo of photos) {
+          try { await photo.decode(); }
+          catch {
+            save.textContent=photo.alt+"的照片无法读取，请重新拍摄";
+            return;
+          }
+          if (!active()) return;
+        }
+        save.textContent="保存四季生灵合影页";
+        download(album(photos,sheet),"四季旅人-小路生灵.png",active);
+      } finally {save.disabled=false;}
+    };
   }
   return {byArea,byId,paint,subject,journal,restore};
 })();

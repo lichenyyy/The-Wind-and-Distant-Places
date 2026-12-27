@@ -708,7 +708,7 @@ function pageNotes() {
   }
   journalDeck(Shores.detours,"小路拾遗","saveDetours","四条小路各藏一张明信片。点地点开始指路，收齐后可以保存纪念卡。");
   journalDeck(Shores.hidden,"四季秘境","saveHidden","从小路的东口或西口进入秘境。点地点指路，收齐四张可保存纪念卡。");
-  Wildlife.journal(s,entry,guideTo);
+  Wildlife.journal(s,entry,guideTo,loadArt,downloadPNG);
   Wind.journal(s,entry,guideTo,loadArt,downloadPNG);
   finds.journal(entry);
   entry(...Lantern.note(s));
@@ -1204,8 +1204,9 @@ function story() {
   }
   caption(visit);
 }
-function downloadPNG(source, name) {
+function downloadPNG(source, name, active) {
   source.toBlob(blob => {
+    if (active && !active()) return;
     if (!blob) return notify("图片未能生成，请重试。");
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");

@@ -1,5 +1,9 @@
 # 四季旅人 · 运行与验收
 
+## 0.9.9 · 四季生灵合影页 · 2026-12-27
+
+tests/wildlife.py 在两种构建通过。检查收齐前按钮隐藏、PNG 尺寸与文件名、损坏照片的物种提示、合上手账后延迟返回的编码结果不触发下载、重新拍雪狐后合影页改变。cmp 实测两版的初次合影页相同。
+
 ## 0.9.8 · 小路生灵 · 2026-12-27
 
 python tests/wildlife.py 在分文件与断网单文件通过四条小路真实拍摄、触摸、键盘、减少动态、未呼唤和裁切不计、双人同框、手账图像解码、读档与 JSON 序列化。tests/exploration.py 两种模式验证 84 项。tests/framing.py 另验证 720p 双人和 1080p 观鸟，tests/routes.mjs 核对步道。原画与游戏实拍见 ASSET_LICENSES.md 和 docs/SHORES.md。

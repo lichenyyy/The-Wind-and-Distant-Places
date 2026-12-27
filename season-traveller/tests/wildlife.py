@@ -3,6 +3,7 @@ from browser import session,use_local_files
 from record import CLOCK
 from pathlib import Path
 import os
+import struct
 
 out=Path(os.getenv('WIND_TEST_OUT','test-output'))/'wildlife'
 out.mkdir(parents=True,exist_ok=True)
@@ -50,6 +51,7 @@ with session() as (browser,url):
             p.locator('[data-spot=bridge][aria-label*="生灵"]').click()
         else:
             key("j")
+            assert not p.locator("#saveWildlife").count()
             p.locator("[data-animal="+id+"]").dispatch_event("click")
             key("m")
             key("b")
@@ -97,3 +99,51 @@ with session() as (browser,url):
       await im.decode();if(im.naturalWidth!==384)return false;
     }return true}""")
     print("PASS four personal snapshots restored from local and portable saves")
+    def open_album():
+        page=p.locator("#chapters details").filter(has=p.locator("#saveWildlife"))
+        page.locator("summary").dispatch_event("click")
+        tick(3)
+        return page
+    def album(name):
+        with p.expect_download() as link:
+            p.locator("#saveWildlife").dispatch_event("click")
+        assert link.value.suggested_filename=="四季旅人-小路生灵.png"
+        path=out/(name+".png")
+        link.value.save_as(path)
+        data=path.read_bytes()
+        assert struct.unpack(">II",data[16:24])==(1600,1920)
+        return data
+    book=open_album()
+    original=album("album")
+    # Reject a corrupt photograph and leave the album available for a retry.
+    book.locator("img").last.evaluate("im=>im.src='data:image/jpeg;base64,/9j/'")
+    p.locator("#saveWildlife").dispatch_event("click")
+    p.wait_for_function("saveWildlife.textContent.includes('雪狐的照片无法读取')",polling=50)
+    key("Escape")
+    key("j")
+    open_album()
+    # Hold the PNG encoder, then close the book while it is still working.
+    seen=[]
+    p.on("download",lambda f:seen.append(f.suggested_filename))
+    run("""()=>{
+      const real=HTMLCanvasElement.prototype.toBlob;
+      HTMLCanvasElement.prototype.toBlob=function(callback,...params){
+        HTMLCanvasElement.prototype.toBlob=real;
+        real.call(this,blob=>window.finishAlbum=()=>callback(blob),...params);
+      };
+    }""")
+    p.locator("#saveWildlife").dispatch_event("click")
+    p.wait_for_function("!!window.finishAlbum",polling=50)
+    key("Escape")
+    run("finishAlbum()")
+    tick()
+    assert not seen,seen
+    key("x")
+    key("p")
+    snap("new-fox")
+    key("Escape")
+    key("j")
+    open_album()
+    assert album("new-album")!=original
+    assert seen==["wind-traveller.png","四季旅人-小路生灵.png"],seen
+    print("PASS album, corrupted image, late encoder, retake")
