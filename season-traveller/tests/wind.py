@@ -1,5 +1,6 @@
 """Follow four toys between real stops, reload in flight, then collect and replay."""
 import os
+import struct
 from pathlib import Path
 from browser import session,use_local_files
 from record import CLOCK
@@ -34,6 +35,7 @@ with session() as (browser,url):
         p.screenshot(path=out/(name+".jpg"),quality=94)
     def point(area):
         key("j")
+        assert p.locator("#saveToys").count()==int(run("s.toys.length===4"))
         p.locator('[data-wind='+area+']').dispatch_event("click")
         tick()
         assert run("!reading && s.guideAction==='wind'")
@@ -124,4 +126,34 @@ with session() as (browser,url):
     page.locator("summary").dispatch_event("click")
     tick(5)
     shot("journal")
+    if os.getenv("WIND_OFFLINE")!="1":
+        # Reopening the book should not allow a late download from the old page.
+        held=[]
+        missing=run("Wind.toys.find(toy=>!art[toy.area]).area")
+        pattern="**/"+missing+".webp*"
+        seen=[]
+        p.on('download',lambda download:seen.append(download.suggested_filename))
+        p.route(pattern,lambda route:held.append(route))
+        p.locator("#saveToys").dispatch_event("click")
+        for _ in range(40):
+            if held:break
+            p.wait_for_timeout(25)
+        assert held and run("saveToys.disabled")
+        key("Escape")
+        held.pop().continue_()
+        p.unroute(pattern)
+        p.wait_for_function("name=>!!art[name]",arg=missing,polling=50)
+        assert not seen,seen
+        key("j")
+        page.locator("summary").dispatch_event("click")
+        tick(2)
+    with p.expect_download() as download:
+        p.locator("#saveToys").dispatch_event("click")
+    if os.getenv("WIND_OFFLINE")!="1":assert len(seen)==1,seen
+    target=out/"bookmarks.png"
+    download.value.save_as(target)
+    assert struct.unpack(">II",target.read_bytes()[16:24])==(2100,2970)
+    assert run("!!art.glasshouse && shoreScenes.size<=3 && !saveToys.disabled")
+    assert not errors,errors
+    print("PASS printable bookmarks and bounded scenery cache")
     print("PASS replay, mobile, keyboard, reload, four journal icons and portable save")
