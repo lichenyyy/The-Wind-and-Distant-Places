@@ -80,6 +80,12 @@ with session() as (browser,url):
     p.locator('.sideCard').filter(has_text="紫藤过桥").dispatch_event("click")
     tick(3)
     assert p.evaluate("s.guide==='dipper' && guideTo instanceof Function && !reading")
+    assert p.evaluate("s.guideAction==='rub'")
+    key("e")
+    tick(40)
+    key("f")
+    tick(20)
+    assert p.evaluate("s.guideAction==='rub' && !visit")
     shot('site')
     open_plate()
     initial=state()['x']

@@ -51,6 +51,7 @@ const Finds = (() => {
     {name:"小路寻物",button:"savePathFinds",label:"保存小路图鉴",rows:Object.entries(detours)},
   ];
   const ids=books.flatMap(book=>book.rows.flatMap(([,items])=>items.map(([id])=>id)));
+  const groups=new Map(books.flatMap(book=>book.rows));
   function install({state,save,load,route,download,redraw}) {
     const by=id=>document.getElementById(id);
     const button=by("findStart"), panel=by("findPanel"), cursor=by("findCursor");
@@ -67,7 +68,7 @@ const Finds = (() => {
     function update(current,cover) {
       if (view!==current) {
         view=current;
-        items=view && (scenes[view.spot]||detours[view.spot]);
+        items=view && groups.get(view.spot);
         active=false;
         pos=point=null;
       }
@@ -78,6 +79,11 @@ const Finds = (() => {
       button.lastElementChild.textContent=active?"收起寻物":"寻物";
       panel.hidden=cursor.hidden=!active||cover;
       by("panoramaTitle").hidden=cover||active;
+      if (items && !active && !cover) {
+        const guided=state.guide===view.spot && state.guideAction==="find";
+        by("panoramaTitle").textContent=Shores.vistas[view.spot].title+
+          (guided && next()?"　｜　F 开始寻物":"");
+      }
       if (!active||cover) return;
       cursor.hidden=!point;
     }
@@ -126,6 +132,7 @@ const Finds = (() => {
       }
       cursor.classList.add("correct");
       state.finds.push(id);
+      if (!next()) Guide.finish(state,view.spot,"find");
       save();
       help=false;
       const book=books.find(b=>b.rows.some(([,group])=>group===items));
@@ -206,7 +213,7 @@ const Finds = (() => {
         const link=document.createElement("button");
         link.className="findRoute";
         link.textContent=Shores.vistas[id].title+"　"+items.filter(found).length+" / 3";
-        link.onclick=()=>route(id);
+        link.onclick=()=>route(id,"find");
         const note=document.createElement("p");
         note.textContent=items.map(item=>found(item)?"✓ "+item[1]:"○ 未发现").join("　");
         page.append(link,note);
@@ -254,7 +261,7 @@ const Finds = (() => {
     return {update,project,tap,key,moved,journal};
   }
   function progress(s,id) {
-    return (scenes[id]||detours[id]||[]).filter(([key])=>s.finds.includes(key)).length;
+    return (groups.get(id)||[]).filter(([key])=>s.finds.includes(key)).length;
   }
-  return {ids,install,progress};
+  return {ids,install,progress,supports:id=>groups.has(id)};
 })();

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
-const sources = ["tale", "traveller", "journey", "shores", "rubbings", "relay", "lantern", "birds", "chapter", "guide", "company", "atlas", "circuit"].map(
+const sources = ["tale", "traveller", "journey", "shores", "rubbings", "relay", "lantern", "birds", "finds", "chapter", "guide", "company", "atlas", "circuit"].map(
   (name) =>
     readFileSync(new URL("../src/" + name + ".js", import.meta.url), "utf8"),
 );
@@ -124,6 +124,24 @@ console.log(
 
 // A route may only use gates that actually work from the walking lane.
 // Walk simulated gates from both ends and the midpoint of every area.
+{
+  const state={finds:["sail"],story:[]};
+  Guide.select(state,"seaArch","find");
+  assert.match(Guide.label(state,Guide.resolve(state.guide,state)),/1 \/ 3/);
+  assert.equal(Guide.finish(state,"seaArch","note"),false);
+  assert.equal(Guide.finish(state,"roseWindow","find"),false);
+  assert.equal(Guide.finish(state,"seaArch","find"),true);
+  assert.equal(state.guideAction,undefined);
+  for (const [id,action] of [["wake","find"],["seaArch","bird"],["dipper","lamp"],
+      ["wake","rub"],["seaArch","__proto__"],["seaArch",["note"]]]) {
+    Guide.select(state,id,action);
+    assert.equal(state.guide,id);
+    assert.equal(state.guideAction,undefined);
+  }
+  Guide.select(state,"wake","bird");
+  Guide.select(state,"__proto__","bird");
+  assert(!state.guide && !state.guideAction);
+}
 let walks=0;
 const story=["ticketCut","wick","tassel","bamboo"];
 assert.equal(Guide.resolve("fourLights",{story:[]}),undefined);

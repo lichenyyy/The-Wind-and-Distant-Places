@@ -5,7 +5,7 @@ const Exploration=(()=>{
   function rows(s,port) {
     const local=area=>Shores.port(area)===port;
     const notes=Shores.stops.filter(([a])=>local(a)).map(([area,id])=>({
-      id,area,name:Shores.scenes[id][0],done:Shores.done(s,id)
+      id,area,action:"note",name:Shores.scenes[id][0],done:Shores.done(s,id)
     }));
     const cards=Shores.cards.filter(card=>local(card.area));
     const tasks=cards.map(({area,id,name})=>({
@@ -13,18 +13,18 @@ const Exploration=(()=>{
     }));
     for (const {area,id} of cards) {
       if (Shores.stamps.some(p=>p.id===id)) {
-        tasks.push({id,area,name:"观鸟 · "+Birds.name(id),done:!!s.birds[id]});
+        tasks.push({id,area,action:"bird",name:"观鸟 · "+Birds.name(id),done:!!s.birds[id]});
       } else {
         const count=Finds.progress(s,id);
-        tasks.push({id,area,name:"寻物 · "+Shores.areas[area],count:count+"/3",done:count===3});
+        tasks.push({id,area,action:"find",name:"寻物 · "+Shores.areas[area],count:count+"/3",done:count===3});
       }
     }
     const plate=Rubbings.ids.find(id=>local(Guide.resolve(id,s).area));
     const stop=Guide.resolve(plate,s);
-    tasks.push({id:plate,area:stop.area,name:"拓印 · "+Shores.areas[stop.area],
+    tasks.push({id:plate,area:stop.area,action:"rub",name:"拓印 · "+Shores.areas[stop.area],
       done:s.rubbings.includes(plate)});
     const [area,npc]=Object.entries(Lantern.residents).find(([a])=>local(a));
-    tasks.push({id:npc.id,area,name:"灯材 · "+npc.item,done:s.story.includes(npc.id)});
+    tasks.push({id:npc.id,area,action:"lamp",name:"灯材 · "+npc.item,done:s.story.includes(npc.id)});
     return {notes,tasks};
   }
   function render(root,s,port,choose,route) {
@@ -56,7 +56,7 @@ const Exploration=(()=>{
         button.setAttribute("aria-label",location+"，"+item.name+"，"+
           (item.done?"已完成":item.count||"未完成")+"，点击指路");
         button.title=location+" · "+Guide.resolve(item.id,s).label;
-        button.onclick=()=>route(item.id);
+        button.onclick=()=>route(item.id,item.action);
         section.append(button);
       }
       columns.append(section);

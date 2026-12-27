@@ -96,7 +96,7 @@ const Birds = (() => {
       const label = document.createElement("button");
       label.className="sideCard";
       label.dataset.bird=id;
-      label.onclick=()=>route(id);
+      label.onclick=()=>route(id,"bird");
       const photo = s.birds[id];
       label.textContent = (photo ? "✓ " : "○ ") + Shores.vistas[id].title +
         "　" + (photo ? b.name : b.side < 0 ? "向左看" : "向右看");

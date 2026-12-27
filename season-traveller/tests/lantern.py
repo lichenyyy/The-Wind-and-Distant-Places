@@ -68,11 +68,16 @@ with session() as (browser,url):
         p.wait_for_function("!!art.residents",polling=60)
         shot(id+"-street")
         if first:
+            key("m")
+            key("l")
+            p.locator('#explore [data-spot="bamboo"]').dispatch_event("click")
+            tick(2)
+            assert p.evaluate("s.guideAction==='lamp'")
             key("q")
             tick(42)
             key("Escape")
             tick(14)
-            assert id not in state()['story']
+            assert id not in state()['story'] and p.evaluate("s.guide==='bamboo'")
         box=p.locator('#chat').bounding_box()
         p.touchscreen.tap(box['x']+box['width']/2,box['y']+box['height']/2)
         tick(42)
@@ -81,6 +86,7 @@ with session() as (browser,url):
         key("f")
         tick(14)
         assert state()['story'].count(id)==1,state()
+        if first: assert p.evaluate("!s.guide && !s.guideAction")
         print("PASS",id,flush=True)
 
     ready()

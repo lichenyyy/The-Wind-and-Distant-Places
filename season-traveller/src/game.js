@@ -57,7 +57,7 @@ function restoreJourney(a) {
   s.finds = cleanList(a.finds, Finds.ids);
   s.rubbings = cleanList(a.rubbings, Rubbings.ids);
   s.skies = a.skies === true;
-  if (Guide.resolve(a.guide,s)) s.guide=a.guide;
+  Guide.select(s,a.guide,a.guideAction);
   // A graphics preference alone should not skip the prologue.
   s.introSeen = a.introSeen === true || s.thread.day >= 1 ||
     !!(s.cards.length || s.moments.length || s.pictures.length || s.poems.length ||
@@ -205,11 +205,9 @@ function toggleFollowing() {
   $("follow").textContent="G　停下";
 }
 $("follow").onclick=toggleFollowing;
-function guideTo(id) {
+function guideTo(id,action) {
   stopFollowing();
-  const destination=Guide.resolve(id,s);
-  if (destination) s.guide=destination.id;
-  else delete s.guide;
+  Guide.select(s,id,action);
   save();
   if (mapping) mapOpen(false);
   if (reading) journal(false);
@@ -225,7 +223,7 @@ function guideStep(spot) {
   const arrived=target && s.area===target.area && spot?.id===(target.chat||target.id);
   setHidden($("follow"),!target || !!transition || (!!arrived && !following));
   if (!target) return;
-  const label=Chapter.areas[target.area]+" · "+target.label;
+  const label=Chapter.areas[target.area]+" · "+Guide.label(s,target);
   const text=Guide.describe(s,spot);
   if ($("guideTo").textContent!==label) {
     $("guideTo").textContent=label;
@@ -382,6 +380,7 @@ function finishSequence(v) {
     Company.join(s);
   }
   archive(id);
+  if (Guide.finish(s,v.spot.person||v.spot.id,v.spot.person?"lamp":"note")) save();
   if (first && Relay.steps.includes(id)) {
     SpringSound.foley("paper");
     notify(Relay.notice(s));
@@ -461,10 +460,7 @@ function play(v, dt) {
   if (v.stage !== "stay") return;
   if (!v.initialized) {
     v.initialized = true;
-    if (s.guide && s.guide===(v.spot.person||v.spot.id)) {
-      delete s.guide;
-      save();
-    }
+    if (Guide.finish(s,v.spot.person||v.spot.id)) save();
     if (!v.spot.errand) SpringSound.landmark(v.spot.id);
     const card = Shores.cards.find(p => p.id === v.spot.id);
     if (card && !s.cards.includes(card.name)) {
@@ -723,7 +719,10 @@ function picture() {
   });
   s.pictures = s.pictures.slice(-6);
   const sighting = Birds.record(s,panorama,data,framing.contains);
-  if (sighting) notify(sighting);
+  if (sighting) {
+    Guide.finish(s,panorama.spot,"bird");
+    notify(sighting);
+  }
   save();
 }
 
@@ -818,7 +817,9 @@ async function enterPanorama() {
   panorama.skyAmount = Number(s.skies);
   panorama.perches = view.bird && art.perches;
   panorama.birds = panorama.perches && art.birds;
+  const guidedFind=s.guide===panorama.spot && s.guideAction==="find";
   $("panoramaTitle").textContent = view.title;
+  if (guidedFind && Finds.progress(s,panorama.spot)===3 && Guide.finish(s,panorama.spot,"find")) save();
   panoramaCanvas.setAttribute("aria-label", view.title + "的第一视角风景");
   SpringSound.scene(true, false, s.area,s.skies);
   panels();
@@ -1030,7 +1031,13 @@ function story() {
   const kind = spot.kind,
     stay = stage === "stay";
   const scenic = stay && Panorama.views[spot.id];
-  $("scenic").hidden = !scenic;
+  setHidden($("scenic"),!scenic);
+  if (scenic && !pendingPanorama) {
+    const activity=s.guide===spot.id && s.guideAction;
+    const caption=activity==="bird"?"环顾观鸟":activity==="find"?"环顾寻物":"第一视角";
+    const title=$("scenic").lastElementChild;
+    if (title.textContent!==caption) title.textContent=caption;
+  }
   const flower = kind === "flower",
     rail = kind === "rail",
     given = s.moments.includes("peony");

@@ -17,6 +17,38 @@ const Guide = (() => {
     if (id==="fourLights" && !Lantern.completed(s)) return;
     return catalogue.get(id);
   }
+  // Several activities share one stop. Restore an activity only if this
+  // destination actually supports it. Older saves contain just the stop.
+  function select(s,id,action) {
+    delete s.guide;
+    delete s.guideAction;
+    const target=resolve(id,s);
+    if (!target) return;
+    s.guide=id;
+    const view=Shores.vistas[id];
+    if ((action==="bird" && view?.bird) ||
+        (action==="find" && Finds.supports(id)) ||
+        (action==="rub" && Rubbings.ids.includes(id)) ||
+        (action==="note" && Shores.stops.some(([,spot])=>spot===id)) ||
+        (action==="lamp" && Lantern.residents[target.area]?.id===id))
+      s.guideAction=action;
+  }
+  function finish(s,id,action) {
+    if (!s.guide || s.guide!==id || s.guideAction!==action) return false;
+    select(s);
+    return true;
+  }
+  const actions={
+    bird:"E 停留 · V 观鸟 · P 摄影",find:"E 停留 · V 环顾 · F 寻物",
+    rub:"R 拓印",note:"E 阅读小记",lamp:"Q 收集灯材"
+  };
+  function label(s,target) {
+    if (s.guideAction==="bird") return "观鸟 · "+Birds.name(target.id);
+    if (s.guideAction==="find") return "寻物 · "+Finds.progress(s,target.id)+" / 3";
+    if (s.guideAction==="note") return "小记 · "+Shores.scenes[target.id][0];
+    if (s.guideAction==="rub") return "四季拓印";
+    return target.label;
+  }
   // Crossing the fade costs about the same time as running 200 units.
   // Propagate minimum remaining costs backward once per chosen destination.
   let cached, costs;
@@ -77,7 +109,7 @@ const Guide = (() => {
     if (!route) return "";
     const {step,target}=route;
     if (!step.to && atStep(route,spot))
-      return "到了　·　"+(target.chat?"Q 聊聊":Rubbings.ids.includes(target.id)?"R 拓印 · E 停留":"E 停留");
+      return "到了　·　"+(actions[s.guideAction] || (target.chat?"Q 聊聊":Rubbings.ids.includes(target.id)?"R 拓印 · E 停留":"E 停留"));
     const label=step.to ? step.title : target.label;
     if (step.to && atStep(route,spot)) return "按 E　·　"+label;
     return (s.x<step.x?"向右 →　":"← 向左　")+label;
@@ -131,9 +163,9 @@ const Guide = (() => {
     } else {
       g.font="bold 26px Georgia,serif";
       g.textAlign="center";
-      g.fillText(target.chat?"Q":Rubbings.ids.includes(target.id)?"R":"E",0,9);
+      g.fillText(target.chat?"Q":s.guideAction!=="note" && Rubbings.ids.includes(target.id)?"R":"E",0,9);
     }
     g.restore();
   }
-  return { resolve, next, atStep, steering, describe, choices, places, marker };
+  return { resolve, select, finish, label, next, atStep, steering, describe, choices, places, marker };
 })();

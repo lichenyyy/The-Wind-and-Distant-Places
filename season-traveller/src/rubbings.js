@@ -117,7 +117,7 @@ const Rubbings = (() => {
       text.textContent="已拓出 "+progress.value+"%　·　擦到 86% 即可收好。";
       if (done) {
         if (!state.rubbings.includes(active.id)) state.rubbings.push(active.id);
-        if (state.guide===active.id) delete state.guide;
+        if (!state.guideAction || state.guideAction==="rub") Guide.finish(state,active.id,state.guideAction);
         save();
         SpringSound.foley("paper");
         text.textContent="已收进手账　"+state.rubbings.length+" / 4　"+active.note;
@@ -204,7 +204,7 @@ const Rubbings = (() => {
         btn.className="sideCard";
         const has=state.rubbings.includes(p.id);
         btn.textContent=(has?"✓ ":"○ ")+Shores.areas[p.area]+" · "+p.title;
-        btn.onclick=()=>route(p.id);
+        btn.onclick=()=>route(p.id,"rub");
         page.append(btn);
         if(has) {
           const c=canvas();

@@ -73,12 +73,19 @@ with session() as (browser,url):
             page.wait_for_function("transition?.loaded",polling=50)
             tick(20)
         assert run("s.area")==area
+        if not i:
+            key("j")
+            book=page.locator("#chapters details").filter(has_text="小路寻物" if paths else "沿途寻物").first
+            book.locator(".findRoute").first.dispatch_event("click")
+            tick(3)
+            assert run("s.guideAction==='find'")
         if i==2:page.emulate_media(reduced_motion="reduce")
         key('e')
         tick(34)
         key('v')
         page.wait_for_function('!!panorama',polling=50)
         tick(3)
+        if not i: assert run("panoramaTitle.textContent.includes('F 开始寻物')")
         tap('#findStart')
         assert run("panorama.search && !findPanel.hidden")
         hit(897,304)
@@ -113,6 +120,7 @@ with session() as (browser,url):
                 key("e")
             else:hit(x,y)
             assert count()==3*i+j+1,(area,j,run("findTip.textContent"))
+            if not i: assert run("!!s.guide")== (j<2)
             shot(area+str(j))
             hit(x,y)
             assert count()==3*i+j+1
@@ -127,6 +135,7 @@ with session() as (browser,url):
                 assert run("panorama.search")
         key('Escape')
         assert run("panorama && !panorama.search && findPanel.hidden")
+        assert not run("panoramaTitle.textContent.includes('F 开始寻物')")
         key('v')
         key('f')
         tick(16)
