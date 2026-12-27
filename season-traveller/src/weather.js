@@ -87,7 +87,50 @@ const Weather = (() => {
   }
   const leaf = new Path2D("M-8 3Q-2 -5 8 -3Q3 5 -8 3");
   const blossom = new Path2D("M-6 1Q-3 -5 5 -3L4 -1L7 0Q2 6 -6 1");
-  function paint(g, area, t, cam, high, wide, cached=true) {
+  // Keep falling particles away from eyes in world space. Rain and gusts
+  // use screen space, so project the same regions through the visit lens.
+  function faces(s, motion, cam, visit) {
+    if (!motion || s.print) return null;
+    const creek = s.area === "creek" ? 36 : 0;
+    const depth = visit?.depth || 0;
+    const kind = visit?.spot.kind;
+    const sit = kind === "tea" || kind === "seat" ? visit.pose : 0;
+    const people = [{
+      x:s.x-cam + motion.face*(7 + 6*motion.run),
+      y:616 + creek - depth*(visit?.spot.depth || 0) - 109 + 12*sit,
+      radius:1,
+    }];
+    if (visit?.spot.reunion) {
+      if (visit.progress > 0.32) people.push({x:3537-cam,y:469,radius:1});
+    } else if (s.thread && s.story && Tale.canJoin(s) && s.wait?.area === s.area &&
+        visit?.spot.id !== "letter") {
+      const stage = Company.staging(s,visit);
+      people.push({x:s.wait.x-cam, y:stage.ground + creek - 113 + stage.p*(sit?24:0), radius:1});
+    }
+    return people;
+  }
+  function project(people, matrix, scale, crop) {
+    const k=matrix.a/scale;
+    return people.map(({x,y})=>({
+      // Keep the photo pan and zoom in the canvas transform, just once.
+      x:x*k+matrix.e/scale+(crop?.x || 0),
+      y:y*k+matrix.f/scale+(crop?.y || 0), radius:k,
+    }));
+  }
+  function visibility(people,x,y) {
+    if (!people) return 1;
+    let alpha=1;
+    for (let i=0;i<people.length;i++) {
+      const face=people[i];
+      const dx=(x-face.x)/face.radius;
+      if (Math.abs(dx)>=53) continue;
+      const dy=(y-face.y)/face.radius;
+      if (Math.abs(dy)>=53) continue;
+      alpha=Math.min(alpha,Journey.ease((dx*dx+dy*dy-324)/2485));
+    }
+    return alpha;
+  }
+  function paint(g, area, t, cam, high, wide, cached=true, people=null) {
     g.save();
     const end = wide ? Shores.width : 1280;
     const snowy = area === "winter" || area === "peak" || area === "onsen" || area === "falls";
@@ -116,7 +159,7 @@ const Weather = (() => {
       if (px < -20 || px > end+20) continue;
       if (dark) {
         const py = 434 + y*.29 + 30*Math.sin(a+t*.72);
-        const alpha = (.5 + .5*Math.sin(a + t*1.86)) ** 2;
+        const alpha = (.5 + .5*Math.sin(a + t*1.86)) ** 2 * visibility(people,px,py);
         if (alpha > .05) spark(g,px,py,d*9,alpha,cached);
         continue;
       }
@@ -126,13 +169,13 @@ const Weather = (() => {
         g.translate(px, py);
         g.rotate(a + t*.87);
         g.scale(d, d*Math.cos(t*1.72 + a));
-        g.globalAlpha = .82;
+        g.globalAlpha = .82 * visibility(people,px,py);
         g.fillStyle = spring ? (area === "creek" ? "#e8c6ff" : "#ffd2df") : ["#ec7a21","#c33b16","#ffd248"][i%3];
         g.fill(spring ? blossom : leaf);
         g.restore();
       } else {
         if (!snowy) py = 349 + y*.36 + Math.cos(a+t)*22;
-        g.globalAlpha = (snowy ? .67 : .37) + Math.cos(a+t*1.4)*.29;
+        g.globalAlpha = ((snowy ? .67 : .37) + Math.cos(a+t*1.4)*.29) * visibility(people,px,py);
         g.fillStyle = snowy ? "#faffff" : "#fff6a6";
         g.beginPath();
         g.arc(px, py, d*(snowy ? 1.77 : 1.39), 0, 7);
@@ -282,5 +325,5 @@ const Weather = (() => {
       g.restore();
     }
   }
-  return { paint, landmarks, step, tracks, rim, spark };
+  return { faces, project, visibility, paint, landmarks, step, tracks, rim, spark };
 })();

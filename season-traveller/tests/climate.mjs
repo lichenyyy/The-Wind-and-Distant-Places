@@ -3,12 +3,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
-const files = ["tale", "traveller", "journey", "shores", "company", "weather"];
+const files = ["tale", "traveller", "journey", "shores", "company", "weather", "skies"];
 const code = files.map(n =>
   readFileSync(new URL("../src/" + n + ".js", import.meta.url), "utf8")
 ).join("\n");
-const { Traveller, Company, Shores, Weather } = runInNewContext(
-  code + "\n;({Traveller, Company, Shores, Weather})",
+const { Traveller, Company, Shores, Weather, Skies } = runInNewContext(
+  code + "\n;({Traveller, Company, Shores, Weather, Skies})",
   { SpringSound: { footstep() {} }, Path2D: class { moveTo() {} lineTo() {} bezierCurveTo() {}
       quadraticCurveTo() {} closePath() {} } },
 );
@@ -224,3 +224,50 @@ for (const area of ["road","shoal","autumn","winter"]) {
   }
 }
 console.log("PASS four seasons of footfalls at 15/20/30/60/120 Hz");
+
+// Protect both travellers through the same world, visit and portrait lenses.
+let concealed=0, edges=0, far=0, strokes=0;
+for (const area of areas) {
+  const s={area,x:750,together:true,wait:{x:700,area},story:["meet"],thread:{partner:"walking"}};
+  const m=Traveller.create();
+  Company.join(s);
+  const group=Weather.faces(s,m,200,null);
+  assert.equal(group.length,2);
+  assert.equal(group[0].y,area==="creek"?543:507);
+  assert.equal(Weather.faces({...s,print:true},m,200,null),null);
+  for (const k of [1,1.5,2.55]) for (const zoom of [1,2,3]) {
+    const crop={x:92,y:61,zoom}, scale=1.5*zoom;
+    const matrix={a:k*scale,e:(47-crop.x)*scale,f:(-98-crop.y)*scale};
+    const projected=Weather.project(group,matrix,scale,crop);
+    for (const [i,p] of projected.entries()) {
+      const source=group[i];
+      assert.ok(Math.abs(p.x-(source.x*k+47))<1e-6);
+      assert.ok(Math.abs(p.y-(source.y*k-98))<1e-6);
+      assert.equal(Weather.visibility(projected,p.x,p.y),0);
+      for (const distance of [19,24,37,51,56]) {
+        const a=Weather.visibility(projected,p.x,p.y+distance*k);
+        const b=Weather.visibility(group,source.x,source.y+distance);
+        assert.ok(Math.abs(a-b)<1e-6);
+      }
+    }
+  }
+  const screen={canvas:{width:1280}, globalAlpha:1,save(){},restore(){},setTransform(){},
+    beginPath(){},moveTo(x,y){this.last=[x,y];},lineTo(x,y){
+      if(area==="road" || area==="summer") {
+        const [a,b]=this.last;
+        assert.ok(Weather.visibility(group,(x+a)/2,(y+b)/2)>.009);
+        strokes++;
+      }
+    },stroke(){},rotate(){},scale(){},fill(){},
+    check(x,y){
+      const a=Weather.visibility(group,x,y);
+      if (a===0) {concealed++;assert.equal(this.globalAlpha,0);}
+      else if (a<1) {edges++;assert.ok(this.globalAlpha<a);}
+      else {far++;assert.ok(this.globalAlpha>.5);}
+    },
+    translate(x,y){this.check(x,y);},ellipse(x,y){this.check(x,y);},
+  };
+  for (let i=0;i<80;i++) Skies.foreground(screen,area,i/12,200,1,true,null,group);
+}
+console.log("Weather protection",concealed,edges,far,strokes);
+assert.ok(concealed>20 && edges>100 && far>10000 && strokes>10000);

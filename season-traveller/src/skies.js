@@ -121,7 +121,7 @@ const Skies = (() => {
     if (season(area)===1 || area==="ferry") ground(g,area,t);
     g.restore();
   }
-  function rain(g,t,cam,heavy,cave) {
+  function rain(g,t,cam,heavy,cave,people=null) {
     if (cave) {
       // The roof shelters the walkers. Rain is visible through the mouth.
       g.beginPath();
@@ -140,14 +140,19 @@ const Skies = (() => {
         const speed=(heavy?700:545)*(1+.24*k)*(.92+.11*p.depth);
         const y=wrap(p.y+t*speed,840)-60;
         const x=wrap(p.x-cam*(.52+k*.39)+gust*y,1472)-81;
-        g.moveTo(x,y);
-        g.lineTo(x+len*gust,y+len);
+        // Shorten streaks smoothly around a face without splitting the
+        // three depth layers into hundreds of separate stroke operations.
+        const visible=Weather.visibility(people,x+len*gust*.5,y+len*.5);
+        if (visible<=.01) continue;
+        const start=.5*len*(1-visible), end=len-start;
+        g.moveTo(x+start*gust,y+start);
+        g.lineTo(x+end*gust,y+end);
       }
       g.stroke();
     }
   }
   const maple=new Path2D("M0 9L-1 5L-6 6L-5 4L-11 0L-8 -1L-9 -5L-4 -3L-5 -10L-2 -7L0 -14L3 -7L5 -9L4 -2L9 -5L9 -1L12 0L6 3L7 6L1 5L1 9Z");
-  function gale(g,t,cam,snow,amount) {
+  function gale(g,t,cam,snow,amount,people) {
     const count=snow?172:39;
     const drift=132*t-45*cos(1.1*t);
     for(let i=0;i<count;i++){
@@ -155,7 +160,7 @@ const Skies = (() => {
       const x=wrap(p.x+d*(drift-cam)+sin(a+t*2)*22,1472)-94;
       if (x< -36 || x>1316) continue;
       const y=wrap(p.y+t*d*(snow?98:56)+cos(a+t*1.69)*31,840)-60;
-      g.globalAlpha=amount*(.52+.27*d);
+      g.globalAlpha=amount*(.52+.27*d)*Weather.visibility(people,x,y);
       if (snow) {
         g.fillStyle="#fbffff";
         g.beginPath();g.ellipse(x,y,3.8*d,2.13*d,.58,0,2*PI);g.fill();
@@ -206,7 +211,7 @@ const Skies = (() => {
     }
     return cached.bitmap;
   }
-  function foreground(g,area,t,cam,amount,baked=false,crop=null) {
+  function foreground(g,area,t,cam,amount,baked=false,crop=null,people=null) {
     if (!amount) return;
     const i=season(area);
     g.save();
@@ -214,8 +219,8 @@ const Skies = (() => {
     g.setTransform(scale, 0, 0, scale, -(crop?.x ?? 0)*scale, -(crop?.y ?? 0)*scale);
     g.globalAlpha=amount;
     if (!baked) tint(g,i,1280);
-    if (i<2 && area!=="grotto" && area!=="glasshouse") rain(g,t,cam,i===1,false);
-    if (i>=2) gale(g,t,cam,i===3,amount);
+    if (i<2 && area!=="grotto" && area!=="glasshouse") rain(g,t,cam,i===1,false,people);
+    if (i>=2) gale(g,t,cam,i===3,amount,people);
     g.restore();
   }
   return {background,landscape,foreground,title};

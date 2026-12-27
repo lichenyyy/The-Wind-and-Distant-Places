@@ -1375,7 +1375,7 @@ function draw() {
 }
 function renderWorld(ctx, crop = null) {
   const backdrop=Skies.background(s.area,art[s.area],skyAmount);
-  Spring.draw(
+  const people = Spring.draw(
     ctx,
     art,
     cam,
@@ -1386,7 +1386,7 @@ function renderWorld(ctx, crop = null) {
     null,
     crop,
   );
-  Skies.foreground(ctx,s.area,reducedMotion.matches?0:sim,cam,skyAmount,!!backdrop,crop);
+  Skies.foreground(ctx,s.area,reducedMotion.matches?0:sim,cam,skyAmount,!!backdrop,crop,people);
 }
 function tick(now) {
   const elapsed = last ? (now - last) / 1000 : 0;

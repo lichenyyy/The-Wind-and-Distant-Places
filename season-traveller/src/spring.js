@@ -437,7 +437,7 @@ const Spring = (() => {
       decoration(cam, true);
     }
   }
-  function petals(cam, t, high, reunion) {
+  function petals(cam, t, high, reunion, people) {
     for (let i = 0; i < (high ? 64 : 34); i++) {
       const p = particles[i],
         x =
@@ -452,6 +452,7 @@ const Spring = (() => {
         y = ((p.y + t * (17 + (i % 8))) % 750) - 15;
       if (x < -10 || x > W + 10) continue;
       g.save();
+      g.globalAlpha *= Weather.visibility(people,x,y);
       if (reunion) {
         // Defocus the near petals rather than masking a face or the ticket.
         const dx = Math.max(0, Math.abs(x - 778) - 49);
@@ -755,6 +756,9 @@ const Spring = (() => {
       }
       g.restore();
     }
+    const people = Weather.faces(s,motion,cam,v);
+    const screen = people && s.skyAmount && v?.zoom
+      ? Weather.project(people,g.getTransform(),raster,crop) : people;
     if (s.area === "creek") g.translate(0,36);
     Company.draw(g, art, cam, t, s, v, shadow);
     if (s.area === "quay") Paths.launch(g, cam, t, v);
@@ -785,12 +789,13 @@ const Spring = (() => {
       Moments.paint(g,cam,s,v,true);
       Wildlife.paint(g,art.wildlife,s,cam,t);
       Weather.rim(g, art.edges, s.area, cam, s.still ? 0 : t);
-      Weather.paint(g, s.area, s.still ? 0 : t, cam, high, false);
-      return;
+      Weather.paint(g, s.area, s.still ? 0 : t, cam, high, false, true, people);
+      return screen;
     }
     if (main) foreground(cam, t);
     else Paths.rim(g, cam, t, s.area, stamp);
-    petals(cam, t, high, v?.spot.reunion);
+    petals(cam, s.still ? 0 : t, high, v?.spot.reunion, people);
+    return screen;
   }
   return { draw, layers, length };
 })();
