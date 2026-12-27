@@ -28,6 +28,9 @@ const Exploration=(()=>{
     const toy=Wind.toys.find(p=>local(p.area));
     tasks.push({area:toy.area,id:Wind.target(s,toy),action:"wind",name:"纸偶 · "+toy.name,
       done:s.toys.includes(toy.start)});
+    const animal=Wildlife.byArea.get(Shores.detours.find(card=>local(card.area)).area);
+    tasks.push({id:animal.id,area:animal.area,action:"animal",name:"生灵 · "+animal.name,
+      done:!!s.wildlife[animal.id]});
     return {notes,tasks};
   }
   function nearest(s,items) {

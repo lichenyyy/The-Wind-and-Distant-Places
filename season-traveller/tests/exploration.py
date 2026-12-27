@@ -36,14 +36,14 @@ with session() as (browser,url):
     assert run("!explore.hidden && mapPage instanceof Function && stopList.hidden")
     spring=p.locator('#explore [data-port="road"]')
     print("Spring",spring.inner_text())
-    assert '5 / 17' in spring.inner_text()
+    assert '5 / 18' in spring.inner_text()
     assert '2/3' in p.locator("#explore").inner_text()
     shot("spring")
     assert run("suggestion.id==='bridge' && suggestion.action==='note'")
     tap("#unfinished")
-    assert p.locator("#explore [data-spot]").count()==12
+    assert p.locator("#explore [data-spot]").count()==13
     assert p.locator("#explore .complete").count()==0
-    assert "5 / 17" in spring.inner_text()
+    assert "5 / 18" in spring.inner_text()
     assert run("mapInfo.scrollHeight<=mapInfo.clientHeight+1")
     shot("filtered")
     key("ArrowRight")
@@ -61,7 +61,7 @@ with session() as (browser,url):
         if i:key("ArrowRight")
         tick(2)
         assert run("checklist.area")==area
-        assert p.locator("#explore [data-spot]").count()==(17 if not i else 21)
+        assert p.locator("#explore [data-spot]").count()==(18 if not i else 22)
         assert run("""[...explore.querySelectorAll('[data-spot]')].every(b=>
             Guide.resolve(b.dataset.spot,s) && b.scrollWidth<=b.clientWidth+1)""")
         shot(area)
@@ -92,7 +92,7 @@ with session() as (browser,url):
     assert run("!visit && !s.guide && Shores.done(s,'bridge')")
     key("m")
     key("l")
-    assert "7 / 17" in spring.inner_text()
+    assert "7 / 18" in spring.inner_text()
     assert run("suggestion.id==='bridge' && suggestion.action==='find'")
     assert run("suggestion.count==='2/3'")
     p.locator('#explore .checklist:first-child button').last.focus()
@@ -121,6 +121,7 @@ with session() as (browser,url):
       }
       s.story.push(...Shores.stops.map(row=>row[1]),...Object.values(Lantern.residents).map(n=>n.id));
       s.cards.push(...Shores.cards.map(card=>card.name));
+      s.wildlife=Object.fromEntries(Shores.detours.map(card=>[card.id,"photo"]));
       s.birds=Object.fromEntries(Shores.stamps.map(card=>[card.id,"photo"]));
       s.finds=Finds.ids.slice();
       s.rubbings=Rubbings.ids.slice();
@@ -137,4 +138,4 @@ with session() as (browser,url):
         key("ArrowRight")
     shot("complete")
     tick()
-    print("PASS four shores, 80 goals, filtered touch, nearest walk, paper landings, completion")
+    print("PASS four shores, 84 goals, filtered touch, nearest walk, paper landings, completion")

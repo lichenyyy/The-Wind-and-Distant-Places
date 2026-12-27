@@ -12,7 +12,7 @@ const Framing = (() => {
     let source=null,subject,x=0,y=0,zoom=1;
     function compose() {
       if (!source || !subject?.name) return;
-      const {left,right,top,bottom}=subject;
+      const {left,right,top,bottom}=subject.compose||subject;
       // Frame the whole silhouette and leave space for movement and scenery.
       zoom=Math.max(1,Math.min(3,920/(right-left),500/(bottom-top)));
       x=(left+right)/2-640/zoom;

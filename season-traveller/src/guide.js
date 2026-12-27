@@ -27,6 +27,7 @@ const Guide = (() => {
     s.guide=id;
     const view=Shores.vistas[id];
     if ((action==="wind" && Wind.goal(s,id)) ||
+        (action==="animal" && Wildlife.byId.has(id)) ||
         (action==="bird" && view?.bird) ||
         (action==="find" && Finds.supports(id)) ||
         (action==="rub" && Rubbings.ids.includes(id)) ||
@@ -40,7 +41,7 @@ const Guide = (() => {
     return true;
   }
   const actions={
-    bird:"E 停留 · V 观鸟 · P 摄影",find:"E 停留 · V 环顾 · F 寻物",
+    animal:"X 吹口哨 · P 摄影",bird:"E 停留 · V 观鸟 · P 摄影",find:"E 停留 · V 环顾 · F 寻物",
     rub:"R 拓印",note:"E 阅读小记",lamp:"Q 收集灯材"
   };
   function label(s,target) {
@@ -48,6 +49,7 @@ const Guide = (() => {
       const toy=Wind.byArea.get(target.area);
       return (target.id===toy.start?"唤风":"收好")+" · "+toy.name;
     }
+    if (s.guideAction==="animal") return "生灵 · "+Wildlife.byId.get(target.id).name;
     if (s.guideAction==="bird") return "观鸟 · "+Birds.name(target.id);
     if (s.guideAction==="find") return "寻物 · "+Finds.progress(s,target.id)+" / 3";
     if (s.guideAction==="note") return "小记 · "+Shores.scenes[target.id][0];
@@ -197,7 +199,7 @@ const Guide = (() => {
     } else {
       g.font="bold 26px Georgia,serif";
       g.textAlign="center";
-      g.fillText(s.guideAction==="wind"?"X":target.chat?"Q":s.guideAction!=="note" && Rubbings.ids.includes(target.id)?"R":"E",0,9);
+      g.fillText(["animal","wind"].includes(s.guideAction)?"X":target.chat?"Q":s.guideAction!=="note" && Rubbings.ids.includes(target.id)?"R":"E",0,9);
     }
     g.restore();
   }

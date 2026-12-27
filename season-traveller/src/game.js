@@ -56,6 +56,7 @@ function restoreJourney(a) {
   Chapter.restore(s, a);
   s.finds = cleanList(a.finds, Finds.ids);
   s.rubbings = cleanList(a.rubbings, Rubbings.ids);
+  s.wildlife=Wildlife.restore(a.wildlife);
   s.skies = a.skies === true;
   s.toys = cleanList(a.toys,Wind.ids);
   s.flying = cleanList(a.flying,Wind.ids);
@@ -228,7 +229,7 @@ function guideStep(spot) {
   setHidden($("follow"),!target || !!transition || (!!arrived && !following));
   if (!target) return;
   const label=Chapter.areas[target.area]+" · "+Guide.label(s,target);
-  const text=Guide.describe(s,spot);
+  const text=s.guideAction==="animal" && alertAnimal===s.guide ? "已抬头　·　P 取景 · C 构图" : Guide.describe(s,spot);
   if ($("guideTo").textContent!==label) {
     $("guideTo").textContent=label;
     $("guide").setAttribute("aria-label","停止指路 · "+label);
@@ -323,6 +324,7 @@ function travel(gate) {
   keys.clear();
   pointer = null;
   flight=null;
+  alertAnimal=null;
   const trip = (transition = { gate, time: 0, loaded: false, moved: false });
   // A stalled asset request must never trap a traveller behind a black fade.
   trip.timeout = setTimeout(() => {
@@ -592,6 +594,21 @@ function ambient(dt) {
 function localGuest(spot) {
   return Lantern.offer(s,spot) || Relay.offer(s,spot);
 }
+let alertAnimal=null;
+function whistle() {
+  if (!ready || !art.wildlife || opening || transition || visit || mapping || photoMode || paused || reading || rubbing.paused()) return;
+  const animal=Wildlife.byId.get(nearby()?.id);
+  if (!animal) return;
+  stopFollowing();
+  keys.clear();
+  motion.speed=0;
+  SpringSound.foley("whistle");
+  alertAnimal=animal.id;
+  underfoot(nearby());
+  guideStep(nearby());
+  draw();
+}
+$("whistle").onclick=()=>alertAnimal?setPhoto(true):whistle();
 let flight=null;
 function callToy() {
   if (!ready || opening || transition || visit || mapping || photoMode || paused || reading || rubbing.paused()) return;
@@ -619,6 +636,13 @@ function callToy() {
 }
 $("windToy").onclick=callToy;
 function underfoot(spot) {
+  const creature=art.wildlife && Wildlife.byId.get(spot?.id);
+  const call=$("whistle");
+  setHidden(call,!!transition || !creature);
+  if (!call.hidden) {
+    const text=alertAnimal?"P　拍下"+creature.name:"X　吹口哨 · "+creature.name;
+    if (call.textContent!==text) call.textContent=text;
+  }
   const toy=Wind.byArea.get(s.area);
   const wind=$("windToy");
   setHidden(wind,!!transition || !toy || Wind.target(s,toy)!==spot?.id);
@@ -684,6 +708,7 @@ function pageNotes() {
   }
   journalDeck(Shores.detours,"小路拾遗","saveDetours","四条小路各藏一张明信片。点地点开始指路，收齐后可以保存纪念卡。");
   journalDeck(Shores.hidden,"四季秘境","saveHidden","从小路的东口或西口进入秘境。点地点指路，收齐四张可保存纪念卡。");
+  Wildlife.journal(s,entry,guideTo);
   Wind.journal(s,entry,guideTo,loadArt,downloadPNG);
   finds.journal(entry);
   entry(...Lantern.note(s));
@@ -763,6 +788,12 @@ function thumbnail(source = c) {
 }
 function picture() {
   const data = thumbnail(photoFrame());
+  const animal=Wildlife.subject(alertAnimal,cam);
+  if (animal && !panorama && !visit && framing.contains(animal)) {
+    s.wildlife[alertAnimal]=data;
+    Guide.finish(s,alertAnimal,"animal");
+    notify(animal.name+"　·　小路生灵 "+Object.keys(s.wildlife).length+" / 4");
+  }
   const duo = !panorama && framing.contains(photoSubject());
   if (duo) s.thread.portrait = data;
   s.pictures.push({
@@ -835,7 +866,18 @@ function setPhoto(v) {
   if (!v) framing.close();
   panels();
   draw();
-  if (v) framing.open(panorama ? panoramaCanvas : c, photoSubject());
+  if (v) {
+    const animal=!panorama && !visit && Wildlife.subject(alertAnimal,cam);
+    const group=photoSubject();
+    if (animal) {
+      const ground=s.area==="creek"?652:616;
+      const left=Math.min(animal.left,group?.left??s.x-cam-25);
+      const right=Math.max(animal.right,group?.right??s.x-cam+25);
+      animal.compose={left,right,top:Math.min(animal.top,group?.top??ground-132),
+        bottom:Math.max(animal.bottom,group?.bottom??ground)};
+    }
+    framing.open(panorama ? panoramaCanvas : c,animal || group);
+  }
 }
 async function enterPanorama() {
   const current = visit;
@@ -1280,7 +1322,7 @@ function draw() {
     art,
     cam,
     sim,
-    { ...s, skyAmount, backdrop, flight, social: listening ? socialClock : 0, clean: photoMode, still: reducedMotion.matches },
+    { ...s, skyAmount, backdrop, flight, alertAnimal, social: listening ? socialClock : 0, clean: photoMode, still: reducedMotion.matches },
     motion,
     visit,
   );
@@ -1366,6 +1408,7 @@ function tick(now) {
   SpringSound.scene(lakeSound(),
     visit?.seq === "meet" && visit.clock > 11 && visit.clock < 21, s.area,s.skies);
   if (!visit?.spot.replay) Company.update(s, visit, dt, motion);
+  if (alertAnimal && (visit || nearby()?.id!==alertAnimal)) alertAnimal=null;
   Weather.step(s, motion, Company.motion, sim, reducedMotion.matches);
   ambient(dt);
   let goal = Chapter.cam(
@@ -1529,7 +1572,8 @@ addEventListener("keydown", (e) => {
     return;
   }
   if (k==="x" && !e.metaKey && !e.ctrlKey && !e.altKey && !visit) {
-    callToy();
+    if (Wildlife.byArea.has(s.area)) whistle();
+    else callToy();
     return;
   }
   if (k === "r" && !visit) {
@@ -1756,7 +1800,7 @@ async function characterTexture(image) {
   await prepared.decode();
   return prepared;
 }
-const shoreExtras = new Set(["edges","residents","birds","perches","plates","couriers"]);
+const shoreExtras = new Set(["edges","residents","birds","perches","plates","couriers","wildlife"]);
 // Keep at most three wide shore paintings (~18 MiB at RGBA8) reachable
 // through the game cache. Protect both sides of a fade from late requests.
 const shoreScenes = new Set();
@@ -1821,6 +1865,7 @@ function loadArea(id, optional = false) {
   loadArt("edges", true);
   if (Lantern.residents[id]) loadArt("residents", true);
   if (Relay.people[id]) loadArt("couriers", true);
+  if (Wildlife.byArea.has(id)) loadArt("wildlife",true);
   return loadArt(id, optional);
 }
 // Fresh arrivals still see the complete prologue. A restored lake path

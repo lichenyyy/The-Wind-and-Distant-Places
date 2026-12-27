@@ -777,6 +777,7 @@ const Spring = (() => {
           flip,
         );
     if (Shores.wide(s.area)) {
+      Wildlife.paint(g,art.wildlife,s,cam,t);
       Weather.rim(g, art.edges, s.area, cam, s.still ? 0 : t);
       Weather.paint(g, s.area, s.still ? 0 : t, cam, high, false);
       return;
