@@ -16,6 +16,9 @@ const Traveller = (() => {
       phase: 0,
       amount: 0,
       run: 0,
+      feet: null,
+      settle: null,
+      restart: null,
       turn: 0,
       idle: 0,
       state: "idle",
@@ -31,7 +34,15 @@ const Traveller = (() => {
         m.turn += h / 0.19;
         if (before < 0.5 && m.turn >= 0.5) m.face *= -1;
         if (m.turn >= 1) m.turn = 0;
-        m.amount = towards(m.amount, 0, h * 11);
+        m.run = towards(m.run, 0, h * 6);
+        m.amount = towards(m.amount, 0, h * 7);
+        if (m.settle) {
+          // Finish the last step before the front-facing drawing takes over.
+          const left = Math.max(0, m.settle.duration - m.settle.time);
+          const untilPivot = Math.max(h, (0.5 - before) * 0.19);
+          m.settle.time += h * Math.max(1, left / untilPivot);
+        }
+        if (!m.turn || m.turn >= 0.5) rest(m);
         m.idle = 0;
         m.state = "turn";
         continue;
@@ -42,6 +53,21 @@ const Traveller = (() => {
             ? runSpeed
             : 170
           : 0;
+      if (target && m.settle) {
+        const { legs } = pose(m, 0);
+        m.restart = { legs, time: 0, travel: 0 };
+        m.settle = null;
+      }
+      if (!target && m.amount && !m.settle && m.speed < 155) {
+        // A moving foot returns first. Hold the loaded boot at its actual
+        // ground coordinate until the other foot can take the weight.
+        const { legs } = pose(m, 0);
+        const score = l => (l.planted ? 0 : 64) + l.sole * 6 + Math.abs(l.anchor - m.speed ** 2 / 4520);
+        const support = score(legs[0]) <= score(legs[1]) ? 0 : 1;
+        m.settle = { legs, support, time: 0, travel: 0,
+          duration: 0.075 + 0.12 * m.amount };
+        m.restart = null;
+      }
       const prev = m.speed;
       m.speed = towards(prev, target, h * (target ? 1550 : 2260));
       const x0 = s.x;
@@ -50,17 +76,49 @@ const Traveller = (() => {
         Math.min(limit, s.x + (prev + m.speed) * 0.5 * h * m.face),
       );
       const distance = Math.abs(s.x - x0);
+      const transfer = m.settle || m.restart;
+      if (transfer) {
+        transfer.time += h;
+        transfer.travel += distance;
+        if (m.restart && transfer.time >= 0.14) m.restart = null;
+      }
       const running = ease((m.speed - 165) / 165);
-      m.run = towards(m.run, running, h * 6.5);
-      m.phase = (m.phase + distance / stride(m.run)) % 1;
+      const oldRun = m.run;
+      m.run = towards(m.run, running, h * 5);
+      // The first supporting boot starts where it stood at rest.
+      if (!m.feet && distance) {
+        m.phase = 1 - 4.95 / stride(oldRun);
+        m.feet = [m.phase, m.phase - 0.5];
+      }
+      const length = stride(m.run);
+      m.phase = (m.phase + distance / length) % 1;
+      if (m.feet) {
+        for (let i = 0; i < 2; i++) {
+          const phase = m.feet[i], desired = (m.phase + i * 0.5) % 1;
+          const age = (phase - Math.round(phase)) * stride(oldRun);
+          let next;
+          if (Math.abs(age) <= 29) {
+            // Keep the support in road coordinates until toe-off. The belt
+            // shifts slightly forward when leaning into a longer stride.
+            next = (age + distance + 2.1 * (oldRun - m.run)) / length;
+          } else {
+            // Match the torso clock in flight, away from heel and toe contact.
+            const u = (phase * stride(oldRun) - 29) / (stride(oldRun) - 58);
+            const free = (29 + (length - 58) * u + distance) / length;
+            const error = desired - free - Math.round(desired - free);
+            next = free + error * clamp(distance / 9) * Math.sin(u * Math.PI);
+          }
+          m.feet[i] = (next + 1) % 1;
+        }
+      }
       m.amount = towards(
         m.amount,
         clamp(m.speed / 130),
-        h * (target ? 7.5 : 6.25),
+        h * (target ? 7.5 : 5.6),
       );
-      if (!m.speed && !m.amount) {
+      if (!m.speed && !m.amount && (!m.settle || m.settle.time >= m.settle.duration)) {
         m.idle += h;
-        m.phase = 0;
+        rest(m);
         m.state = "idle";
       } else {
         m.idle = 0;
@@ -74,13 +132,18 @@ const Traveller = (() => {
       }
     }
   }
-  function leg(phase, side, run, weight, hip) {
+  function rest(m) {
+    m.phase = m.run = m.amount = 0;
+    m.settle = m.restart = m.feet = null;
+  }
+  function leg(m, side, weight) {
+    const { phase, run } = m, contact = m.feet?.[side];
     // Strike and push-off are 58 px apart. The planted boot travels
     // backwards exactly as far as the player advances in world space.
     const length = stride(run),
       half = 29 / length;
-    const p = (phase + side * 0.5) % 1;
-    const planted = p <= half || p >= 1 - half;
+    const p = contact ?? (phase + side * 0.5) % 1;
+    let planted = !weight || p <= half || p >= 1 - half;
     const u = clamp((p - half) / (1 - 2 * half));
     const lift = Math.sin(Math.PI * u) ** 2;
     const offset = planted
@@ -88,7 +151,7 @@ const Traveller = (() => {
       : mix(-29, 29, ease(u)) - (length - 58) * u * (1 - u) * (1 - 2 * u);
     const roll = mix(0.57, 0.92, run),
       landing = mix(-0.18, -0.09, run);
-    const pitch =
+    let pitch =
       weight *
       (planted
         ? p > 0.5
@@ -96,10 +159,9 @@ const Traveller = (() => {
           : roll * ease((p / half - 0.42) / 0.58)
         : mix(roll, landing, ease(u)) + 0.33 * lift);
     // Roll around the supporting toe or heel, including the boot thickness.
-    const pivot = pitch > 0 ? 11.7 : -4.6;
     const clearance =
       3.6 * run * Math.sin(Math.PI * clamp((u - 0.61) / 0.39)) ** 2;
-    const sole =
+    let sole =
       weight *
       (lift * mix(6.1, 19.6, run) * (1 + 0.52 * Math.sin(tau * u)) + clearance);
     // The boot rotates about its ankle, behind the centre of the sole.
@@ -109,9 +171,36 @@ const Traveller = (() => {
     const setback = mix(4.2, 6.3, run);
     // Fold the trailing shin behind the knee before swinging past the hip.
     const sweep = lift * mix(5, 18.5, run) * (1 + 0.52 * Math.sin(tau * u));
-    const anchor = origin + weight * (offset - setback - sweep);
+    let anchor = origin + weight * (offset - setback - sweep);
+    if (weight && m.feet && planted && !m.settle)
+      anchor = (side ? 0.05 : -3.05) + offset - setback;
+    const transfer = m.settle || m.restart;
+    if (transfer) {
+      const start = transfer.legs[side];
+      const from = start.anchor - transfer.travel;
+      const hold = m.settle && side === transfer.support;
+      const u = m.settle
+        ? clamp((transfer.time / transfer.duration - (hold ? 0.5 : 0)) * 2)
+        : clamp(transfer.time / 0.14);
+      const blend = ease(u);
+      if (m.settle) {
+        anchor = side ? 2.3 : -2.3;
+        pitch = sole = 0;
+      }
+      const lift = Math.min(4.5, Math.abs(anchor - from) * 0.19);
+      const height = hold ? start.sole * (1 - ease(transfer.time / 0.063)) : start.sole;
+      sole = mix(height, sole, blend) + 4 * blend * (1 - blend) * lift;
+      pitch = mix(start.pitch, pitch, blend);
+      anchor = mix(from, anchor, blend);
+      planted = sole < 1e-8;
+    }
+    const pivot = pitch > 0 ? 11.7 : -4.6;
     const x = anchor + pivot * (1 - Math.cos(pitch)) + 6.1 * Math.sin(pitch);
     const y = -sole - 6.1 * Math.cos(pitch) - pivot * Math.sin(pitch);
+    return { origin, x, y, anchor, sole, pitch, planted };
+  }
+  function bendKnee(leg, hip, weight) {
+    const { x, y, origin } = leg;
     const dx = x - origin,
       dy = y + hip;
     const d = Math.hypot(dx, dy);
@@ -120,31 +209,27 @@ const Traveller = (() => {
       ((0.18 + 0.82 * weight) *
         Math.sqrt(Math.max(0, 32.05 ** 2 - (d * d) / 4))) /
       Math.max(d, 0.01);
-    return {
-      origin,
-      x,
-      y,
-      kx: origin + 0.5 * dx + dy * bend,
-      ky: -hip + 0.5 * dy - dx * bend,
-      anchor,
-      sole,
-      pitch,
-      planted,
-    };
+    leg.kx = origin + 0.5 * dx + dy * bend;
+    leg.ky = -hip + 0.5 * dy - dx * bend;
   }
   function pose(m, t) {
     const { phase, run } = m,
       weight = ease(m.amount);
     const cycle = Math.cos(2 * tau * phase);
-    const hip = mix(
+    let hip = mix(
       65.5,
       mix(66.2 + 1.25 * cycle, 63.3 - 2.65 * cycle, run),
       weight,
     );
-    const legs = [
-      leg(phase, 0, run, weight, hip),
-      leg(phase, 1, run, weight, hip),
-    ];
+    const legs = [leg(m, 0, weight), leg(m, 1, weight)];
+    // Let the pelvis yield to a wide stance instead of stretching a locked knee.
+    if (m.feet) {
+      for (const l of legs) {
+        const reach = Math.sqrt(Math.max(0, 64 ** 2 - (l.x - l.origin) ** 2)) - l.y;
+        hip = Math.min(hip, reach);
+      }
+    }
+    for (const l of legs) bendKnee(l, hip, weight);
     return { phase, run, weight, hip, legs, t };
   }
   function line(g, path, colour, width) {
