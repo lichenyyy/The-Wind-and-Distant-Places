@@ -129,10 +129,15 @@ for (const animal of Wildlife.byId.values()) {
       for (let i=0;i<hz;i++) Traveller.move(m,s,1/hz,face,fast,hi,lo);
       s.x=mark+offset;
       assert.equal(Chapter.nearest(s)?.id,id);
+      s.wait.x=s.x-face*50;
       Company.join(s);
+      const original=s.wait.x;
       const ctx=context(1920,1080);
       for(let i=0;i<hz*2;i++) {
         Traveller.watch(m,s,1/hz,x);
+        Company.update(s,null,1/hz,m,animal);
+        assert.equal(s.wait.x,original);
+        assert.ok(Company.motion.attention<=m.attention);
         assert.equal(s.x,mark+offset);
         if(i===0 || i===hz) {
           const before=JSON.stringify(m);
@@ -143,9 +148,15 @@ for (const animal of Wildlife.byId.values()) {
       }
       assert.equal(m.face,1);
       assert.equal(m.attention,1);
+      assert.equal(Company.motion.face,Math.sign(x-s.wait.x));
+      assert.equal(Company.motion.attention,1);
       assert.equal(m.state,"idle");
       assert.ok(Traveller.pose(m,0).legs.every(l=>l.planted));
-      for(let i=0;i<hz*.25;i++) Traveller.move(m,s,1/hz,1,false,hi,lo);
+      for(let i=0;i<hz*.25;i++) {
+        Traveller.move(m,s,1/hz,1,false,hi,lo);
+        Company.update(s,null,1/hz,m);
+      }
+      assert.equal(Company.motion.attention,0);
       assert.equal(m.attention,0);
       assert.ok(s.x>mark+offset);
       encounters++;
@@ -154,3 +165,39 @@ for (const animal of Wildlife.byId.values()) {
 }
 assert.equal(encounters,192);
 console.log("PASS",encounters,"whistle stops, turns, portraits and departures");
+
+// Approach in formation, whistle in mid-stride, then ask the companion
+// to remain where they are. No automatic turn or step may move that mark.
+let pairs=0;
+for (const animal of Wildlife.byId.values()) {
+  const {area,x}=animal;
+  for (const hz of [15,30,60,120]) for (const face of [-1,1]) {
+    const s={area,x:x-203-face*295,together:true};
+    s.wait={area,x:s.x-face*50};
+    const m=Traveller.create();
+    m.face=face;
+    Company.join(s);
+    for (let i=0;i<hz;i++) {
+      Traveller.move(m,s,1/hz,face,true,2070,90);
+      Company.update(s,null,1/hz,m);
+    }
+    const mark=s.x;
+    assert.equal(Chapter.nearest(s)?.id,animal.id);
+    for(let i=0;i<3*hz;i++) {
+      Traveller.watch(m,s,1/hz,x);
+      Company.update(s,null,1/hz,m,animal);
+      assert.equal(s.x,mark);
+      assert.ok(Math.abs(s.x-s.wait.x)<90);
+    }
+    assert.ok(Math.abs(Math.abs(s.x-s.wait.x)-50)<3.1);
+    assert.equal(Company.motion.attention,1);
+    assert.equal(Company.motion.face,1);
+    const waiting=s.wait.x;
+    s.together=false;
+    for(let i=0;i<hz;i++) Company.update(s,null,1/hz,m,animal);
+    assert.equal(s.wait.x,waiting);
+    assert.equal(Company.motion.attention,0);
+    pairs++;
+  }
+}
+console.log("PASS",pairs,"running pairs and wait marks");

@@ -69,7 +69,8 @@ with session() as (browser,url):
         else:tap("#whistle")
         assert run("alertAnimal===s.guide && !photoMode")
         x=run("s.x")
-        tick(16)
+        tick(32)
+        assert run("Company.motion.face===1 && Company.motion.attention===1")
         assert run("motion.face===1 && motion.attention===1 && motion.state==='idle'")
         assert run("s.x")==x
         shot(area+"-alert")

@@ -1452,7 +1452,7 @@ function tick(now) {
   }
   SpringSound.scene(lakeSound(),
     visit?.seq === "meet" && visit.clock > 11 && visit.clock < 21, s.area,s.skies);
-  if (!visit?.spot.replay) Company.update(s, visit, dt, motion);
+  if (!visit?.spot.replay) Company.update(s, visit, dt, motion, watching);
   if (alertAnimal && (visit || nearby()?.id!==alertAnimal)) alertAnimal=watching=null;
   Weather.step(s, motion, Company.motion, sim, reducedMotion.matches);
   ambient(dt);

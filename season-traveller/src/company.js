@@ -16,7 +16,7 @@ const Company = (() => {
     previousX = s.x;
     depth = s.together ? avoid(s.x - walker.x) : 0;
   }
-  function update(s, v, dt, leader) {
+  function update(s, v, dt, leader, animal = null) {
     if (!s.together) {
       // Waiting keeps the saved mark fixed while the arms finish their swing.
       if (s.wait.area === s.area) {
@@ -35,17 +35,20 @@ const Company = (() => {
     const h = dt / steps;
     for (let i = 1; i <= steps; i++) {
       const x = previousX + (s.x - previousX) * i / steps;
-      follow(s, v, h, leader, x);
+      follow(s, v, h, leader, x, animal);
       const goal = avoid(x - walker.x);
       depth += (goal - depth) * (1 - Math.exp(-14 * h));
     }
     previousX = s.x;
     s.wait = { area: s.area, x: walker.x };
   }
-  function follow(s, v, dt, leader, x) {
+  function follow(s, v, dt, leader, x, animal) {
     const diff = x - walker.x;
     const [first, last] = Chapter.bounds(s.area);
-    const walking = leader && leader.speed > 0 && !v;
+    // Hold the side we were on when the whistle sounded. Let the leader
+    // notice the animal first before following their line of sight.
+    const lookout = !v && animal && animal.area === s.area;
+    const walking = leader && leader.speed > 0 && !v && !lookout;
     // Aim for the point where the leader would stop. Both walkers have
     // the same braking curve, including the run-to-walk transition.
     const direction = walking ? leader.face : Math.sign(diff) || step.face;
@@ -69,13 +72,17 @@ const Company = (() => {
     const braking = step.speed ** 2 / 4520;
     const deadZone = step.speed ? 0.7 : 3;
     const dir = Math.abs(distance) > braking + deadZone ? Math.sign(distance) : 0;
+    if (lookout && !dir && !step.speed && leader?.attention > 0.46) {
+      Traveller.watch(step,walker,dt,animal.x);
+      return;
+    }
     const run = (walking && leader.speed > 171) ||
       Math.abs(distance) > 57 || (step.speed > 222 && Math.abs(distance) > 30);
     // A small burst after a turn prevents a permanent gap when both run.
     const catchUp = walking && dir === direction && step.face === direction
       ? ease((Math.abs(diff) - spacing - 4) / 56) : 0;
     Traveller.move(step, walker, dt, dir, run, last, first, 330 + 68 * catchUp);
-    if (!walking && step.state === "idle" && step.idle > 0.48) {
+    if (!walking && !lookout && step.state === "idle" && step.idle > 0.48) {
       const facing = v?.spot.id === "boat" || v?.spot.id === "tea" ? -1 : Math.sign(diff);
       if (facing && step.face !== facing) step.turn = 0.001;
     }
@@ -226,7 +233,9 @@ const Company = (() => {
       g.rotate(-turn * 0.041);
     }
     const waist = hip + 9;
-    const lean = p.lean * 0.88 + 0.012 * p.load + lift * (0.031 + 0.023 * flick);
+    const attention = ease(m.attention);
+    const lean = p.lean * 0.88 + 0.012 * p.load + lift * (0.031 + 0.023 * flick)
+      + 0.038 * attention;
     function upper() {
       g.translate(0.9 * weight + landing * 0.48, -p.torso - 9 + landing * 0.4 - 0.36 * Math.sin(2.1 * t));
       g.rotate(lean);
@@ -249,7 +258,7 @@ const Company = (() => {
     g.save();
     upper();
     const nod = -lean * 0.31 + 0.012 * Math.sin(t * 2.1)
-      + 0.014 * p.load + 0.034 * lift - 0.061 * m.gaze;
+      + 0.014 * p.load + 0.034 * lift - 0.061 * m.gaze * (1-attention) + 0.115 * attention;
     torso(g, im, nod, portrait ? 0 : Traveller.blink(t, true), p);
     arm(g, im, true, swing + 0.018 * Math.sin(t * 1.7), run, weight, lift, flick, delay);
     g.restore();
