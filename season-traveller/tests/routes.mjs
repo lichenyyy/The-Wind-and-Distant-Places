@@ -254,3 +254,62 @@ for (const card of Shores.stamps) {
   }
 }
 console.log("PASS 96 companion positions held steady at four vistas");
+
+// A passing pair should give each other room without the follower sprinting
+// head-on, then snapping away in depth. Include low frame rates and C to wait.
+let widest = 0, fastest = 0;
+for (const hz of [15, 20, 30, 60, 120]) {
+  for (const fast of [false, true]) {
+    for (const side of [-1, 1]) {
+      const s = {area:"road", x:1410, wait:{area:"road",x:1410+side*50},together:true};
+      const m = Traveller.create();
+      Company.join(s);
+      let y = Company.walkingGround(side * 50);
+      for (const [dir, seconds] of [[1,2],[-1,2],[1,1],[0,2],[1,1],[0,2]]) {
+        for (let i=0;i<seconds*hz;i++) {
+          const before = s.wait.x;
+          Traveller.move(m,s,1/hz,dir,fast,3920);
+          Company.update(s,null,1/hz,m);
+          const ground = Company.walkingGround(s.wait.x-s.x);
+          fastest = Math.max(fastest, Math.abs(ground-y)*hz);
+          widest = Math.max(widest, Math.abs(s.wait.x-s.x));
+          y = ground;
+          if (!dir && i>hz) assert.equal(s.wait.x,before);
+        }
+        if (!dir) assert.ok(Math.abs(Math.abs(s.wait.x-s.x)-50)<3.1);
+      }
+      for (let i=0;i<hz;i++) {
+        Traveller.move(m,s,1/hz,1,true,3920);
+        Company.update(s,null,1/hz,m);
+      }
+      const mark=s.wait.x;
+      s.together=false;
+      for (let i=0;i<2*hz;i++) {
+        Traveller.move(m,s,1/hz,-1,true,3920);
+        Company.update(s,null,1/hz,m);
+      }
+      assert.equal(s.wait.x,mark);
+      assert.equal(Company.motion.state,"idle");
+      assert.equal(Company.motion.face,-1);
+    }
+  }
+}
+assert.ok(widest < 90 && fastest < 135);
+console.log("PASS passing, switching, waiting. Peak gap",widest.toFixed(2),"depth speed",fastest.toFixed(2));
+for (const area of regions) {
+  const [first,last] = Chapter.bounds(area);
+  for (const side of [-1,1]) {
+    const x = side<0 ? first+100 : last-100;
+    const s={area,x,together:true,wait:{area,x:x-side*50}};
+    const m=Traveller.create();
+    Company.join(s);
+    for (let i=0;i<180;i++) {
+      Traveller.move(m,s,1/30,i<48 ? side : 0,true,last,first);
+      Company.update(s,null,1/30,m);
+      assert.ok(s.wait.x>=first && s.wait.x<=last);
+    }
+    assert.ok(Math.abs(s.x-s.wait.x+(-side)*50)<3.1);
+    assert.equal(Company.motion.state,"idle");
+  }
+}
+console.log("PASS companion at both ends of all twenty maps");

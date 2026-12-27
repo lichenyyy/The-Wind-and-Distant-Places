@@ -177,7 +177,7 @@ const Weather = (() => {
           SpringSound.footstep(s.area, motion.speed, i, actor === 1);
           if (kind && (!still || soft)) {
             const ground=y+(s.area==="creek"?36:0);
-            prints.push({x:x+motion.face*(foot.anchor+3)*(actor ? .98 : 1),
+            prints.push({x:x+motion.face*(foot.anchor+3),
               y:ground+(i?-3:2),born:t,face:motion.face,angle:i ? .12 : -.12,
               kind,still,run:motion.run,actor,seed:Math.floor(x*13+37*i+actor*11)});
           }

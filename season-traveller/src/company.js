@@ -2,7 +2,8 @@
 const Company = (() => {
   const ease = Journey.ease;
   const spacing = 50;
-  let walker, step;
+  let walker, step, previousX, depth;
+  const avoid = delta => 19 * ease((50 - Math.abs(delta)) / 49);
   function join(s) {
     step = Traveller.create();
     walker = { x: s.wait.x };
@@ -12,30 +13,58 @@ const Company = (() => {
       s.wait = { area: s.area, x: walker.x };
     }
     step.face = walker.x > s.x ? -1 : 1;
+    previousX = s.x;
+    depth = s.together ? avoid(s.x - walker.x) : 0;
   }
   function update(s, v, dt, leader) {
-    if (!s.together) return;
-    // While posing for a photograph, choose the braking direction often
-    // enough to avoid repeatedly overshooting the mark at 15-20 Hz.
-    if (v && dt>1/60) {
-      const steps=Math.ceil(dt*60);
-      for (let i=0;i<steps;i++) update(s,v,dt/steps,leader);
+    if (!s.together) {
+      // Waiting keeps the saved mark fixed while the arms finish their swing.
+      if (s.wait.area === s.area) {
+        const facing = Math.sign(s.x - walker.x);
+        if (step.state === "idle" && step.idle > 0.32 &&
+            Math.abs(s.x - walker.x) > 20 && facing !== step.face)
+          step.turn = 0.001;
+        Traveller.move(step, walker, dt, 0, false, walker.x, walker.x);
+        depth *= Math.exp(-10 * dt);
+      }
       return;
     }
-    const diff = s.x - walker.x;
+    // Sample the moving target along the actual segment. Jumping straight
+    // to the last frame's destination can cause repeated braking at low FPS.
+    const steps = Math.max(1, Math.ceil(dt * 120 - 1e-8));
+    const h = dt / steps;
+    for (let i = 1; i <= steps; i++) {
+      const x = previousX + (s.x - previousX) * i / steps;
+      follow(s, v, h, leader, x);
+      const goal = avoid(x - walker.x);
+      depth += (goal - depth) * (1 - Math.exp(-14 * h));
+    }
+    previousX = s.x;
+    s.wait = { area: s.area, x: walker.x };
+  }
+  function follow(s, v, dt, leader, x) {
+    const diff = x - walker.x;
     const [first, last] = Chapter.bounds(s.area);
     const walking = leader && leader.speed > 0 && !v;
     // Aim for the point where the leader would stop. Both walkers have
     // the same braking curve, including the run-to-walk transition.
     const direction = walking ? leader.face : Math.sign(diff) || step.face;
     const lead = walking ? leader.speed ** 2 / 4520 : 0;
-    let target = s.x + direction * (lead - spacing);
+    let target = x + direction * (lead - spacing);
     if (v && (v.stage !== "leave" || v.pose > 0)) {
       const offset = { seat: 59, tea: 68, vista: 64, look: 64, summit: 64, pier: 64, rail: 64, boat: -56 };
       target = v.spot.x + (offset[v.spot.kind] ?? -62);
     }
-    if (target < first) target = s.x + spacing;
-    if (target > last) target = s.x - spacing;
+    // When overtaken, let the leader pass. Avoid racing towards them
+    // and then immediately braking for a second turn.
+    if (walking && diff * direction < spacing - 3 &&
+        x - direction * spacing >= first && x - direction * spacing <= last) {
+      target = walker.x;
+      if (!step.speed && !step.turn && step.face !== direction)
+        step.turn = 0.001;
+    }
+    if (target < first) target = x + spacing;
+    if (target > last) target = x - spacing;
     const distance = target - walker.x;
     const braking = step.speed ** 2 / 4520;
     const deadZone = step.speed ? 0.7 : 3;
@@ -46,11 +75,10 @@ const Company = (() => {
     const catchUp = walking && dir === direction && step.face === direction
       ? ease((Math.abs(diff) - spacing - 4) / 56) : 0;
     Traveller.move(step, walker, dt, dir, run, last, first, 330 + 68 * catchUp);
-    if (step.state === "idle" && step.idle > 0.48) {
+    if (!walking && step.state === "idle" && step.idle > 0.48) {
       const facing = v?.spot.id === "boat" || v?.spot.id === "tea" ? -1 : Math.sign(diff);
       if (facing && step.face !== facing) step.turn = 0.001;
     }
-    s.wait = { area: s.area, x: walker.x };
   }
   function sprite(g, img, box, x, y, height, anchor = 0.5, flip = false) {
     const [u, v, w, h] = box;
@@ -233,7 +261,7 @@ const Company = (() => {
     g.restore();
   }
   function walkingGround(delta) {
-    return 595 - ease((48 - Math.abs(delta)) / 41) * 24;
+    return 595 - (depth ?? avoid(delta));
   }
   function draw(g, art, cam, t, s, v, shadow) {
     if (!art.crew || s.print || v?.spot.id === "letter") return;
@@ -254,9 +282,7 @@ const Company = (() => {
     const x = s.wait.x - cam,
       delta = s.wait.x - s.x;
     if (x < -110 || x > 1390) return;
-    const m = s.together
-      ? step
-      : { ...Traveller.create(), face: delta > 0 ? -1 : 1 };
+    const m = step;
     const kind = v?.spot.kind,
       paired = s.together && v;
     const facing = paired && ["vista", "look", "summit", "pier", "rail"].includes(kind);
@@ -275,7 +301,7 @@ const Company = (() => {
     if (p < 1) {
       g.save();
       g.globalAlpha = 1 - ease((p - 0.12) / 0.83);
-      g.scale(m.face * 0.98, 0.98);
+      g.scale(m.face, 0.98);
       g.translate(0, sit ? p * 16 : repairBoat ? p * 25 : 0);
       walk(g, im, t, m);
       g.restore();

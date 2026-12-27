@@ -1,6 +1,6 @@
 # 风与远方 · 四季旅人
 
-## 四岸漫游 · 0.10.6
+## 四岸漫游 · 0.10.7
 
 [四季双人走跑实录](docs/motion/four-walk.mp4) · [寻枝动作前后对照](docs/motion/stride-106.mp4) · [回放说明](docs/MOTION.md)
 

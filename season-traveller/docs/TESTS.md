@@ -1,5 +1,9 @@
 # 四季旅人 · 运行与验收
 
+## 0.10.7 · 同伴错身让路和等候 · 2026-12-27
+
+node tests/routes.mjs 追加 15–120 Hz 双方向让路、等候、各区边界，交错路线峰值间距 81.98，纵深速度不超过 118.45 单位每秒。通过 stride、transitions、ground、moments 与 WIND_SAMPLE=1 python tests/record_four.py。浏览器中跑动按 C 等候、反向经过、再按 C 重新同行，等待坐标保持不动。
+
 ## 0.10.6 · 转身中间姿势与四季双人实录 · 2026-12-27
 
 python tests/pivot.py 在分文件与断网单文件各采样 46 次双向转身，放大四倍后鞋底始终在第 559 行（从 0 起算），最大相邻轮廓面积变化 7.83%。ffprobe 核验 960×624 四季 288 帧和 1040×348 对照 570 帧。WIND_ROAD_ONLY=1 npm run measure 云端 Chromium 156 春谷主路跑动 720p 58.4 FPS，1080p 43.1 FPS，P95 间隔 16.8 和 33.4 毫秒。未验证实体设备。
