@@ -67,7 +67,7 @@ const Traveller = (() => {
         if (m.settle) {
           // Finish the last step before the front-facing drawing takes over.
           const left = Math.max(0, m.settle.duration - m.settle.time);
-          const untilPivot = Math.max(h, (0.5 - before) * 0.19);
+          const untilPivot = Math.max(h, (0.46 - before) * 0.19);
           m.settle.time += h * Math.max(1, left / untilPivot);
         }
         if (!m.turn || m.turn >= 0.5) rest(m);
@@ -944,12 +944,13 @@ const Traveller = (() => {
     const p = visitPose(m, t, depth);
     p.blink = portrait ? 0 : blink(t);
     const airFlow = climate(scene, t, m.face);
-    p.wind = airFlow.wind * (1 - 0.52 * p.weight) * (1 - turnFront(m.turn));
+    const facing = turnFront(m.turn, m.settle);
+    p.wind = airFlow.wind * (1 - 0.52 * p.weight) * (1 - facing);
     p.cold = airFlow.cold && !m.turn && !v && !portrait;
     const air = Math.min(...p.legs.map((l) => l.sole));
     shadow(x + 21, ground, 61, 9, 0.33);
     const scale = 1 - 0.042 * depth;
-    const pressure = p.weight * (1 - Math.max(sit, look, turnFront(m.turn)));
+    const pressure = p.weight * (1 - Math.max(sit, look, facing));
     shadow(x + 18 * sit, ground, 31, 4, Math.max(0.13, 0.47 - air * 0.033 - pressure * 0.22));
     contacts(shadow, p, x, ground, m.face, scale, pressure);
     g.save();
@@ -970,7 +971,7 @@ const Traveller = (() => {
         g.globalAlpha = 1;
       }
     }
-    const front = sit || look ? 0 : turnFront(m.turn);
+    const front = sit || look ? 0 : facing;
     const turning = front >= 0.31;
     const change = Math.max(
       turning ? 1 : 0,
@@ -1113,8 +1114,11 @@ const Traveller = (() => {
   }
   // Keep the fully turned profile readable. The front only takes over during
   // the middle of the pivot, after the near foot has come to rest.
-  function turnFront(progress) {
-    return ease((0.435 - Math.abs(progress - 0.5)) / 0.415);
+  function turnFront(progress, settle = null) {
+    // A wide braking stance still belongs to the profile. Wait until the
+    // trailing boot is back under the hip before showing the frontal pose.
+    const ready = settle ? ease((settle.time / settle.duration - 0.91) / 0.09) : 1;
+    return Math.min(0.24 + 0.76 * ready, ease((0.435 - Math.abs(progress - 0.5)) / 0.415));
   }
   return { create, move, atRest, pose, visitPose, silhouette, draw, peony, prepare, turnFront, contacts, blink, eyelid, climate, exhale };
 })();

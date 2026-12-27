@@ -8,7 +8,7 @@ import { resolve } from "node:path";
 const source = process.env.WIND_RIG_ROOT
   ? resolve(process.env.WIND_RIG_ROOT, "src/traveller.js")
   : new URL("../src/traveller.js", import.meta.url);
-const { create, move, pose, blink } = runInNewContext(
+const { create, move, pose, blink, turnFront } = runInNewContext(
   readFileSync(source, "utf8") + "\nTraveller",
   { Path2D: class {} },
 );
@@ -149,3 +149,40 @@ for (const running of [false, true]) {
 }
 console.log("Interrupted stops", resumes, "both soles clear", hovering, "peak slip", slip);
 assert.ok(resumes >= 450 && hovering < 180 && slip < 1e-5 && knee < 8 && ankle < 8);
+
+// At the switch from the side drawing to the front, the trailing foot
+// should already be beneath the waist. Cover short taps and long sprints.
+let switches=0, widestStance=0, crossStep=0, slipAtTurn=0;
+for (const hz of [30,60,120]) for (const speed of [170,330,398]) {
+  for(let i=0;i<120;i++) {
+    const m=create(), s={x:1600}, face=i%2 ? 1 : -1;
+    m.face=face;
+    for(let j=0;j<i+1;j++) move(m,s,1/120,face,speed!==170,3920,80,speed);
+    let last=pose(m,0);
+    for(let j=0;j<hz;j++) {
+      const x=s.x;
+      move(m,s,1/hz,-face,speed!==170,3920,80,speed);
+      const next=pose(m,0);
+      if (turnFront(m.turn,m.settle)>=0.31) {
+        for(const leg of last.legs) {
+          const width=Math.abs(leg.anchor);
+          if(width>widestStance)widestStance=width;
+        }
+        switches++;
+        break;
+      }
+      for(const [k,l] of next.legs.entries()) {
+        const prev=last.legs[k];
+        if(prev.planted && l.planted) slipAtTurn=Math.max(slipAtTurn,Math.abs((s.x-x)*face+l.anchor-prev.anchor));
+        crossStep=Math.max(crossStep,Math.hypot(l.x-prev.x,l.y-prev.y)*hz);
+      }
+      last=next;
+    }
+  }
+  console.log("Last profile before pivot",hz,speed,widestStance.toFixed(3));
+  assert.ok(widestStance < 820/hz);
+  widestStance=0;
+}
+assert.equal(switches,1080);
+assert.ok(crossStep < 950 && slipAtTurn < 1e-6);
+console.log("PASS 1080 grounded pivots");

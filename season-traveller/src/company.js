@@ -207,7 +207,7 @@ const Company = (() => {
     const flick = Tale.wave(clock), delay = Tale.wave(clock, 0.065);
     const swing = (p.arm * 0.81 + p.elbow * 0.19) * (0.38 + 0.31 * run);
     const landing = Math.cos(phase * 4 * Math.PI - 0.16) * weight;
-    const turn = Traveller.turnFront(m.turn);
+    const turn = Traveller.turnFront(m.turn, m.settle);
     if (turn >= 0.5) {
       g.save();
       // Keep the pouch on one side through the pivot. Let the shoulders
@@ -303,7 +303,7 @@ const Company = (() => {
     const m = step;
     const { ground, facing, tea, sit, repairBoat, p } = staging(s, v);
     const gait = p < 1 && Traveller.pose(m, t);
-    const pressure = gait ? gait.weight * (1 - p) * (1 - Traveller.turnFront(m.turn)) : 0;
+    const pressure = gait ? gait.weight * (1 - p) * (1 - Traveller.turnFront(m.turn, m.settle)) : 0;
     shadow(x + 7, ground, 40, 6, 0.48 - pressure * 0.21);
     if (pressure) Traveller.contacts(shadow, gait, x, ground, m.face, 1, pressure);
     g.save();
