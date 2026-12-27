@@ -21,7 +21,7 @@ const OpeningArt = (() => {
   const sleeve = new Path2D("M1001 721 L1252 721 Q1275 865 1284 1010 H1019 Q1025 898 1001 721Z");
   const clasp = new Path2D("M1787 426 L1788 408 Q1788 400 1794 400 L1841 400 Q1848 400 1848 410 L1848 426 Q1865 428 1865 447 L1865 493 Q1865 512 1849 513 L1849 580 Q1849 605 1819 623 Q1787 609 1787 579 L1787 513 Q1771 511 1771 493 L1771 447 Q1771 431 1787 426Z");
   const forearm = new Path2D("M1008 0 H1350 V187 L1325 219 Q1282 185 1228 208 L1211 91 L1206 58 L1171 56 L1144 49 L1102 45 L1064 39 L1008 35Z");
-  function create(g, art, quality) {
+  function create(g, art, quality, cache=true) {
     const ratio = g.canvas.width / 1280;
     const back = document.createElement("canvas");
     back.width = 640;
@@ -89,6 +89,57 @@ const OpeningArt = (() => {
       const image = lights.get(color);
       if (image) g.drawImage(image,x-r,y-r,r*2,r*2);
       else paint(g,x,y,r);
+    }
+    // The near shots share a soft blue filter and two stationary light
+    // pools. Combine them once per film, behind the live portraits and
+    // paper. The moving flare still follows the opening camera.
+    let lightPass;
+    function sunlight(close) {
+      if (close) box(0,0,1280,720,0,"#1b455637");
+      glow(110,115,678,"#ffe7a6a9");
+      glow(577,393,378,"#fffad240");
+    }
+    function rendered(width,height,paint) {
+      if (!cache || typeof OffscreenCanvas==="undefined") return null;
+      const main=g;
+      try {
+        const surface=new OffscreenCanvas(width*ratio,height*ratio);
+        g=surface.getContext("2d",{willReadFrequently:true});
+        if (g && surface.transferToImageBitmap) {
+          g.scale(ratio,ratio);
+          paint();
+          if (!g.isContextLost?.()) return surface.transferToImageBitmap();
+        }
+      } catch (error) {
+        if (!(error instanceof DOMException)) throw error;
+      } finally {g=main;}
+      return null;
+    }
+    function nearLight() {
+      if (lightPass===undefined) lightPass=rendered(1280,720,()=>sunlight(true));
+      if (lightPass) g.drawImage(lightPass,0,0,1280,720);
+      else sunlight(true);
+    }
+    // Keep the map cover and its soft shadow together. The printing, labels
+    // and moving hand still use the camera's full resolution.
+    let coverImage;
+    function coverBoard(blur) {
+      shadow(blur);
+      box(-506,-345,1012,687,19,"#6a3c2c","#b08154",6);
+    }
+    function mapCover() {
+      if (coverImage===undefined) {
+        coverImage=rendered(1200,900,()=>{
+          g.translate(600,450);
+          coverBoard(30);
+        });
+      }
+      if (coverImage) g.drawImage(coverImage,-600,-450,1200,900);
+      else {
+        g.save();
+        coverBoard(28);
+        g.restore();
+      }
     }
     function shadow(blur) {
       g.shadowColor = "#401e1e66";
@@ -162,9 +213,7 @@ const OpeningArt = (() => {
       const u = ramp(t, 24, 28.9);
       layer(628 - u*62, 355 + 710*(1-up) + out*840 + u*114 + 4*cos(t*2),
         .88 + .3*u, -.045 + .04*u, () => {
-          shadow(28);
-          box(-506, -345, 1012, 687, 19, "#6a3c2c","#b08154",6);
-          shadow(0);
+          mapCover();
           box(-493, -336, 986, 668, 13, "#e1c69a","#925835",3);
           g.drawImage(art.atlas, -485, -330, 970, 650);
           const spine = g.createLinearGradient(-28,0,26,0);
@@ -359,6 +408,10 @@ const OpeningArt = (() => {
       });
     }
     function draw(t, drift, cover, waiting) {
+      if (coverImage && t>=29.77) {
+        coverImage.close();
+        coverImage=null;
+      }
       const night = t >= 39.45 && t < 42.86;
       const pan = cover ? 1 : ramp(t, .55, 3.23);
       const walk = t >= 66.28;
@@ -398,11 +451,10 @@ const OpeningArt = (() => {
       g.setTransform(ratio,0,0,ratio,0,0);
       if (close) {
         g.drawImage(back,0,0,1280,720);
-        box(0,0,1280,720,0,"#1b455637");
       }
       if (!night && !walk) {
-        glow(110, 115, 678, "#ffe7a6a9");
-        glow(577,393,378,"#fffad240");
+        if (close) nearLight();
+        else sunlight(close);
         if (!cover && t < 3.47) {
           glow(500+pan*72,348+pan*200,252,"#fff8c8c9");
           for (let i=0; i<66; i++) {
@@ -468,6 +520,10 @@ const OpeningArt = (() => {
     function dispose() {
       for (const image of lights.values()) image?.close();
       lights.clear();
+      coverImage?.close();
+      coverImage=null;
+      lightPass?.close();
+      lightPass=null;
       back.width = 0;
     }
     return { draw, dispose };

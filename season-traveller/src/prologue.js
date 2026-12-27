@@ -47,12 +47,17 @@ const Prologue = (() => {
     function paint() {
       view.draw(clock, drift, !started, waiting);
       const title = node("filmTitle");
-      title.hidden = clock < 71.18;
-      if (!title.hidden) title.style.opacity = Math.min(1, (clock - 71.18) / 0.42, (duration - clock) / 0.55);
-      node("night").hidden = clock < prompt || clock >= 42.8;
-      node("callWind").hidden = !waiting || paused;
-      node("nextIntro").hidden = waiting || paused;
-      node("pauseIntro").lastElementChild.textContent = paused ? "继续" : "暂停";
+      setHidden(title,clock<71.18);
+      if (!title.hidden) {
+        const opacity=String(Math.min(1,(clock-71.18)/.42,(duration-clock)/.55));
+        if (title.style.opacity!==opacity) title.style.opacity=opacity;
+      }
+      setHidden(node("night"),clock<prompt || clock>=42.8);
+      setHidden(node("callWind"),!waiting || paused);
+      setHidden(node("nextIntro"),waiting || paused);
+      const action=node("pauseIntro").lastElementChild;
+      const label=paused?"继续":"暂停";
+      if (action.textContent!==label) action.textContent=label;
       intro.classList.toggle("held", paused);
       index = waiting ? -1 : script.findIndex(([a, b]) => clock >= a && clock < b);
       if (index !== displayed) {
