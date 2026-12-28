@@ -92,6 +92,37 @@ const SpringSound = (() => {
     creek: "creek-air", grotto: "grotto-air", terrace: "terrace-air", onsen: "onsen-air",
   };
   const levels = new Map();
+  // A single power distribution across ALL scores keeps an unrelated song
+  // out of the transition, even on a second crossing before the first ends.
+  const scorePower = new Map([["music", 1], ["piano", 0]]);
+  let destination = "music", elapsed = 3, startPower = new Map(scorePower);
+  function scoreId() {
+    const regional = themes[terrain];
+    if (!film && regional && !channels.get(regional)?.error) return regional;
+    const preferPiano = film || lake;
+    return (preferPiano && !channels.get("piano").error) || channels.get("music").error
+      ? "piano" : "music";
+  }
+  function fadeScore(dt) {
+    const id = scoreId(), media = channels.get(id);
+    // Keep the outgoing mix while the new media buffers. onplaying or
+    // onerror wakes the ramp, including after a pause or a failed load.
+    if (!media || media.paused || media.readyState < 3 || media.error) return false;
+    if (destination !== id) {
+      destination = id;
+      startPower = new Map(scorePower);
+      elapsed = 0;
+    }
+    if (elapsed >= 3) return false;
+    elapsed = Math.min(3, elapsed + dt);
+    const weight = Math.sin(elapsed * Math.PI / 6) ** 2;
+    for (const [key, from] of startPower) {
+      const power = from * (1 - weight) + (key === id ? weight : 0);
+      scorePower.set(key, power);
+      if (!power && key !== id && themes[key]) channels.get(key).pause();
+    }
+    return elapsed < 3;
+  }
   const selected = (type,area) => type==="music" ? themes[area] : soundscapes[area];
   function channel(id,filename) {
     const media = new Audio();
@@ -107,11 +138,14 @@ const SpringSound = (() => {
   channel("music",Tale.poems.spring.track);
   channel("piano",Tale.poems.lake.track);
   channel("water",Tale.poems.lake.air);
-  // Request one regional score only upon arrival. Keep the spring music
-  // audible while the browser buffers or if the destination track fails.
+  for (const id of scorePower.keys()) {
+    const media = channels.get(id);
+    media.onplaying = media.onwaiting = media.onerror = mix;
+  }
+  // Request one regional score only upon arrival.
   function arrive(id,type) {
     if (!id || channels.has(id)) return;
-    levels.set(id,0);
+    (type === "music" ? scorePower : levels).set(id, 0);
     volumes[id]=type;
     const media = channel(id,type==="music" ? Tale.poems[id].track : id);
     media.onplaying = media.onwaiting = media.onerror = mix;
@@ -147,6 +181,8 @@ const SpringSound = (() => {
     // Fade gains instead of seeking or restarting media at a path boundary.
     for (const [id, sound] of channels) {
       if (!playing || settings[volumes[id]] === 0 || sound.error ||
+          (film && id === "music" && !channels.get("piano").error) ||
+          (themes[id] && id !== scoreId() && !scorePower.get(id)) ||
           (levels.has(id) && id !== selected(volumes[id],terrain) && levels.get(id) === 0)) {
         sound.pause();
         sound.volume = 0;
@@ -167,30 +203,29 @@ const SpringSound = (() => {
       const step = dt * 1.25;
       blend += Math.sign(+lake - blend) * Math.min(Math.abs(+lake - blend), dt / 2.25);
       let more = blend !== +lake;
-      // Crossfade the two buses independently. A missing ambient loop must
-      // neither duck the regional score nor silence the base stream.
-      const total = {music:0, ambience:0};
+      if (playing && settings.music && fadeScore(dt)) more = true;
+      let ambientPower = 0;
       for (const [id,level] of levels) {
-        const type=volumes[id], media=channels.get(id);
-        const current=id===selected(type,terrain);
+        const media = channels.get(id);
+        const current = id === soundscapes[terrain];
         const goal=current && !media.error && !media.paused && media.readyState>=3 ? 1 : 0;
         const diff = goal-level;
         const next = Math.abs(diff) <= dt/1.8 ? goal : level + Math.sign(diff)*dt/1.8;
         levels.set(id,next);
-        total[type]+=next;
+        ambientPower += next;
         if (next !== goal) more = true;
         if (!next && !current) media.pause();
       }
       for (const [id, sound] of channels) {
         const type = volumes[id];
-        const lakeGain = ["piano", "water"].includes(id) ? Math.sin(blend * Math.PI / 2) :
+        const lakeGain = id === "water" ? Math.sin(blend * Math.PI / 2) :
           blend === 1 ? 0 : Math.cos(blend * Math.PI / 2);
         const local=levels.has(id);
-        const gain=local ? Math.sqrt(levels.get(id)) :
-          lakeGain*Math.sqrt(Math.max(0,1-total[type]));
+        const gain = type === "music" ? Math.sqrt(scorePower.get(id)) :
+          local ? Math.sqrt(levels.get(id)) : lakeGain * Math.sqrt(Math.max(0, 1 - ambientPower));
         const level=type==="music" ? 1 : local ? (id==="terrace-air" ? .49 : .79) :
-          (id==="water" ? .37 : .61);
-        const target = playing ? (settings[type] / 100) * gain * level *
+          (id==="water" ? .37 : .39);
+        const target = playing && !sound.paused && !sound.error ? (settings[type] / 100) * gain * level *
           (!local && type === "ambience" && ["winter","peak"].includes(terrain) ? 0 : 1) *
           (type === "music" ? (duck ? 0.35 : audible() ? 0.57 : 1) : 1) : 0;
         const delta = target - sound.volume;
@@ -521,6 +556,11 @@ const SpringSound = (() => {
       paused = duck = holding = false;
       lake = true;
       blend = 1;
+      // Save the spring downbeat for the first walk, not the forest shot.
+      destination = scoreId();
+      elapsed = 3;
+      for (const id of scorePower.keys()) scorePower.set(id, +(id === destination));
+      if (destination === "piano") channels.get("piano").currentTime = 0;
       mix();
       syncVoice(0, false, true);
     },
@@ -568,6 +608,10 @@ const SpringSound = (() => {
     pause(value) {
       paused = value;
       mix();
+    },
+    scoreTitle() {
+      const id = scoreId();
+      return Tale.poems[id === "music" ? "spring" : id === "piano" ? "lake" : id].score;
     },
     status() {
       return Object.fromEntries(

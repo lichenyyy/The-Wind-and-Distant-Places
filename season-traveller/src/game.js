@@ -912,7 +912,10 @@ function pause(v) {
   paused = v;
   luggage.reset();
   panels();
-  if (v) $("resume").focus({ preventScroll: true });
+  if (v) {
+    $("panel").querySelector(".kicker").textContent = "此地配乐　·　《" + SpringSound.scoreTitle() + "》";
+    $("resume").focus({ preventScroll: true });
+  }
   $("cards").textContent = "旅途明信片　" + (s.cards.join("、") || "暂无");
 }
 function lakeSound() {

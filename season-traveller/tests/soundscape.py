@@ -62,6 +62,6 @@ with session() as (browser,url):
             assert sound()['winter']['paused']
         print('PASS',area,'ambient fade independent of',theme)
     arrive('road')
-    playing('ambience',.70*.61)
+    playing('ambience',.70*.39)
     assert all(m['paused'] and not m['volume'] for n,m in sound().items() if n.endswith('-air'))
     page.close()

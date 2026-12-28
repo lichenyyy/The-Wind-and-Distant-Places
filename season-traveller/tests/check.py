@@ -199,7 +199,7 @@ with session() as (browser, url):
     assert page.locator('#view').get_attribute('width') == '1920'
     page.click('#resume')
     page.wait_for_function("Math.abs(__windDebug().sound.music.volume-.5)<.005")
-    assert abs(state()['sound']['ambience']['volume']-.183)<.005
+    assert abs(state()['sound']['ambience']['volume']-.117)<.005
     assert not state()['paused']
     page.set_viewport_size({'width':1920,'height':1080})
     page.wait_for_timeout(680)
