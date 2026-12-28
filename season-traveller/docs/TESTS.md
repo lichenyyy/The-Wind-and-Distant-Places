@@ -1,5 +1,9 @@
 # 四季旅人 · 运行与验收
 
+## 0.13.0 · 会打哈欠的鱼 · 2026-12-28
+
+Chromium 156 实走四幕，覆盖等候、同行、取消、按 E 看花、触屏、手账指路、换色、重载、回看、双人合影、裁切后重拍与便携存档。tests/sign.py 验证 1920 × 944 与 1920 × 1640 两种画册。routes 覆盖 32 种支线记录组合。book、framing、lantern、relay 通过。WIND_ROAD_ONLY=1 npm run measure 在云端春谷测得 720p 跑动均值 47.5 FPS、1080p 22.7 FPS。尚未在实体集显复测。
+
 ## 0.12.3 · 转身与变速 · 2026-12-28
 
 transitions 覆盖 75、90、100、144、165、240 Hz 等帧率的变速与转身。Chromium 156 实测 pivot、expressions、wildlife、portraits，四季合照与个人旅拍导出通过。

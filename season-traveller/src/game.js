@@ -398,12 +398,17 @@ function finishSequence(v) {
     Company.join(s);
   }
   archive(id);
-  if (Guide.finish(s,v.spot.person||v.spot.id,v.spot.person?"lamp":"note")) save();
+  const sign=v.spot.kind==="sign";
+  if (Guide.finish(s,v.spot.person||v.spot.id,sign?"sign":v.spot.person?"lamp":"note")) save();
+  if (first && sign) {
+    SpringSound.foley("paper");
+    notify(Fish.notice(s));
+  }
   if (first && Relay.steps.includes(id)) {
     SpringSound.foley("paper");
     notify(Relay.notice(s));
   }
-  if (first && v.spot.errand && Lantern.residents[s.area]) {
+  if (first && v.spot.person && Lantern.residents[s.area]?.id===v.spot.person) {
     const material = Lantern.residents[s.area].item;
     SpringSound.foley("paper");
     notify(Lantern.completed(s) ? "四样材料齐了　·　回樱花林旧灯亭挂灯" : "已收好　·　" + material);
@@ -489,7 +494,7 @@ function play(v, dt) {
       else notify(n === 4 ? "集齐四岸　·　按 J 保存纪念卡" : "新印章　·　" + card.name + "　" + n + " / 4");
       save();
     }
-    showPoem(v);
+    if (v.spot.kind!=="sign") showPoem(v);
     const seq = Chapter.choose(s, v);
     if (seq) beginSequence(v, seq);
     if (seq === "meet" && Journey.world.train >= 8) Journey.world.train = 0;
@@ -501,6 +506,13 @@ function play(v, dt) {
   if (v.verse || !v.seq || v.finished) return;
   if (v.seq === "meet" && Journey.trainState() === "stopped") v.parked = true;
   v.clock += dt * dialogueRate;
+  if (v.spot.kind==="sign") {
+    // Advancing the text must not teleport a hand or snap a hinge.
+    const reach=v.clock>=3 && v.clock<6 ? 1 : 0;
+    v.point=(v.point || 0)+(reach-(v.point || 0))*(1-Math.exp(-6*dt));
+    if (v.clock>=13) v.hinge=(v.hinge || 0)+dt;
+    if (v.clock>=15) v.lamp=Math.min(1,(v.lamp || 0)+dt*.7);
+  }
   beats(v);
   if (v.seq === "meet" && !v.parked) v.clock = Math.min(v.clock, 3.78);
   if (
@@ -588,6 +600,8 @@ function ambient(dt) {
   if (bubble.textContent !== txt) bubble.textContent = txt;
 }
 function localGuest(spot) {
+  const sign=Fish.offer(s,spot);
+  if (sign) return {...sign, name:"鱼招牌", sign:true};
   return Lantern.offer(s,spot) || Relay.offer(s,spot);
 }
 let alertAnimal=null, watching=null;
@@ -715,6 +729,7 @@ function pageNotes() {
   Relay.journal(s,entry,guideTo,loadArt,downloadPNG);
   Birds.journal(s,entry,guideTo,downloadPNG);
   shelf="stories";
+  Fish.journal(s,entry,guideTo,downloadPNG,save);
   entry("随身的小本子 · 十二张", ["一年一张，写给时屿。地址都空着，等我亲手交给他。"]);
   for (const id of s.poems) {
     const poem = Tale.poems[id];
@@ -810,14 +825,16 @@ function photoSubject() {
     top: Math.min(a.y + hero.top*k, b.y + friend.top*k),
     bottom: Math.max(a.y + hero.bottom*k, b.y + friend.bottom*k) };
   if (target.left>=0 && target.right<=1280 && target.top>=0 && target.bottom<=720)
-    return target;
+    return Fish.subject(s,visit,target,position) || target;
 }
-function thumbnail(source = c) {
+function thumbnail(source = c, width = 384, quality = .76) {
   const thumb = document.createElement("canvas");
-  thumb.width = 384;
-  thumb.height = 216;
-  thumb.getContext("2d").drawImage(source, 0, 0, 384, 216);
-  return thumb.toDataURL("image/jpeg", 0.76);
+  thumb.width = width;
+  thumb.height = width * 9 / 16;
+  const brush=thumb.getContext("2d");
+  brush.imageSmoothingQuality="high";
+  brush.drawImage(source, 0, 0, thumb.width, thumb.height);
+  return thumb.toDataURL("image/jpeg", quality);
 }
 function picture() {
   const data = thumbnail(photoFrame());
@@ -827,7 +844,15 @@ function picture() {
     Guide.finish(s,alertAnimal,"animal");
     notify(animal.name+"　·　小路生灵 "+Object.keys(s.wildlife).length+" / 4");
   }
-  const duo = !panorama && framing.contains(photoSubject());
+  const target=!panorama && photoSubject();
+  const duo = !!target && framing.contains(target.pair || target);
+  if (target?.pair && framing.contains(target)) {
+    // Keep the print sharper than the six contact-sheet thumbnails, while
+    // respecting the existing per-photo budget for portable saves.
+    const print=thumbnail(photoFrame(),768,.84);
+    s.fishPhoto=Tale.validPhoto(print)?print:data;
+    notify("鱼灯合影　·　已贴进画册");
+  }
   if (duo) s.thread.portrait = data;
   s.pictures.push({
     data,
@@ -1115,7 +1140,9 @@ function interact(replay = false) {
   if (replay === "chat") {
     const guest = localGuest(spot);
     if (!guest) return;
-    spot = { ...spot, errand:guest.seq || guest.id, person:guest.id, zoom:.64, depth:26 };
+    if (guest.sign)
+      spot = { ...spot, errand:guest.seq, kind:"sign", zoom:.45, focus:spot.focus+(s.area==="autumn"?255:86), depth:16, replay:s.story.includes(guest.seq) };
+    else spot = { ...spot, errand:guest.seq || guest.id, person:guest.id, zoom:.64, depth:26 };
   }
   if (replay === true && spot?.id === "station" && Tale.canJoin(s))
     spot = { ...spot, reunion: true, replay: true };
@@ -1456,7 +1483,7 @@ function tick(now) {
   }
   SpringSound.scene(lakeSound(),
     visit?.seq === "meet" && visit.clock > 11 && visit.clock < 21, s.area,s.skies);
-  if (!visit?.spot.replay) Company.update(s, visit, dt, motion, watching);
+  if (!(visit?.spot.reunion && visit.spot.replay)) Company.update(s, visit, dt, motion, watching);
   if (alertAnimal && (visit || nearby()?.id!==alertAnimal)) alertAnimal=watching=null;
   Weather.step(s, motion, Company.motion, sim, reducedMotion.matches);
   ambient(dt);

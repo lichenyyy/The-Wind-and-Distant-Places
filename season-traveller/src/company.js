@@ -258,7 +258,7 @@ const Company = (() => {
     g.save();
     upper();
     const nod = -lean * 0.31 + 0.012 * Math.sin(t * 2.1)
-      + 0.014 * p.load + 0.034 * lift - 0.061 * m.gaze * (1-attention) + 0.115 * attention;
+      + 0.014 * p.load + 0.034 * lift - 0.061 * m.gaze * (1-attention) + 0.115 * attention - (p.signGaze || 0);
     torso(g, im, nod, portrait ? 0 : Traveller.blink(t, true), p);
     arm(g, im, true, swing + 0.018 * Math.sin(t * 1.7), run, weight, lift, flick, delay);
     g.restore();
@@ -322,6 +322,7 @@ const Company = (() => {
       g.globalAlpha = 1 - ease((p - 0.12) / 0.83);
       g.scale(m.face, 0.98);
       g.translate(0, sit ? p * 16 : repairBoat ? p * 25 : 0);
+      if (v?.spot.kind==="sign") gait.signGaze=.105*v.pose;
       gait.cold = !v && !s.clean && !m.turn && Traveller.climate(s, t, m.face).cold;
       walk(g, im, t, m, 0, gait, s.clean);
       g.restore();

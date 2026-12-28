@@ -1571,3 +1571,11 @@ nav #skySwitch[aria-pressed=true] {color:#fff1c3;background:#176760ed;border-col
   #bookTools button {padding:.5em .46em;font-size:1.08em}
   #diary {padding-inline:1.5em}
 }
+
+.fishPrint { color:#72432b; font-size:.92em; margin:.8em 0 }
+.fishPrint canvas { display:block; width:100%; height:auto; margin-bottom:.6em }
+#chapters .fishPrint button {
+  color:#fff; background:var(--ink); padding:.5em .7em; margin:0 .5em .4em 0;
+  border:2px solid #fff0d0; border-radius:1em; font:inherit
+}
+#chapters .fishPrint button[aria-pressed=true] { outline:2px solid var(--ink) }

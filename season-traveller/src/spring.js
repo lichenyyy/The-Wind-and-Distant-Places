@@ -733,6 +733,7 @@ const Spring = (() => {
     const matrix = crop || v?.zoom ? g.getTransform() : null;
     const view = matrix && Weather.viewport(matrix,g.canvas.width,g.canvas.height);
     if (!s.print && !lens) Weather.tracks(g,s.area,t,cam,s.still,view);
+    Fish.paint(g,s,v,t,cam);
     g.save();
     g.globalAlpha = 1 - (v?.zoom || 0);
     Paths.signs(g, cam, s, v?.spot.kind === "rail");

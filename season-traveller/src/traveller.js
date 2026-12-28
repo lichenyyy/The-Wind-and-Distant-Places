@@ -1065,7 +1065,8 @@ const Traveller = (() => {
       p.gust = v?.spot.reunion ? Tale.wave(v.clock, 0.15) : 0;
       const gaze = mix(m.gaze * 0.64, -0.9, p.watch) * (1 - depth) +
         (kind === "boat" ? -0.98 * settle : look + 0.22 * settle);
-      profile(g, im, p, Journey.giftMotion(v), gaze);
+      const pointing = kind === "sign" ? settle * ease(v.point || 0) : 0;
+      profile(g, im, p, pointing || Journey.giftMotion(v), kind === "sign" ? gaze + .67 * settle : gaze);
       if (keepsake)
         peony(g, -12 - 5 * p.weight, -p.hip - 16 + Math.sin(t * 3) * 0.6, 0.81);
       g.restore();

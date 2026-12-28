@@ -3,12 +3,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
-const sources = ["tale", "traveller", "journey", "shores", "rubbings", "relay", "lantern", "birds", "finds", "wildlife", "wind", "chapter", "guide", "company", "atlas", "circuit"].map(
+const sources = ["tale", "traveller", "journey", "shores", "rubbings", "relay", "lantern", "birds", "finds", "wildlife", "wind", "fish", "chapter", "guide", "company", "atlas", "circuit"].map(
   (name) =>
     readFileSync(new URL("../src/" + name + ".js", import.meta.url), "utf8"),
 );
-const { Traveller, Chapter, Shores, Company, Atlas, Journey, Guide, Circuit } = runInNewContext(
-  sources.join("\n") + "\n;({Traveller,Chapter,Shores,Company,Atlas,Journey,Guide,Circuit})",
+const { Traveller, Chapter, Shores, Company, Atlas, Journey, Guide, Circuit, Fish } = runInNewContext(
+  sources.join("\n") + "\n;({Traveller,Chapter,Shores,Company,Atlas,Journey,Guide,Circuit,Fish})",
   { Path2D: class {} },
 );
 
@@ -483,3 +483,29 @@ for(const gate of Chapter.gates) for(const hz of [15,30,60,120]) {
   }
 }
 console.log("PASS",approachesHeld,"settled gate approaches and returns");
+
+// The travelling sign and the original action share coordinates, never progress.
+const episodes=["fishPaper","fishWood","fishChime","fishLight"];
+const stands=["bloom","sketch","halt","lanterns"];
+for (let mask=0;mask<32;mask++) {
+  const history=["meet",...episodes].filter((id,i)=>mask&(1<<i));
+  const state={moments:[],area:"road",x:883};
+  Chapter.restore(state,{version:4,story:history,together:true,fishInk:["plum"]});
+  let n=0;
+  if (mask&1) while (n<4 && history.includes(episodes[n])) n++;
+  assert.equal(Fish.count(state),n);
+  assert.equal(state.fishInk,"tide");
+  assert.deepEqual([...state.story].filter(k=>episodes.includes(k)),episodes.slice(0,n));
+  for (const [i,id] of stands.entries()) {
+    const open=!!(mask&1) && i<=n;
+    Guide.select(state,id,"sign");
+    assert.equal(state.guideAction,open?"sign":undefined);
+    const stop=Guide.resolve(id,state);
+    assert.equal(!!Fish.offer(state,stop),open);
+    if (!open) continue;
+    assert.equal(Fish.offer(state,stop).seq,episodes[i]);
+    assert.equal(Guide.finish(state,id,"note"),false);
+    assert.equal(Guide.finish(state,id,"sign"),true);
+  }
+}
+console.log("PASS 32 sign histories, saved tint validation and shared destinations");

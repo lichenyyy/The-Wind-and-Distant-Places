@@ -105,6 +105,7 @@ const Chapter = (() => {
     ...Shores.scenes,
     ...Lantern.scenes,
     ...Relay.scenes,
+    ...Fish.scenes,
     letter: [
       "未寄出的明信片",
       [0, "寻枝", "一张、两张……十二张，全都好好地夹在这里。"],
@@ -239,6 +240,7 @@ const Chapter = (() => {
     if (!s.story.includes("flower")) s.story = s.story.filter((id) => id !== "deliver");
     if (!s.story.includes("meet"))
       s.story = s.story.filter((id) => !["summit", "mend", "sit", "view", "pier"].includes(id));
+    Fish.restore(s,a);
     s.poems = legacy ? [] : list(a.poems, (id) => !!Tale.poems[id]?.spot);
     const thread = s.thread = Tale.start();
     const old = !legacy && a.thread;
