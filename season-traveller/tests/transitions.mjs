@@ -186,3 +186,46 @@ for (const hz of [30,60,120]) for (const speed of [170,330,398]) {
 assert.equal(switches,1080);
 assert.ok(crossStep < 950 && slipAtTurn < 1e-6);
 console.log("PASS 1080 grounded pivots");
+
+// End a turn or acceleration mid-frame. Compare at 100 ms intervals.
+function mixedRate(rates) {
+  const m=create(), s={x:800}, frames=[];
+  let n=0;
+  for(const [dir,run,tenths] of [[1,false,8],[1,true,18],[1,false,6],
+      [1,true,7],[-1,true,16],[0,false,7]]) {
+    for(let i=0;i<tenths;i++) {
+      for(let left=0.1;left>1e-9;) {
+        const dt=Math.min(left,1/rates[n++%rates.length]);
+        move(m,s,dt,dir,run,4000);
+        left-=dt;
+      }
+      frames.push([s.x,m.turn,m.speed,pose(m,0)]);
+    }
+  }
+  return frames;
+}
+const baseline=mixedRate([120]);
+let error=0, footError=0;
+for(const rates of [[59.94],[75],[90],[100],[144],[165],[240],[23,25,37,41,16,40,27,87]]) {
+  for(const [i,[x,turn,speed,p]] of mixedRate(rates).entries()) {
+    const [position,progress,velocity,q]=baseline[i];
+    error=Math.max(error,Math.abs(x-position));
+    assert.ok(Math.abs(turn-progress)<1e-7 && Math.abs(speed-velocity)<1e-6);
+    for (const [k,foot] of p.legs.entries()) {
+      const ref=q.legs[k];
+      footError=Math.max(footError,Math.hypot(foot.x-ref.x,foot.y-ref.y));
+    }
+  }
+}
+console.log("Refresh rates up to 240 Hz, route error",error,"ankle error",footError);
+assert.ok(error<1e-6 && footError<1.6);
+for (const face of [-1,1]) {
+  const m=create(), s={x:530};
+  m.face=face;
+  move(m,s,.19,-face,false,2000);
+  assert.equal(s.x,530);
+  assert.equal(m.turn,0);
+  assert.equal(m.face,-face);
+  move(m,s,.01,-face,false,2000);
+  assert.ok(Math.abs(s.x-(530-face*.0775))<1e-8);
+}

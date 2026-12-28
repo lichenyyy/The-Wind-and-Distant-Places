@@ -57,21 +57,28 @@ const Traveller = (() => {
   }
   // Small substeps keep braking and stride phase consistent at both resolutions.
   function move(m, s, dt, dir, fast, limit, first = 80, runSpeed = 330, observing = false) {
+    // Finish a turn or a speed change at its exact time and spend the
+    // remainder of the same physics tick on the following action.
+    let fragment = 0;
     while (dt > 1e-8) {
-      const h = Math.min(1 / 120, dt);
-      dt -= h;
-      if (!observing && m.attention) m.attention = towards(m.attention, 0, h * 6);
+      const tick = fragment || Math.min(1 / 120, dt);
+      let h = tick;
+      fragment = 0;
       if (m.turn > 0 || (dir && dir !== m.face && !m.speed)) {
+        h = Math.min(tick, (1 - m.turn) * 0.19);
+        fragment = tick - h;
+        dt -= h;
+        if (!observing && m.attention) m.attention = towards(m.attention, 0, h * 6);
         const before = m.turn;
         m.turn += h / 0.19;
         if (before < 0.5 && m.turn >= 0.5) m.face *= -1;
-        if (m.turn >= 1) m.turn = 0;
+        if (m.turn >= 1 - 1e-9) m.turn = 0;
         m.run = towards(m.run, 0, h * 6);
         m.amount = towards(m.amount, 0, h * 7);
         if (m.settle) {
           // Finish the last step before the front-facing drawing takes over.
           const left = Math.max(0, m.settle.duration - m.settle.time);
-          const untilPivot = Math.max(h, (0.46 - before) * 0.19);
+          const untilPivot = Math.max(h, (0.49 - before) * 0.19);
           m.settle.time += h * Math.max(1, left / untilPivot);
         }
         if (!m.turn || m.turn >= 0.5) rest(m);
@@ -131,7 +138,15 @@ const Traveller = (() => {
         m.restart = null;
       }
       const prev = m.speed;
-      m.speed = towards(prev, target, h * (target ? 1550 : 2260));
+      const accel = target ? 1550 : 2260;
+      const change = Math.abs(target - prev) / accel;
+      if (change > 1e-8 && change < tick - 1e-8) {
+        fragment = tick - change;
+        h = change;
+      }
+      dt -= h;
+      if (!observing && m.attention) m.attention = towards(m.attention, 0, h * 6);
+      m.speed = change <= h + 1e-8 ? target : towards(prev, target, h * accel);
       const x0 = s.x;
       s.x = Math.max(
         first,
@@ -1169,7 +1184,7 @@ const Traveller = (() => {
   function turnFront(progress, settle = null) {
     // A wide braking stance still belongs to the profile. Wait until the
     // trailing boot is back under the hip before showing the frontal pose.
-    const ready = settle ? ease((settle.time / settle.duration - 0.91) / 0.09) : 1;
+    const ready = settle ? ease((settle.time / settle.duration - 0.96) / 0.04) : 1;
     return Math.min(0.24 + 0.76 * ready, ease((0.435 - Math.abs(progress - 0.5)) / 0.415));
   }
   return { create, move, watch, stopAtMark, atRest, pose, visitPose, footprint, silhouette, draw, peony, prepare, turnFront, contacts, blink, eyelid, climate, exhale };

@@ -23,7 +23,7 @@ with session() as (browser, url):
         m.face=initial;
         let previous;
         for (let i=0;i<23;i++) {
-          Traveller.move(m,s,1/120,-initial,false,2000);
+          Traveller.move(m,s,Math.min(1/120,.19-i/120),-initial,false,2000);
           if (s.x!==530) throw Error("turn moved the player");
           g.resetTransform();
           g.clearRect(0,0,360,600);
