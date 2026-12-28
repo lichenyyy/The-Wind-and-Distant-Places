@@ -1,5 +1,15 @@
 # 四季旅人 · 动作与停留实录
 
+## 0.13.1 · 招牌四幕
+
+[带对白的实拍](views/fish-scenes.webp) · [画册样张](views/fish-album.webp)
+
+运行 `python tests/record_sign.py`。脚本从四个对应进度的存档入场，按 Q 开始，再按 E 切到相关对白。以 24 FPS 从游戏画布直接采样，每岸 96 帧，不含操作界面和声音。依次展示纸样、尾轴、铜铃和鱼灯。以下命令将默认输出目录的实拍帧合并为 16 秒视频。
+
+```sh
+ffmpeg -framerate 24 -i test-output/sign-film/%04d.jpg -c:v libx264 -crf 17 -pix_fmt yuv420p -movflags +faststart -an test-output/fish-journey.mp4
+```
+
 ## 0.11.0 · 寻枝的四季近照
 
 独行时走到喜欢的地方，按 P 冻结动作，再按 C 将寻枝放进画面。朝向前方的一侧会多留一些空间。拖动可以调整位置，按空格保存照片，按 0 回到原景。以下四张图是 tests/portraits.py 在 1080p 下用上述操作导出的照片，转换为 WebP 供预览。

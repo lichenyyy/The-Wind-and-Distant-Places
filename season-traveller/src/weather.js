@@ -16,11 +16,11 @@ const Weather = (() => {
     terrace: [[1298,266,155,38]],
     onsen: [[670,482,670,69],[1540,506,202,43]],
     ferry: [[665, 391, 853, 61]],
-    summer: [[600, 409, 305, 109], [905, 467, 565, 55], [1480, 410, 380, 106]],
+    summer: [[600, 424, 286, 44], [990, 457, 344, 16], [1470, 428, 282, 40]],
     shoal: [[652, 389, 1060, 169], [827, 577, 755, 40]],
-    autumn: [[1360, 352, 310, 53]],
+    autumn: [[1420, 371, 184, 36]],
     mill: [[551, 505, 360, 34]],
-    winter: [[1150, 380, 350, 52]],
+    // Lantern street uses the village and boat reflections in ShoreLife.
   };
   function glow(g, x, y, r, color, a) {
     const fade = g.createRadialGradient(x, y, 0, x, y, r);

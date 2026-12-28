@@ -274,10 +274,80 @@ const ShoreLife = (() => {
       g.fillRect(x-.9,y-12*a,1.8,24*a);g.fillRect(x-7*a,y-.75,14*a,1.5);
     }
   }
+  // A moving reflection breaks into narrow bands. Each band shifts by
+  // a different amount, but its origin always stays under the source.
+  function shimmer(g,x,y,w,h,t,color,opacity) {
+    g.fillStyle=color;
+    for (let i=0;i<9;i++) {
+      const a=i*2.32+t*2.1;
+      const wave=sin(a);
+      const d=i/9;
+      const width=w*(.3+.7*(.5+.5*cos(a*1.6)))*(.65+.6*d);
+      g.globalAlpha=opacity*(1-d*.8)*(.75+.25*wave);
+      g.fillRect(x-width*.5+wave*(2+5*d),y+h*d+.7*cos(a),width,1.1);
+    }
+  }
+  // A late passenger launch crosses only the open channel. Its wake
+  // unwinds behind the stern and the lamp fades at the distant quays.
+  function nightBoat(g,t) {
+    const u=((t+9)%41)/41;
+    const x=1090+344*u, y=432-28*Journey.ease((u-.23)/.34)+sin(t*1.5)*.6;
+    const a=Journey.ease(u*8)*Journey.ease((1-u)*8);
+    if (!a) return;
+    g.save();
+    g.translate(x,y);
+    shimmer(g,4,2,10,15,t,"#ffc570",a*.95);
+    g.globalAlpha=a;
+    const wake=g.createLinearGradient(-38,0,-5,0);
+    wake.addColorStop(0,"#d5ebff00"); wake.addColorStop(1,"#f1eaffbe");
+    g.fillStyle=wake;
+    g.beginPath();g.moveTo(-38,4);g.lineTo(9,-1);g.lineTo(-31,1);
+    g.lineTo(-36,0);g.lineTo(-7,-1);g.lineTo(-23,2);g.fill();
+    g.rotate(.025*sin(1.7*t));
+    g.fillStyle="#1f2644";
+    g.fillRect(-7,-8,14,6);g.fillRect(-9,-9,17,1.6);g.fillRect(-4,-13,1,5);
+    g.beginPath();g.moveTo(-13,-3);g.lineTo(15,-4);g.lineTo(9,1);g.lineTo(-9,1);g.fill();
+    g.fillStyle="#ffe9a5";
+    for(let j=-5;j<7;j+=4)g.fillRect(j,-7,2.5,3);
+    g.fillRect(10,-5,1.7,1.7);
+    g.globalCompositeOperation="lighter";
+    puff(g,3,-5,11,.49*a);
+    puff(g,11,-5,3,.85*a);
+    g.restore();
+  }
+  function shoreLight(g,area,t,onScreen) {
+    g.save();
+    if (area==="summer") {
+      // Two moored yachts and the white face of the lighthouse.
+      for (const [x,y,w,h] of [[774,421,25,41],[1266,454,40,22],[1650,425,21,41]]) {
+        if (!onScreen(x)) continue;
+        shimmer(g,x,y,w,h,t+x,"#fdfae6",.61);
+      }
+      if (onScreen(1266)) {
+        g.globalCompositeOperation="lighter";
+        const flash=Math.max(0,cos(t*.85))**28;
+        puff(g,1266,259,26,.11+.35*flash);
+        puff(g,1266,259,7,.21+.7*flash);
+      }
+    } else if (area==="autumn" && onScreen(1553)) {
+      // The reflection widens towards the edge of the wheat.
+      shimmer(g,1553,350,37,34,t,"#fff5c1",.82);
+      shimmer(g,1554,384,65,22,t+.63,"#ffe190",.69);
+      g.globalCompositeOperation="lighter";
+      puff(g,1550,375,36,.11+.03*cos(t*1.5));
+    } else if (area==="winter") {
+      for (const [x,y] of [[1048,418],[1240,382],[1366,396],[1458,410]]) {
+        if (onScreen(x)) shimmer(g,x,y,11,19,t*.8+x,"#ffbf8c",.54);
+      }
+      nightBoat(g,t);
+    }
+    g.restore();
+  }
   function scene(g,area,t,cam,wide,light=0,steam=0) {
     g.save();
     g.translate(-cam,0);
     const onScreen=x=>wide || (x>cam-230 && x<cam+1530);
+    if (area==="summer" || area==="autumn" || area==="winter") shoreLight(g,area,t,onScreen);
     switch(area) {
       case "glasshouse": butterflies(g,t); break;
       case "reef": shoal(g,t); break;

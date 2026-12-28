@@ -619,29 +619,40 @@ const Spring = (() => {
     }
     g.restore();
   }
+  function duck(x,y,heading,t,size) {
+    if (x< -24 || x>W+24) return;
+    const small=size<1;
+    g.save();
+    g.translate(x,y);g.scale(size,size);
+    // Old ripples stay where the bird was when it kicked. The head
+    // moves across the breast at each reversal, without flipping the body.
+    for (let i=0;i<3;i++) {
+      const wave=(t*.49+i/3+2)%1;
+      const previous=160*(Math.sin((t-wave/.49)*.063)-Math.sin(t*.063));
+      g.beginPath();
+      g.ellipse(previous/size,0,5+17*wave,1+2.7*wave,0,0,Math.PI*2);
+      g.strokeStyle="rgba(255,254,228,"+.7*(1-wave)+")";
+      g.lineWidth=.94;g.stroke();
+    }
+    g.fillStyle="#1b647485";g.fillRect(-6,1,12,1.25);
+    g.fillStyle=small?"#ffda79":"#fff3da";
+    g.beginPath();g.ellipse(0,-1.7,5.6,2.7,.1*heading,0,Math.PI*2);g.fill();
+    const head=heading*4, bob=.36*Math.sin(t*3.6);
+    g.beginPath();g.arc(head,-5+bob,2.5,0,Math.PI*2);g.fill();
+    g.fillStyle=small?"#d88639":"#c5aa90";
+    g.beginPath();g.ellipse(-heading,-1.4,3.5,1.45,.19*heading,0,Math.PI*2);g.fill();
+    g.fillStyle="#c6652e";g.fillRect(head+1.6*heading,-5.2+bob,2.9*heading,1.15);
+    g.fillStyle="#362d36";g.fillRect(head+.6*heading-.42,-6.2+bob,.94,1);
+    g.restore();
+  }
   function lakeLife(cam, t) {
     if (cam > 2040) return;
-    const x = 986 - 0.34 * cam + 160 * Math.sin(t * 0.063);
-    const y = 447 + Math.sin(t * 1.54);
-    g.save();
-    g.translate(x, y);
-    for (let i = 0; i < 3; i++) {
-      const wave = (t * 0.37 + i / 3) % 1;
-      g.beginPath();
-      g.ellipse(-wave * 12, 0, 6 + 21 * wave, 1 + 3 * wave, 0, 0, Math.PI * 2);
-      g.strokeStyle = "rgba(255,254,228," + 0.62 * (1 - wave) + ")";
-      g.stroke();
+    for (let i=2;i>=0;i--) {
+      const at=t-1.81*i;
+      const x=360-.34*cam+160*Math.sin(at*.063);
+      const y=447+i*7+Math.sin(at*1.54);
+      duck(x,y,Math.tanh(12*Math.cos(at*.063)),at,i ? .8 : 1.24);
     }
-    g.fillStyle = "#fdf2d9";
-    g.beginPath();
-    g.ellipse(0, -1.8, 5.1, 2.5, 0.13, 0, Math.PI * 2);
-    g.fill();
-    g.beginPath();
-    g.arc(4, -5, 2.1, 0, Math.PI * 2);
-    g.fill();
-    g.fillStyle = "#b57842";
-    g.fillRect(5.5, -5.3, 2.3, 1);
-    g.restore();
     for (let i = 0; i < 3; i++) {
       const bx = ((t * 28 + 840) % 1850) - cam * 0.19 - i * 23;
       const by = 177 + i * 7 + 13 * Math.sin(0.38 * t + i * 0.42);
@@ -712,8 +723,8 @@ const Spring = (() => {
     if (!main) releaseHorizon();
     if (scroll && (!main || (scale>=1 && scroll.scale!==scale))) clearScroll();
     if (main) {
-      distant(cam,t,high,scale,scale>=1 && !v && !lens && !s.print && !s.clean);
-      lakeLife(cam, t);
+      distant(cam,s.still ? 0 : t,high,scale,scale>=1 && !v && !lens && !s.print && !s.clean);
+      lakeLife(cam, s.still ? 0 : t);
       street(cam, scale, t, s, v);
     } else if (Shores.wide(s.area)) {
       if (s.backdrop) g.drawImage(s.backdrop,-cam,0,Shores.width,720);
