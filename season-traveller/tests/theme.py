@@ -1,5 +1,6 @@
 """A missing destination track must leave the lake track audible until retry."""
 import os
+from roaming import OPEN
 from browser import session
 
 if os.getenv("WIND_OFFLINE")=="1":
@@ -9,7 +10,7 @@ with session() as (browser,url):
     page=browser.new_page()
     errors=[]
     page.on("pageerror", lambda e: errors.append(e.stack))
-    page.add_init_script("localStorage.setItem('wind.seasons.dev.v2', JSON.stringify({version:4,area:'road',x:400,story:['meet']}))")
+    page.add_init_script("localStorage.setItem('wind.seasons.dev.v2', JSON.stringify({" + OPEN + ",area:'road',x:400,story:['meet']}))")
     page.route('**/audio/summer.ogg*',lambda r:r.abort())
     page.goto(url)
     page.wait_for_function('window.__windDebug?.().ready')

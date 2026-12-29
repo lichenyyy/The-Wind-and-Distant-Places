@@ -3,6 +3,7 @@ import os
 import struct
 import sys
 from pathlib import Path
+from roaming import OPEN
 from browser import session, use_local_files
 from record import CLOCK
 
@@ -17,7 +18,7 @@ with session() as (browser,url):
     page.add_init_script(CLOCK.replace('frame*1000/60','frame*1000/15'))
     initial="""if(!localStorage.getItem("wind.seasons.dev.v2"))
         localStorage.setItem("wind.seasons.dev.v2",JSON.stringify({
-          version:4,area:"glasshouse",x:1090,story:["meet"],together:true,
+          """ + OPEN + """,area:"glasshouse",x:1090,story:["meet"],together:true,
           finds:["fake",null],found:["glasshouse","reef","fair","falls"]
         }))"""
     if paths:

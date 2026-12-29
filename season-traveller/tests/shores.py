@@ -1,7 +1,8 @@
-"""Walk the four-shore loop. Inject only a previous release save and frame clock."""
+"""Walk the four-shore loop. Inject only a W6 save and frame clock."""
 import os
 import struct
 from pathlib import Path
+from roaming import OPEN, transfers
 from browser import session, use_local_files
 from record import CLOCK
 
@@ -18,7 +19,7 @@ with session() as (browser, url):
     p.add_init_script(CLOCK.replace("frame*1000/60", "frame*1000/15"))
     p.add_init_script("""if (!localStorage.getItem('wind.seasons.dev.v2'))
       localStorage.setItem('wind.seasons.dev.v2',JSON.stringify({
-        version:4, area:'quay',x:327,story:['meet','summit'], together:true,
+        """ + OPEN + """, area:'quay',x:327,story:['meet','summit'], together:true,
         moments:['peony'], cards:['乡间车站（暂定）'],posted:['乡间车站'], poems:['spring']
       }))""")
     p.goto(url, timeout=90000)
@@ -54,6 +55,7 @@ with session() as (browser, url):
         assert abs(state()["x"] - x) < 44, state()
 
     def arrive(area):
+        transfers(p,tick)
         for _ in range(120):
             tick(6)
             if not state()["transition"]:
@@ -116,6 +118,12 @@ with session() as (browser, url):
                 key("Escape")
                 tick(13)
                 assert "caulkPair" not in state()["story"]
+            if id=="beacon":
+                key("e")
+                assert p.evaluate("!!Director.active?.menu && !s.thread.accepted")
+                key("e")
+                assert p.evaluate("!Director.active && !Seven.has(s,'F1')")
+                continue
             stop(id)
             visit = state()["visit"]
             if visit["verse"]:
@@ -164,11 +172,15 @@ with session() as (browser, url):
             key("f")
             tick(14)
             assert visit["seq"] in state()["story"], state()
-            if id == "beacon":
-                shot("lit")
+
         move(2030)
-        cross({"ferry":"summer","summer":"shoal","shoal":"autumn","autumn":"mill",
-               "mill":"winter","winter":"peak","peak":"ferry"}[area])
+        if area=="peak":
+            assert state()["near"]=="transfer"
+            key("e")
+            arrive("road")
+        else:
+            cross({"ferry":"summer","summer":"shoal","shoal":"autumn","autumn":"mill",
+               "mill":"winter","winter":"peak"}[area])
         assert state()["together"] and state()["wait"]["area"] == state()["area"]
         print("PASS", area, "walking, visits and exit", flush=True)
     assert state()["poems"] == ["spring","summer","autumn","winter"]
@@ -182,7 +194,7 @@ with session() as (browser, url):
     arrive("winter")
     p.reload(timeout=90000)
     boot()
-    assert state()["wait"]["area"] == "ferry" and not state()["together"]
+    assert state()["wait"]["area"] == "road" and not state()["together"]
     assert state()["pictures"] == 5 and len(state()["cards"]) == 5
     key("j")
     p.wait_for_function("!!art.peak", polling=40)
@@ -207,7 +219,7 @@ with session() as (browser, url):
     assert not state()["reading"]
     move(1050)
     stop("harvest")
-    assert state()["visit"]["seq"] == "harvest"
+    assert state()["visit"]["seq"] == "myCopy"
     assert state()["poems"].count("autumn") == 1
     key("m")
     key("2")

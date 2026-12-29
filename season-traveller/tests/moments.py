@@ -1,4 +1,5 @@
 """Trigger, frame and replay all four optional vista scenes."""
+from roaming import OPEN
 from browser import session,use_local_files
 from record import CLOCK
 from pathlib import Path
@@ -11,7 +12,7 @@ with session() as (browser,url):
     if os.getenv('WIND_OFFLINE')=='1':use_local_files(p.context,url)
     p.add_init_script(CLOCK.replace("frame*1000/60","frame*1000/15"))
     p.add_init_script("""localStorage.setItem('wind.seasons.dev.v2',JSON.stringify({
-        version:4,area:'ferry',x:1540,story:['meet'],together:true,found:['ferry','shoal','autumn','peak']
+        """ + OPEN + """,area:'ferry',x:1540,story:['meet'],together:true,found:['ferry','shoal','autumn','peak']
     }))""")
     errors=[]
     p.on("pageerror",lambda e:errors.append(e.stack))

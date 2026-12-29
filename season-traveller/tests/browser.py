@@ -13,6 +13,24 @@ ROOT = Path(os.getenv('WIND_ROOT', Path(__file__).resolve().parents[1])).resolve
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
+    def do_GET(self):
+        # Chromium here disallows file: navigation. Cache exactly one real
+        # response locally, then disconnect before the game is ever opened.
+        if ROOT.name=="dist" and self.path in ("/_cache", "/_cache.js"):
+            worker=self.path.endswith(".js")
+            data=b"""self.addEventListener("install", event=>event.waitUntil(
+              caches.open("single").then(cache=>cache.add("/index.html"))));
+              self.addEventListener("activate",event=>event.waitUntil(clients.claim()));
+              self.addEventListener("fetch",event=>event.respondWith(
+                caches.match(event.request).then(hit=>hit||Response.error())));""" if worker else b"<!doctype html><title>Offline test</title>"
+            self.send_response(200)
+            self.send_header("Content-Type","text/javascript" if worker else "text/html")
+            self.send_header("Content-Length",str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+        super().do_GET()
+
     def log_message(self, *args):
         pass
 
@@ -27,8 +45,6 @@ def session():
             browser = p.chromium.launch(headless=True, executable_path=os.getenv("CHROMIUM_PATH"))
             url = f'http://127.0.0.1:{server.server_port}/index.html'
             print("Chromium", browser.version)
-            if os.getenv("WIND_OFFLINE")=="1" and ROOT.name=="dist":
-                url=(ROOT/"index.html").as_uri()
             yield browser, os.getenv('WIND_URL', url)
             browser.close()
         finally:
@@ -38,10 +54,17 @@ def session():
 
 def use_local_files(context, url):
     """Intercept this origin only. Keep real localStorage and actual asset bytes."""
-    if urlsplit(url).scheme=="file":
-        # File origins load the actual self-contained deliverable. Browser
-        # networking stays disabled for the whole run, including reloads.
+    if ROOT.name=="dist" and url.startswith("http://127.0.0.1:"):
+        warm=context.pages[0]
+        warm.goto(url.rsplit("/",1)[0]+"/_cache")
+        size=warm.evaluate("""async()=>{
+          await navigator.serviceWorker.register("/_cache.js");
+          await navigator.serviceWorker.ready;
+          return (await (await caches.match("/index.html")).arrayBuffer()).byteLength;
+        }""")
+        assert size==(ROOT/"index.html").stat().st_size
         context.set_offline(True)
+        warm.goto("about:blank")
         context.set_default_navigation_timeout(120000)
         return
     def local(route):

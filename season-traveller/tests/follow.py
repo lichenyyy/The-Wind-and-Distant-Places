@@ -1,6 +1,7 @@
 """Walk to both glasshouse doors, interrupt, then continue to all four shores."""
 import os
 from pathlib import Path
+from roaming import OPEN
 from browser import session, use_local_files
 from record import CLOCK
 
@@ -13,7 +14,7 @@ with session() as (browser,url):
     p.add_init_script(CLOCK.replace("frame*1000/60","frame*1000/15"))
     p.add_init_script("""if(!localStorage.getItem('wind.seasons.dev.v2'))
       localStorage.setItem('wind.seasons.dev.v2',JSON.stringify({
-        version:4,area:'creek',x:405,story:['meet'],together:true,guide:'wateringCan',skies:true
+        """ + OPEN + """,area:'creek',x:405,story:['meet'],together:true,guide:'wateringCan',skies:true
       }))""")
     errors=[]
     p.on("pageerror",lambda e:errors.append(e.stack))

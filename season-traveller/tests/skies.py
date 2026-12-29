@@ -2,6 +2,7 @@
 from pathlib import Path
 import os
 import struct
+from roaming import OPEN, transfers
 from browser import session, use_local_files
 from record import CLOCK
 
@@ -15,7 +16,7 @@ with session() as (browser,url):
     p.add_init_script(CLOCK.replace("frame*1000/60","frame*1000/15"))
     p.add_init_script("""if(!localStorage.getItem('wind.seasons.dev.v2'))
       localStorage.setItem('wind.seasons.dev.v2',JSON.stringify({
-        version:4,area:'ferry',x:1540,skies:'bad',story:['meet'],together:true,cards:['樱花渡']
+        """ + OPEN + """,area:'ferry',x:1540,skies:'bad',story:['meet'],together:true,cards:['樱花渡']
       }))""")
     key=p.keyboard.press
     def state():
@@ -43,6 +44,7 @@ with session() as (browser,url):
     def enter(area,button='e'):
         if button=='e':assert state()['near']=='to-'+area,state()
         key(button)
+        transfers(p,tick)
         p.wait_for_function("transition?.loaded",polling=50)
         tick(18)
         assert state()['area']==area and not state()['transition']

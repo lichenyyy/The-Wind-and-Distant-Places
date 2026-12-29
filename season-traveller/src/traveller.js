@@ -378,7 +378,7 @@ const Traveller = (() => {
     g.strokeStyle = colour;
     g.stroke(path);
   }
-  function boot(g, image, l, hip, near) {
+  function boot(g, image, l, hip, near, barefoot) {
     g.save();
     g.lineJoin = g.lineCap = "round";
     const limb = new Path2D();
@@ -408,6 +408,7 @@ const Traveller = (() => {
     g.restore();
     g.translate(l.x, l.y);
     g.rotate(l.pitch);
+    if(barefoot){Sandbar.foot(g,near);g.restore();return;}
     g.scale(0.182, 0.182);
     g.translate(-235, -671);
     part(g, image, near ? "boot" : "farBoot");
@@ -711,8 +712,8 @@ const Traveller = (() => {
     body();
     arm(g, im, false, sway, p, reach);
     g.restore();
-    boot(g, im, legs[1], hip, false);
-    boot(g, im, legs[0], hip, true);
+    boot(g, im, legs[1], hip, false,p.barefoot);
+    boot(g, im, legs[0], hip, true,p.barefoot);
     skirt(g, im, p);
     g.save();
     body();
@@ -1008,6 +1009,7 @@ const Traveller = (() => {
         ? settle
         : 0;
     const p = visitPose(m, t, depth);
+    p.barefoot=scene?.barefoot;
     p.blink = portrait ? 0 : blink(t);
     p.watch = ease(m.attention ?? 0) * (1 - depth);
     const airFlow = climate(scene, t, m.face);

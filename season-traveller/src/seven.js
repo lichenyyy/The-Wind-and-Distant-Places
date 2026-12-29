@@ -69,7 +69,8 @@ const Seven = (() => {
       t.dates=extras.filter(p=>has(s,p.after) && Array.isArray(old.dates) && old.dates.includes(p.id)).map(p=>p.id);
       if(Tale.validPhoto(old.face)) t.face=old.face;
       else if(Tale.validPhoto(old.letter?.photo))t.face=old.letter.photo;
-      t.backup=old.backup===true;
+      t.backup=typeof old.backup==="string" && /^[a-z0-9-]{6,40}$/.test(old.backup) ? old.backup : null;
+      t.soloStepSaved=Tale.solo(t) && old.soloStepSaved===true;
       if(!Tale.solo(t))t.firstStep=false;
       t.accepted=old.accepted===true && has(s,"W6");
       t.requested=old.requested===true && t.accepted;

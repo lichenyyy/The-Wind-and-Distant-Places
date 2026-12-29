@@ -2,6 +2,7 @@
 import os
 import struct
 from pathlib import Path
+from roaming import OPEN, transfers
 from browser import session,use_local_files
 from record import CLOCK
 
@@ -13,7 +14,7 @@ with session() as (browser,url):
     p.add_init_script(CLOCK.replace("frame*1000/60","frame*1000/15"))
     p.add_init_script("""if(!localStorage.getItem("wind.seasons.dev.v2"))
       localStorage.setItem("wind.seasons.dev.v2",JSON.stringify({
-        version:4,area:"glasshouse",x:336,story:["meet"],together:true,skies:true,
+        """ + OPEN + """,area:"glasshouse",x:336,story:["meet"],together:true,skies:true,
         toys:["__proto__"],flying:["bad",null],found:["glasshouse","reef","fair","falls"]
       }))""")
     errors=[]
@@ -43,6 +44,7 @@ with session() as (browser,url):
         key("m")
         key("b")
         tap('#stopList [data-area='+area+']')
+        transfers(p,tick)
         p.wait_for_function("transition?.loaded",polling=50)
         tick(23)
         assert run("s.area") == area

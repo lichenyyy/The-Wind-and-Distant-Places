@@ -64,7 +64,9 @@ const Company = (() => {
     }
     // When overtaken, let the leader pass. Avoid racing towards them
     // and then immediately braking for a second turn.
-    if (walking && diff * direction < spacing - 3 &&
+    const lookingBack=s.area==="shoal" && s.thread?.active==="H5-water" &&
+      s.thread.beat===1 && diff>0 && diff<90 && (direction<0 || leader?.turn);
+    if (walking && !lookingBack && diff * direction < spacing - 3 &&
         x - direction * spacing >= first && x - direction * spacing <= last) {
       target = walker.x;
       if (!step.speed && !step.turn && step.face !== direction)
@@ -76,6 +78,13 @@ const Company = (() => {
       const toStall=365-x;
       target=x+Math.sign(toStall||1)*Math.min(69,Math.abs(toStall)+25);
       if(!walking && Math.abs(toStall)<200) target=x+50;
+    }
+    if(s.area==="shoal" && !v && !lookout && s.thread?.sections?.includes("H5-water") &&
+       !s.thread.done.includes("H5") && (!walking || direction===1)) target=Math.min(last,x+83);
+    // Don't echo her turn when she's only looking back at the shoes.
+    if(lookingBack && !v && !lookout) {
+      target=walker.x;
+      if(step.face<0&&!step.speed&&!step.turn)step.turn=.001;
     }
     const distance = target - walker.x;
     const braking = step.speed ** 2 / 4520;
@@ -134,7 +143,7 @@ const Company = (() => {
   }
   // Paper, the fingertips behind it and the thumb in front share a pivot
   // on the short edge. The crease foreshortens as the wrist pronates.
-  function grip(g, turn, reveal) {
+  function grip(g, turn, reveal, number) {
     g.lineJoin = "round";
     const ink = "#8e513e";
     shape(g, "M-4 -2Q-1 -4 2 -3L5 -2L4 2Q1 4 -4 2Z", "#db976e", ink);
@@ -150,7 +159,11 @@ const Company = (() => {
     g.fillRect(5, -1.7, 8, 0.7);
     g.fillRect(5, -0.3, 5, 0.46);
     g.fillStyle = "#b85438";
-    g.fillRect(14.8, -2, 2.6, 2.6);
+    if(number==null)g.fillRect(14.8, -2, 2.6, 2.6);
+    else {
+      g.font="bold 4px sans-serif";g.textAlign="center";
+      g.fillText(String(number+1).padStart(2,"0"),15.6,1);
+    }
     g.fillStyle = "#9c7048";
     for (let i = 1; i < 8; i++) g.fillRect(3 + i * 1.8, 2.3, 0.8, 0.32);
     shape(g, "M0 3.2L20 3.5V4.9L0 5Z", "#deb179");
@@ -161,7 +174,7 @@ const Company = (() => {
   }
   // Coordinates are local to the shoulder. Flexion of the elbow is
   // independent of the upper arm and bounded even at full reach.
-  function arm(g, im, near, swing, run, weight, lift, flick, delay) {
+  function arm(g, im, near, swing, run, weight, lift, flick, delay, carry=false, number) {
     const a = swing + 0.04 + lift * (0.69 + flick * 0.08);
     const bend = 0.11 + weight * (0.32 + 0.78 * run) + lift * (1.47 - 0.29 * flick);
     g.save();
@@ -184,8 +197,11 @@ const Company = (() => {
       g.translate(0, 16.5);
       g.rotate(Math.PI / 2 - 0.08 * lift + 0.39 * delay);
       g.translate(2.6, 0);
-      grip(g, delay, ease((lift - 0.06) / 0.34));
+      grip(g, delay, ease((lift - 0.06) / 0.34),number);
     } else {
+      if(carry){
+        g.save();g.translate(0,22);g.rotate(a+bend);Sandbar.shoes(g,carry.t,carry);g.restore();
+      }
       g.rotate(-0.055 * weight);
       g.clip(new Path2D("M-2.1 14L2 14L3 19L2.2 23Q0 26 -2.4 23L-3 20Z"));
       profilePaint(g, im, 201, 241, 28, 48, -3.6, 14, 7.7, 12.1);
@@ -219,7 +235,7 @@ const Company = (() => {
   }
   function walk(g, im, t, m, clock = 0, p = Traveller.pose(m, t), portrait = false) {
     const { legs, hip, run, weight, phase } = p;
-    const lift = ease((clock - 17.15) / 1.32) * (1 - ease((clock - 21.9) / 1.14));
+    const lift = p.cardLift || ease((clock - 17.15) / 1.32) * (1 - ease((clock - 21.9) / 1.14));
     const flick = Tale.wave(clock), delay = Tale.wave(clock, 0.065);
     const swing = (p.arm * 0.81 + p.elbow * 0.19) * (0.38 + 0.31 * run);
     const landing = Math.cos(phase * 4 * Math.PI - 0.16) * weight;
@@ -243,7 +259,7 @@ const Company = (() => {
     }
     const waist = hip + 9;
     const attention = ease(m.attention);
-    const lean = p.lean * 0.88 + 0.012 * p.load + lift * (0.031 + 0.023 * flick)
+    const lean = (p.peek || 0) + p.lean * 0.88 + 0.012 * p.load + lift * (0.031 + 0.023 * flick)
       + 0.038 * attention;
     function upper() {
       g.translate(0.9 * weight + landing * 0.48, -p.torso - 9 + landing * 0.4 - 0.36 * Math.sin(2.1 * t));
@@ -261,7 +277,8 @@ const Company = (() => {
       g.save();
       g.translate(l.x, l.y);
       g.rotate(l.pitch);
-      profilePaint(g, im, 177, 453, 81, 47, -6, -7, 22, 13);
+      if(p.barefoot)Sandbar.foot(g,near);
+      else profilePaint(g, im, 177, 453, 81, 47, -6, -7, 22, 13);
       g.restore();
     }
     g.save();
@@ -269,7 +286,8 @@ const Company = (() => {
     const nod = -lean * 0.31 + 0.012 * Math.sin(t * 2.1)
       + 0.014 * p.load + 0.034 * lift - 0.061 * m.gaze * (1-attention) + 0.115 * attention - (p.signGaze || 0);
     torso(g, im, nod, portrait ? 0 : Traveller.blink(t, true), p);
-    arm(g, im, true, swing + 0.018 * Math.sin(t * 1.7), run, weight, lift, flick, delay);
+    arm(g, im, true, p.barefoot ? .18+swing*.28:swing+.018*Math.sin(t*1.7),
+      run,weight,lift,flick,delay,p.barefoot?{t,phase,amount:weight}:null,p.cardIndex);
     g.restore();
     g.restore();
   }
@@ -329,7 +347,31 @@ const Company = (() => {
     if (p < 1) {
       g.save();
       g.globalAlpha = 1 - ease((p - 0.12) / 0.83);
-      g.scale(m.face, 0.98);
+      // Keep the world-space foot plants when he turns to walk backwards.
+      const reverse=s.backwards && s.wait.x>s.x && m.face===1 && m.speed>0 && !m.turn;
+      if(reverse) {
+        gait.legs=gait.legs.map(l=>({...l,x:-l.x,kx:-l.kx,origin:-l.origin,pitch:-l.pitch}));
+        gait.lean*=-.5;
+        gait.arm*=-1;
+      }
+      gait.barefoot=s.barefoot;
+      if(s.barefoot)gait.signGaze=-.14*(1-gait.weight);
+      if(s.together && !m.turn && !s.holding && !s.barefoot) {
+        const still=ease((m.idle-.2)/.45);
+        const facing=m.face*(s.x-s.wait.x)>0;
+        if(facing && s.area==="road" && !v && s.x<1580) {
+          gait.peek=.076*still*(1-ease((m.idle-1.4)/.7));
+          gait.signGaze=gait.peek*.45;
+        }
+        if(facing && s.area==="fair" && s.thread?.done?.includes("A3") &&
+          Math.abs(s.x-1220)<127 && (!v || v.spot.id==="moonBridge")) {
+          gait.cardLift=still;
+          gait.peek=.062*still;
+          gait.signGaze=-.16*still;
+          gait.cardIndex=s.thread.choices.first??0;
+        }
+      }
+      g.scale(reverse?-1:m.face, 0.98);
       g.translate(0, sit ? p * 16 : repairBoat ? p * 25 : 0);
       if (v?.spot.kind==="sign") gait.signGaze=.105*v.pose;
       gait.cold = !v && !s.clean && !m.turn && Traveller.climate(s, t, m.face).cold;

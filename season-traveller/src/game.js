@@ -123,20 +123,40 @@ function save() {
   if (replacing) return;
   if(protectLegacy) { $("saveWarning").hidden=false;return; }
   try {
-    localStorage.setItem(K, JSON.stringify(s));
     if(s.thread?.ending==="creditsDone" && s.thread.firstStep && !s.thread.soloStepSaved) {
-      localStorage.setItem(K+".alone",Luggage.serialize(s));
-      s.thread.soloStepSaved=true;
+      try {
+        localStorage.setItem(K+".alone",Luggage.serialize(s));
+        s.thread.soloStepSaved=true;
+      } catch {
+        localStorage.setItem(K,JSON.stringify(s));
+        $("saveWarning").hidden=false;
+        return;
+      }
     }
+    localStorage.setItem(K, JSON.stringify(s));
     $("saveWarning").hidden = true;
   } catch {
     $("saveWarning").hidden = false;
   }
 }
+// A mountain slot on this device might belong to a different imported journey.
+function mountainSaved() {
+  if(!s.thread.backup)return false;
+  try {
+    const copy=JSON.parse(localStorage.getItem(K+".mountain"));
+    return copy?.format==="wind.seasons.journey" &&
+      copy.progress.thread.backup===s.thread.backup &&
+      copy.progress.thread.done.includes("W5") && !copy.progress.thread.finished;
+  } catch {return false;}
+}
 function backup(slot) {
   try {
-    localStorage.setItem(K+slot,Luggage.serialize(s));
-    if(slot===".mountain")s.thread.backup=true;
+    if(slot===".mountain") {
+      const id=Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
+      const copy={...s,thread:{...s.thread,backup:id}};
+      localStorage.setItem(K+slot,Luggage.serialize(copy));
+      s.thread.backup=id;
+    } else localStorage.setItem(K+slot,Luggage.serialize(s));
     return true;
   } catch { $("saveWarning").hidden=false;return false; }
 }
@@ -1210,6 +1230,8 @@ function interact(replay = false) {
     return;
   }
   let spot = nearby();
+  if(Sandbar.walking(s) && spot?.kind!=="path" && (replay===false || replay instanceof Event))
+    return Director.start(Seven.stories.get("H5-water"));
   const scene=Director.nearbyStory(spot);
   if (scene && (replay===false || replay instanceof Event)) return Director.start(scene);
   if (spot?.id==="station" && spot.reunion && (!s.story.includes("flower") || !s.story.includes("xu")))
@@ -1570,6 +1592,7 @@ function tick(now) {
     visit?.seq === "meet" && visit.clock > 11 && visit.clock < 21, s.area,s.skies);
   if (!(visit?.spot.reunion && visit.spot.replay)) Company.update(s, visit, dt, motion, watching);
   if (alertAnimal && (visit || nearby()?.id!==alertAnimal)) alertAnimal=watching=null;
+  if(!visit&&!transition)Sandbar.step(s,motion,dt);
   Weather.step(s, motion, Company.motion, sim, reducedMotion.matches);
   ambient(dt);
   let goal = Chapter.cam(
@@ -1614,9 +1637,13 @@ function tick(now) {
   setHidden($("takeHand"),!reach);
   const handText=s.holding?"松手":"牵手";
   if($("takeHand").textContent!==handText) $("takeHand").textContent=handText;
-  const label = Director.nearbyStory(spot)?.name ?? (spot?.id==="letter" && Seven.has(s,"A3")?"读手账里的抄页":spot?.label ?? "记录明信片");
+  const sand=Sandbar.walking(s) && spot?.kind!=="path";
+  const notebook=Seven.has(s,"A3") && ["letter","harvest","postoffice"].includes(spot?.id);
+  const bookLabel=s.together ? "一起翻看卡片" : "读手账里的抄页";
+  const label = sand ? "看看他" : Director.nearbyStory(spot)?.name ??
+    (notebook ? bookLabel : spot?.label ?? "记录明信片");
   if ($("action").textContent !== label) $("action").textContent = label;
-  const recorded = !spot && (!near || s.cards.includes(near.name));
+  const recorded = sand ? !Sandbar.noticed : !spot && (!near || s.cards.includes(near.name));
   if ($("discovery").hidden !== recorded) $("discovery").hidden = recorded;
   underfoot(spot);
   guideStep(spot);
@@ -1793,6 +1820,10 @@ c.addEventListener("pointerdown", (e) => {
     return;
   const box = c.getBoundingClientRect(),
     dx = (e.clientX - box.left) / box.width;
+  if(Sandbar.walking(s) && Math.abs(dx*1280+cam-s.wait.x)<48 &&
+      Math.abs((e.clientY-box.top)*720/box.height-532)<85) {
+    Director.start(Seven.stories.get("H5-water"));return;
+  }
   if(Tale.solo(s.thread)&&!s.thread.firstStep&&dx>=.4)return;
   if (dx > 0.4 && dx < 0.6) return;
   pointer = e.pointerId;

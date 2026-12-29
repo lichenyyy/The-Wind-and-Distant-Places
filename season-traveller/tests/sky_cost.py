@@ -1,4 +1,5 @@
 """Compare both weather renderers in one browser, alternating draw order."""
+from roaming import OPEN
 from browser import session
 from record import CLOCK
 import json
@@ -9,7 +10,7 @@ with session() as (browser,url):
     p.on('pageerror',lambda e:errors.append(e.stack))
     p.add_init_script(CLOCK)
     p.add_init_script("""localStorage.setItem('wind.seasons.dev.v2',JSON.stringify({
-        version:4,area:'winter',quality:'high',x:1035,story:['meet'],together:true,
+        """ + OPEN + """,area:'winter',quality:'high',x:1035,story:['meet'],together:true,
         cards:['樱花渡'],skies:true}))""")
     p.goto(url)
     p.wait_for_function('window.__windDebug?.().ready && !!art.edges',polling=50)

@@ -1,4 +1,5 @@
 """Alternate direct puffs with the hot spring cache at identical camera positions."""
+from roaming import OPEN
 from browser import session,use_local_files
 from record import CLOCK
 import os
@@ -7,7 +8,7 @@ with session() as (browser,url):
     p.add_init_script(CLOCK)
     if os.getenv("WIND_OFFLINE")=="1":use_local_files(p.context,url)
     p.add_init_script("""localStorage.setItem('wind.seasons.dev.v2',JSON.stringify({
-        version:4,area:'ferry',x:1035,story:['meet'],together:true,skies:true}))""")
+        """ + OPEN + """,area:'ferry',x:1035,story:['meet'],together:true,skies:true}))""")
     errors=[]
     p.on("pageerror",lambda e:errors.append(e.stack))
     p.goto(url)

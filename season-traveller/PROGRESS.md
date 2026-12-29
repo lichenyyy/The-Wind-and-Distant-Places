@@ -1,5 +1,15 @@
 # 四季旅人接续入口
 
+## 2026-12-30 · 沙洲回望与同行存档
+
+B1 至 B5 的分阶段提交已在 develop/2.5d-rebuild。两种首张卡、两种邀约、两种登山入口均有实拍。Chromium 156 分文件、断网单文件测试按检查点接续了两套七日旅程。两条路线都从片尾走出第一步，再用暂停菜单载入第六天、重新取回通关档。另用新游戏从序章一路走完，跳过可跳对白，不回访，不开摄影模式，四页童年和专用照片均在。
+
+本批调整 src/sandbar.js、company.js、traveller.js、weather.js、spring.js、panorama.js、paths.js、episodes.js、seven.js、director.js 和 game.js。tests/roaming.py 统一提供 W6 后的可漫游存档，tests/gazes.py 在 720p 和 1080p 两档实拍。tests/browser.py 仅给测试环境预缓存单文件，启动游戏前断网。
+
+同一份导出旅程从 Esc → 载入存档开始。第六天选 J → 明早一起登山。旧版挪回春谷后打开手账指路。S1 的山坡先看完原有对话，收起地图后再按 E 进入取景。具体路径和实拍见 docs/seven/README.md。
+
+剩余验收包括 Intel UHD 笔记本、未接触剧本的玩家在沙洲的停步反应、全部历史支线脚本逐条复测。下一步用 tests/gazes.py 的机位继续调眼神，用 tests/seven.py 的 H5 段复看鞋带动作。
+
 ## 2026-12-29 · 0.19.0 · B5 灯塔旁的约定
 
 F1–F5 接入灯塔后的连续剧情。进入前可稍后再来，暂停菜单保留同行旅程。

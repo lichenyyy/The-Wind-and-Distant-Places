@@ -1,6 +1,7 @@
 """Visit the travelling stall by keyboard and touch, through actual crossings."""
 from pathlib import Path
 import os
+from roaming import OPEN
 from browser import session, use_local_files
 from record import CLOCK
 
@@ -15,7 +16,7 @@ with session() as (browser,url):
     p.add_init_script(CLOCK.replace("frame*1000/60","frame*1000/15"))
     p.add_init_script("""if(!localStorage.getItem("wind.seasons.dev.v2"))
         localStorage.setItem("wind.seasons.dev.v2",JSON.stringify({
-         version:4, area:'road', x:883, story:['meet','fishLight'], together:false, fishInk:'plum'
+         """ + OPEN + """, area:'road', x:883, story:['meet','fishLight'], together:false, fishInk:'plum'
         }))""")
     p.goto(url,timeout=90000)
     key=p.keyboard.press

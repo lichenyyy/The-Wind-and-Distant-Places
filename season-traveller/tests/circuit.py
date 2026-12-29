@@ -1,6 +1,7 @@
 """All twenty route buttons, shortcuts, companion and map races."""
 from pathlib import Path
 import os
+from roaming import OPEN, transfers
 from browser import session, use_local_files
 from record import CLOCK
 
@@ -13,7 +14,7 @@ with session() as (browser,url):
     p.on('pageerror',lambda e:errors.append(e.stack))
     p.add_init_script(CLOCK.replace('frame*1000/60','frame*1000/15'))
     p.add_init_script("""if(!localStorage.getItem('wind.seasons.dev.v2'))localStorage.setItem('wind.seasons.dev.v2',
-      JSON.stringify({version:4,area:'road',x:400,found:['winter','summer','mill','ridge','quay'],story:['meet'],together:false,wait:{area:'winter',x:580}}))""")
+      JSON.stringify({""" + OPEN + """,area:'road',x:400,found:['winter','summer','mill','ridge','quay'],story:['meet'],together:false,wait:{area:'winter',x:580}}))""")
     p.goto(url,timeout=90000)
     def tick(n=1):
         p.evaluate("n=>stepFrames(n)",n)
@@ -35,6 +36,7 @@ with session() as (browser,url):
         p.touchscreen.tap(box["x"]+box["width"]/2,box["y"]+box["height"]/2)
         tick(1)
     def arrived(area,x):
+        transfers(p,tick)
         p.wait_for_function("transition?.loaded",polling=40)
         tick(18)
         assert p.evaluate('s.area')==area and abs(p.evaluate('s.x')-x)<1

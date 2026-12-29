@@ -799,6 +799,11 @@ const Spring = (() => {
     const screen = people && s.skyAmount && v?.zoom
       ? Weather.project(people,matrix,raster,crop) : people;
     if (s.area === "creek") g.translate(0,36);
+    if(!v && s.area==="shoal") {
+      Sandbar.paint(g,s,cam,s.still?0:t);
+      s.barefoot=Sandbar.walking(s);
+      s.backwards=Sandbar.leading(s);
+    }
     Company.draw(g, art, cam, t, s, v, shadow);
     if (s.area === "quay") Paths.launch(g, cam, t, v);
     if (motion) Traveller.draw(

@@ -1,5 +1,6 @@
 """Real audio clocks, fallback and independent score/ambience levels."""
 import os
+from roaming import OPEN
 from browser import session, use_local_files
 
 offline=os.getenv('WIND_OFFLINE')=='1'
@@ -9,7 +10,7 @@ with session() as (browser,url):
     errors=[]
     page.on("pageerror",lambda e:errors.append(e.stack))
     page.add_init_script("""localStorage.setItem('wind.seasons.dev.v2',JSON.stringify({
-      version:4,area:'road',x:400,story:['meet'],found:['road','creek','grotto','terrace','onsen']
+      """ + OPEN + """,area:'road',x:400,story:['meet'],found:['road','creek','grotto','terrace','onsen']
     }))""")
     page.goto(url)
     wait=page.wait_for_function

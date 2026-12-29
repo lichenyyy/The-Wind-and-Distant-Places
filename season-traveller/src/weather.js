@@ -232,7 +232,9 @@ const Weather = (() => {
             const age=motion.sinceStrike[i];
             const born=age <= 0.08 ? t-age : t;
             const run=age <= 0.08 ? motion.strikeRun[i] : motion.run;
-            prints.push({x:contact, y:ground+(i?-3:2),born,face:motion.face,
+            const barefoot=s.area==="shoal" && s.thread?.active==="H5-water" && s.thread.beat===1 && s.together;
+            const wet=barefoot && !s.thread.choices.wet;
+            prints.push({x:contact, y:ground+(i?-3:2),born,face:motion.face,wet,barefoot,
               angle:i ? .12 : -.12, kind,still,run,actor,
               seed:Math.round(contact*13)+37*i+actor*11});
           }
@@ -248,7 +250,7 @@ const Weather = (() => {
   function scatter(g,mark,age) {
     const {kind,seed,run,actor}=mark;
     const foliage=kind==="leaves" || kind==="petals";
-    const rain=kind==="rain";
+    const rain=kind==="rain" || mark.wet;
     const duration=(foliage ? .67 : rain ? .36 : .38)*(1+.25*run);
     if (age>=duration) return;
     const u=age/duration;
@@ -280,7 +282,7 @@ const Weather = (() => {
         g.fill(kind==="leaves"?leaf:blossom);
         g.restore();
       } else {
-        g.fillStyle=kind==="sand"?(i%2?"#ffe29b":"#985338"):i%2?"#e0fbff":"#ffffff";
+        g.fillStyle=kind==="sand"&&!mark.wet?(i%2?"#ffe29b":"#985338"):i%2?"#e0fbff":"#ffffff";
         g.beginPath();g.ellipse(x,y,1.1+i%2,rain?3.4:1.9,.7-phase,0,2*Math.PI);
         g.fill();
       }
@@ -304,11 +306,17 @@ const Weather = (() => {
         continue;
       }
       g.rotate(mark.angle);
-      g.globalAlpha = .54 * (1-Journey.ease((age-3)/7));
+      g.globalAlpha = .54 * (1-Journey.ease(mark.wet?(age-1)/4:(age-3)/7));
       for (const dy of [1.6,0]) {
         g.fillStyle = dy ? "#fffbe8" : sand ? "#905f42" : "#546ca4";
         g.beginPath();
-        g.ellipse(3,dy,6.4,2.25,0,0,7);
+        if(mark.barefoot){
+          g.ellipse(2,dy,5.6,2.05,0,0,7);
+          for(let toe=-1;toe<=1;toe++) {
+            g.moveTo(9.5,dy+toe*1.7);
+            g.ellipse(9,dy+toe*1.7,1.05,.79,0,0,7);
+          }
+        } else g.ellipse(3,dy,6.4,2.25,0,0,7);
         g.ellipse(-7,dy,2.9,2.05,0,0,7);
         g.fill();
       }

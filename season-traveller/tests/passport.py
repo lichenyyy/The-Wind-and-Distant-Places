@@ -2,6 +2,7 @@
 import os
 import struct
 from pathlib import Path
+from roaming import OPEN
 from browser import session, use_local_files
 from record import CLOCK
 
@@ -18,7 +19,7 @@ with session() as (browser, url):
     p.add_init_script(CLOCK.replace("frame*1000/60", "frame*1000/20"))
     p.add_init_script("""if (!localStorage.getItem('wind.seasons.dev.v2'))
       localStorage.setItem('wind.seasons.dev.v2',JSON.stringify({
-        version:4, area:'mill', x:1758, story:['meet'], together:true,
+        """ + OPEN + """, area:'mill', x:1758, story:['meet'], together:true,
         cards:['樱花渡','流萤入夜','麦浪寄语','桥那头的春天',
                '藏在石头里的海','梯田留晚照','雪落无声','雪岭初明']
       }))""")

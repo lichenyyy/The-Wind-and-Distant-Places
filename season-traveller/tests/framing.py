@@ -1,4 +1,5 @@
 """Check physical input, full resolution capture and subject cropping."""
+from roaming import OPEN
 from browser import session, use_local_files
 from record import CLOCK
 from pathlib import Path
@@ -14,7 +15,7 @@ with session() as (browser,url):
     page.on('pageerror',lambda e:errors.append(e.stack))
     page.add_init_script(CLOCK.replace('frame*1000/60','frame*1000/20'))
     page.add_init_script("""localStorage.setItem('wind.seasons.dev.v2',JSON.stringify({
-        version:4,area:'ferry',x:1540,story:['meet'],together:true,cards:['樱花渡']
+        """ + OPEN + """,area:'ferry',x:1540,story:['meet'],together:true,cards:['樱花渡']
     }))""")
     key=page.keyboard.press
     run=page.evaluate

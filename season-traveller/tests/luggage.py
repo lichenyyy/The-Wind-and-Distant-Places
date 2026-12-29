@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+from roaming import OPEN
 from browser import session, use_local_files
 from record import CLOCK
 
@@ -19,7 +20,7 @@ with session() as (browser,url):
         const canvas=document.createElement('canvas');
         const jpeg=canvas.toDataURL('image/jpeg');
         localStorage.setItem('wind.seasons.dev.v2',JSON.stringify({
-            area:'mill', x:1460, version:5, thread:{day:7,done:"S1 S2 S3 S4 S5 H1 H2 H3 H4 H5 A1 A2 A3 A4 A5 W1 W2 W3 W4 W5 W6".split(" ")}, story:['meet','ticketCut','wick','tassel','bamboo','fourLights'],
+            area:'mill', x:1460, """ + OPEN + """, story:['meet','ticketCut','wick','tassel','bamboo','fourLights'],
             cards:['乡间车站（暂定）','樱花渡'],posted:['樱花渡'], poems:['autumn'],
             pictures:[{area:'summer',data:jpeg,duo:true}],birds:{harvest:jpeg},
             wait:{area:'summer',x:950},together:false

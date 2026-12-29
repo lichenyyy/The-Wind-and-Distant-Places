@@ -43,7 +43,6 @@ const Director = (() => {
     canvas.width=c.width;
     canvas.height=c.height;
     SpringSound.scene(lakeSound(),true,s.area,s.skies);
-    for(const n of ["childhood","view-shiyu","dawn","packing"]) loadArt(n,true);
     const bg=document.createElement("canvas");
     bg.width=c.width;
     bg.height=c.height;
@@ -53,7 +52,7 @@ const Director = (() => {
   function menu(title,line,options) {
     prepare(title);
     live.menu=options;
-    live.beat={art:"pair",line};
+    live.beat={art:"travel",useWorld:true,line};
     render();
   }
   function start(item,read=false) {
@@ -64,13 +63,7 @@ const Director = (() => {
       return menu("灯塔旁","即将进入连续剧情。登山前的同行旅程会单独保留。",[
         ["稍后再来",close],
         ["我准备好了",()=>{
-          let exists=false;
-          try{exists=t.backup&&!!localStorage.getItem(K+".mountain");}catch{}
-          if(!exists&&!backup(".mountain")){
-            close();notify("请先导出旅程，保存空间不足。");return;
-          }
-          t.accepted=true;
-          start(item);
+          secureJourney(()=>{t.accepted=true;start(item);});
         }]
       ]);
     }
@@ -83,6 +76,7 @@ const Director = (() => {
       return;
     }
     prepare((read&&!item.solo?"同行旧页　·　":"")+item.name);
+    for(const n of ["childhood","view-shiyu","dawn","packing"]) loadArt(n,true);
     live.item=item;
     live.locked=ending&&!read;
     if(ending)for(const key of ["quay","autumn","mill","ridge"])loadArt(key,true);
@@ -211,7 +205,6 @@ const Director = (() => {
       return;
     }
     if(id==="W4"&&!t.choices.lean) s.holding=true;
-    if(id==="W6" && !t.backup) backup(".mountain");
     if (s.guide===f.item.spot) Guide.select(s);
     const card=Shores.cards.find(p=>p.id===f.item.spot);
     if(card&&!s.cards.includes(card.name)) s.cards.push(card.name);
@@ -226,19 +219,30 @@ const Director = (() => {
     }
     notify(Seven.goal(s));
   }
+  function secureJourney(go) {
+    if(mountainSaved() || backup(".mountain")) return go();
+    menu("保存同行旅程","本机空间不足，无法另存。请先把这份旅程下载到本地。",[
+      ["稍后再来",close],
+      ["导出同行旅程",()=>{
+        el("exportTravel").click();
+        menu("确认备份","请检查下载的 JSON 文件。继续后，这台设备可能无法自动保存新进度。",[
+          ["先返回",close],["已保存文件，继续",go]
+        ]);
+      }]
+    ]);
+  }
   function tomorrow() {
     const t=s.thread,day=t.tomorrow;
     const label=day===2?"明早去开张":day===4?"明早赴约":"明早一起登山";
     menu("约好了","也可以先散步，等准备好了再从手账出发。",[
       [label,()=>{
-        if(day===7 && !backup(".mountain")) {
+        const go=()=>{
           close();
-          notify("存储不足，请在暂停菜单导出登山前旅程。");
-          return;
-        }
-        close();
-        if(day===2) travel({to:"creek",y:236,day});
-        else {t.day=day;delete t.tomorrow;save();notify(Seven.goal(s));}
+          if(day===2) travel({to:"creek",y:236,day});
+          else {t.day=day;delete t.tomorrow;save();notify(Seven.goal(s));}
+        };
+        if(day===7)secureJourney(go);
+        else go();
       }],["再逛一会儿",close]
     ]);
   }
@@ -268,6 +272,14 @@ const Director = (() => {
     if(el("beatConfirm").disabled || (skip===true && b.action)) return;
     if(b.wait)return show(f.index-1);
     if(b.last && skip===true)return;
+    if(!f.read && b.key==="wet") {
+      const t=s.thread;
+      t.choices.wet=f.slot;
+      t.beat=f.index+1;
+      Guide.select(s);
+      close();
+      return;
+    }
     if(!f.read&&b.touch)s.thread.touched=true;
     if(!f.read&&b.carry)s.thread.letter.status="carried";
     if(b.key && !f.read && !f.item.after) s.thread.choices[b.key]=f.slot;
@@ -355,7 +367,15 @@ const Director = (() => {
       if(!Tale.solo(t)) button(copy,"去树荫下听他读",()=>guideTo("ladder")).className="sideCard";
       if(t.dates.includes("R4")) button(copy,"移动透明页",()=>start(Seven.stories.get("R4"),true)).className="sideCard";
     }
-    if(Seven.has(s,"A5")) entry("两个勾",["明天和我去约会，好吗　✓","明天和我去约会，好吗　✓"]);
+    if(Seven.has(s,"A5")) {
+      const page=entry("两个勾",["明天和我去约会，好吗　✓","明天和我去约会，好吗　✓"]);
+      if(t.dates.includes("R6")){
+        const train=document.createElement("span");
+        train.setAttribute("aria-label","麦田里经过的小列车");
+        train.innerHTML='<svg width="124" height="30" viewBox="0 0 124 30" aria-hidden="true"><path d="M3 25H120" stroke="#a16c48"/><path fill="#b55638" d="M6 21V9H38V21ZM43 21V9H75V21ZM80 21V4H96V12H104V6H110V12H114L120 21Z"/><path stroke="#ffe4b8" stroke-width="6" stroke-dasharray="5 4" d="M10 14h26m11 0h26m12-4h7"/><path stroke="#513c35" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 10" d="M11 22h102"/></svg>';
+        page.append(train);
+      }
+    }
     if(Seven.has(s,"F2"))entry("在你看不见的十二年里",["那天的记忆 · 时屿"]);
     if(!Seven.has(s,"S2")) return;
     const page=entry("同行旧页",["那天他"+(t.choices.mountain?"托住了雪山。":"比山还高。")]);

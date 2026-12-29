@@ -1,6 +1,7 @@
 """Four independent errands and the spring lamp. No edits to live game state."""
 from pathlib import Path
 import os
+from roaming import OPEN, transfers
 from browser import session, use_local_files
 from record import CLOCK
 
@@ -15,7 +16,7 @@ with session() as (browser,url):
     p.add_init_script(CLOCK.replace("frame*1000/60","frame*1000/15"))
     p.add_init_script("""if(!localStorage.getItem("wind.seasons.dev.v2"))
         localStorage.setItem("wind.seasons.dev.v2",JSON.stringify({
-         version:4, area:'pavilion', x:1025, story:['meet','fourLights'], together:false
+         """ + OPEN + """, area:'pavilion', x:1025, story:['meet','fourLights'], together:false
         }))""")
     p.goto(url,timeout=90000)
     key=p.keyboard.press
@@ -49,6 +50,7 @@ with session() as (browser,url):
         assert abs(state()['x']-x)<44
 
     def arrive(area):
+        transfers(p,tick)
         p.wait_for_function("transition?.loaded",polling=50)
         tick(19)
         assert state()["area"]==area and not state()['transition'],state()

@@ -4,6 +4,8 @@ from pathlib import Path
 from browser import session, use_local_files
 from record import CLOCK
 out = Path(os.getenv("WIND_TEST_OUT","test-output")) / "seven"
+direct=os.getenv("SEVEN_DIRECT")=="1"
+if direct:out=out/"direct"
 out.mkdir(parents=True,exist_ok=True)
 key="wind.seasons.dev.v2"
 stage=int(sys.argv[1]) if len(sys.argv)>1 else 1
@@ -11,7 +13,7 @@ end=int(sys.argv[2]) if len(sys.argv)>2 else stage
 names=["","spring","summer","autumn","winter","final"]
 def run(browser,url,variant):
     page=browser.new_page(viewport={'width':1280,'height':720},has_touch=bool(variant))
-    if variant:page.emulate_media(reduced_motion="reduce")
+    if variant or direct:page.emulate_media(reduced_motion="reduce")
     if os.getenv("WIND_OFFLINE")=="1":use_local_files(page.context,url)
     errors=[]
     page.on("pageerror",lambda e:errors.append(e.stack))
@@ -20,8 +22,8 @@ def run(browser,url,variant):
         page.add_init_script("""if (!sessionStorage.seeded) {
         sessionStorage.seeded="yes";
         localStorage.setItem('wind.seasons.mix.v1',JSON.stringify({mute:%s}));
-        localStorage.setItem('wind.seasons.dev.v2',%s);
-        }"""%("true" if variant else "false",json.dumps(json.dumps(file))))
+        if(%s!==null)localStorage.setItem('wind.seasons.dev.v2',%s);
+        }"""%("true" if variant or direct else "false","null" if file is None else "true",json.dumps(json.dumps(file))))
         page.goto(url)
         ready()
     def check():
@@ -140,7 +142,8 @@ def run(browser,url,variant):
                 step(14)
                 shoot(name)
             if ev("document.querySelector('#beatConfirm').disabled"):step(42)
-            if variant:tap(page.locator("#beatConfirm"))
+            if direct and ev("!document.querySelector('#beatSkip').hidden"):press("f")
+            elif variant:tap(page.locator("#beatConfirm"))
             else:press("e")
             check()
         raise AssertionError(beat())
@@ -159,12 +162,49 @@ def run(browser,url,variant):
         travel()
         assert ev("s.area")==expected,ev("[s.area,s.thread.done,s.thread.partner]")
     if stage==1:
-        load(dict(version=4,area="peak",x=1100,together=True,story=["meet","summit","beacon"],found=["peak"],cards=["樱花道路"]))
-        assert ev("s.area==='road' && s.found.includes('peak') && s.thread.done.join()==='S1'")
-        press("m")
-        press("3")
-        assert ev("mapping && s.area==='road'")
-        press("Escape")
+        if direct:
+            load(None)
+            press("Enter")
+            step(4)
+            press("f")
+            step(15)
+            assert ev("!opening && !s.thread.done.length && !s.pictures.length")
+            press("m")
+            press("3")
+            assert ev("mapping && s.area==='road'")
+            press("Escape")
+            for stop in ["shop","xu","station","summit"]:
+                follow()
+                assert ev("nearby()?.id")==stop
+                press("e")
+                step(29)
+                if stop=="shop":
+                    press("e")
+                    step(41)
+                    assert ev("s.story.includes('flower')")
+                if stop=="station":
+                    for _ in range(65):
+                        if ev("visit?.parked"):break
+                        step(12)
+                    assert ev("visit.parked")
+                press("f")
+                step(18)
+                if ev("mapping || !!visit"):
+                    press("Escape")
+                    step(20)
+                if stop=="station":
+                    assert ev("Seven.has(s,'S1')")
+                    press("c")
+                print("PASS new game",stop,flush=True)
+            assert ev("s.story.includes('summit') && s.together && !visit && !mapping")
+            (out/"newgame.json").write_text(json.dumps(saved()))
+        else:
+            load(dict(version=4,area="peak",x=1100,together=True,story=["meet","summit","beacon"],found=["peak"],cards=["樱花道路"]))
+            assert ev("s.area==='road' && s.found.includes('peak') && s.thread.done.join()==='S1'")
+            press("m")
+            press("3")
+            assert ev("mapping && s.area==='road'")
+            press("Escape")
         for name in ["S2","S3","S4-bridge","S4","S5-ticket","S5"]:
             enter()
             assert beat()[0]==name,beat()
@@ -195,18 +235,50 @@ def run(browser,url,variant):
         visit("H2",dict(dog=variant,touch=variant),dict(puppy="ears",belch="dog"))
         visit("H3",dict(invite=variant),dict(invite="invite"))
         later()
-        coast(1,"road")
-        visit("R1",{},dict(display="display"),"roseWindow")
-        press("c")
-        coast(2,"summer")
-        page.reload()
-        ready()
-        assert ev("!s.together && s.thread.day===3 && s.thread.tomorrow===4 && s.thread.dates.includes('R1')")
-        press("c")
+        if not direct:
+            coast(1,"road")
+            visit("R1",{},dict(display="display"),"roseWindow")
+            press("c")
+            coast(2,"summer")
+            page.reload()
+            ready()
+            assert ev("!s.together && s.thread.day===3 && s.thread.tomorrow===4 && s.thread.dates.includes('R1')")
+            press("c")
         tomorrow()
         visit("H4",dict(peek=variant,laugh=variant,print=2*variant,crop=variant+1),dict(crop="smile",reefFrame="reef"))
         assert ev("Tale.validPhoto(s.thread.face)")
         visit("H5-water",dict(wet=variant,chase=variant),dict(shoes="shoes"))
+        assert ev("Sandbar.walking(s)")
+        if not beat():
+            assert ev("!s.guide && !following")
+            step(2)
+            assert ev("document.getElementById('discovery').hidden")
+            if variant:
+                page.reload()
+                ready()
+                assert ev("Sandbar.walking(s) && s.thread.choices.wet===1")
+                step(62)
+                tap(page.locator("#discovery"))
+            else:
+                page.keyboard.down("d")
+                step(24)
+                page.keyboard.up("d")
+                step(10)
+                shoot("sand")
+                page.keyboard.down("a")
+                step(5)
+                page.keyboard.up("a")
+                step(3)
+                assert ev("Sandbar.turned && s.x>1170")
+                shoot("turn")
+                press("e")
+            assert beat()[1]=="sand" and beat()[4]==1,beat()
+            play(dict(chase=variant),dict(shoes="shoes"))
+            assert ev("Sandbar.leading(s)")
+            page.keyboard.down("d")
+            step(19)
+            shoot("lead")
+            page.keyboard.up("d")
         visit("H5",dict(look=variant),dict(look="glance"))
         nextday()
         assert ev("s.thread.day===5 && s.area==='autumn'")
@@ -220,20 +292,21 @@ def run(browser,url,variant):
         press("j")
         assert ev("document.getElementById('chapters').textContent.includes(Letters[11][1])")
         press("Escape")
-        visit("answers",dict(first=8),{},"ladder")
+        if not direct:visit("answers",dict(first=8),{},"ladder")
         assert ev("s.thread.choices.first")==first
         visit("A4-bag",dict(nut=2*variant))
         visit("A4",dict(hand=variant,beside=variant))
         visit("A5",dict(photo=variant),dict(photo="chosen",draft="draft"))
         later()
-        coast(2,"summer")
-        visit("R4",{},{},"seaArch")
-        visit("R3",{},{},"blue")
-        coast(1,"road")
-        visit("R2",{},{},"bench")
-        visit("R5",{},{},"tea")
-        coast(2,"summer")
-        coast(3,"autumn")
+        if not direct:
+            coast(2,"summer")
+            visit("R4",{},{},"seaArch")
+            visit("R3",{},{},"blue")
+            coast(1,"road")
+            visit("R2",{},{},"bench")
+            visit("R5",{},{},"tea")
+            coast(2,"summer")
+            coast(3,"autumn")
         coast(4,"winter")
         assert ev("s.thread.day===6 && s.thread.letter.status==='sealed' && Tale.validPhoto(s.thread.letter.photo)")
         checkpoint(3)
@@ -246,15 +319,16 @@ def run(browser,url,variant):
         visit("W5",dict(order=variant),dict(order="promise"))
         later()
         assert ev("s.thread.tomorrow===7 && !Seven.open(s,'peak')")
-        coast(3,"autumn")
-        visit("R6",{},{},"harvest")
-        visit("R7",{},{},"moonBridge")
-        coast(2,"summer")
-        coast(1,"road")
-        coast(2,"summer")
-        coast(3,"autumn")
-        coast(4,"winter")
-        visit("R8",dict(drink=variant),{},"stove")
+        if not direct:
+            coast(3,"autumn")
+            visit("R6",{},{},"harvest")
+            visit("R7",{},{},"moonBridge")
+            coast(2,"summer")
+            coast(1,"road")
+            coast(2,"summer")
+            coast(3,"autumn")
+            coast(4,"winter")
+            visit("R8",dict(drink=variant),{},"stove")
         assert ev("s.thread.day===6 && !Seven.open(s,'peak')")
         (out/f"travel{variant}.json").write_text(ev("Luggage.serialize(s)"))
     if stage<=4<=end:
@@ -288,8 +362,24 @@ def run(browser,url,variant):
         page.keyboard.up("a")
         press("c")
         assert ev("s.x<1230 && !s.together && s.thread.firstStep && !Tale.canJoin(s) && !!localStorage.getItem(K+'.alone')")
+        if direct:assert ev("!s.thread.dates.length && !s.pictures.length && s.thread.pages.length===4")
         checkpoint(5)
-    # ADD_PHASE
+    if stage<=4 and end==5:
+        assert ev("mountainSaved() && JSON.parse(localStorage.getItem(K+'.mountain')).progress.thread.day===6")
+        press("Escape")
+        page.locator("#restorePeak").dispatch_event("click")
+        assert ev("!document.getElementById('travelControls').hidden")
+        with page.expect_navigation(timeout=120000):
+            page.locator("#replaceTravel").dispatch_event("click")
+        ready()
+        assert ev("s.together && s.thread.day===6 && s.thread.tomorrow===7 && !Seven.open(s,'peak')")
+        press("Escape")
+        page.locator("#restoreSolo").dispatch_event("click")
+        with page.expect_navigation(timeout=120000):
+            page.locator("#replaceTravel").dispatch_event("click")
+        ready()
+        assert ev("Tale.solo(s.thread) && s.thread.firstStep && !Tale.canJoin(s)")
+        print("PASS paired mountain and solo restores",variant,flush=True)
     page.close()
 with session() as (browser,url):
-    for variant in map(int,os.getenv("SEVEN_PATHS","01")):run(browser,url,variant)
+    for variant in map(int,os.getenv("SEVEN_PATHS","0" if direct else "01")):run(browser,url,variant)

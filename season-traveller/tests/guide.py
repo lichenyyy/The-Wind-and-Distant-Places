@@ -1,6 +1,7 @@
 """Bookmark in the journal, walk two gates, reload and touch a map pin."""
 from pathlib import Path
 import os
+from roaming import OPEN, transfers
 from browser import session, use_local_files
 from record import CLOCK
 
@@ -13,7 +14,7 @@ with session() as (browser,url):
     p.on('pageerror',lambda e:errors.append(e.stack))
     p.add_init_script(CLOCK.replace('frame*1000/60','frame*1000/15'))
     p.add_init_script("""if(!localStorage.getItem('wind.seasons.dev.v2'))localStorage.setItem('wind.seasons.dev.v2',
-      JSON.stringify({version:4,area:'road',x:1960,story:['meet'],together:false,wait:{area:'winter',x:580}}))""")
+      JSON.stringify({""" + OPEN + """,area:'road',x:1960,story:['meet'],together:false,wait:{area:'winter',x:580}}))""")
     p.goto(url,timeout=90000)
     def tick(n=1):
         p.evaluate("n=>stepFrames(n)",n)
@@ -41,6 +42,7 @@ with session() as (browser,url):
     def cross(area):
         assert "按 E" in hint(),hint()
         key("e")
+        transfers(p,tick)
         p.wait_for_function("transition?.loaded",polling=40)
         tick(18)
         assert p.evaluate("s.area")==area
@@ -89,6 +91,7 @@ with session() as (browser,url):
     tick(2)
     shot("pin")
     key('4')
+    transfers(p,tick)
     p.wait_for_function("transition?.loaded",polling=40)
     tick(19)
     assert p.evaluate("s.area==='winter' && s.guide==='wake' && s.wait.x===580")

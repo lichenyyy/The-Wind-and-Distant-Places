@@ -1,6 +1,7 @@
 """Season tabs, v4 progress, real route selection and collection under touch."""
 from pathlib import Path
 import os
+from roaming import OPEN
 from browser import session,use_local_files
 from record import CLOCK
 
@@ -11,7 +12,7 @@ with session() as (browser,url):
     if os.getenv("WIND_OFFLINE")=="1":use_local_files(p.context,url)
     p.add_init_script(CLOCK.replace("frame*1000/60","frame*1000/15"))
     p.add_init_script("""localStorage.setItem("wind.seasons.dev.v2",JSON.stringify({
-        version:4,area:"creek",x:1130,story:["meet","stubPair","ticketCut"],together:true,
+        """ + OPEN + """,area:"creek",x:1130,story:["meet","stubPair","ticketCut"],together:true,
         cards:["樱花渡"],rubbings:["dipper"],finds:["bambooSpout","stoneLamp","can","lavender","roses"]
     }))""")
     errors=[]

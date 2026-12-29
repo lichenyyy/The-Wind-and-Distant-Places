@@ -1,4 +1,5 @@
 """Whistle at the actual lookout. Check crop, journal and re-entry."""
+from roaming import OPEN
 from browser import session,use_local_files
 from record import CLOCK
 from pathlib import Path
@@ -15,7 +16,7 @@ with session() as (browser,url):
     p.add_init_script(CLOCK.replace('frame*1000/60','frame*1000/15'))
     p.add_init_script("""if(!localStorage.getItem('wind.seasons.dev.v2'))
       localStorage.setItem('wind.seasons.dev.v2',JSON.stringify({
-        version:4,area:'creek',x:1130,story:['meet'],together:true,
+        """ + OPEN + """,area:'creek',x:1130,story:['meet'],together:true,
         found:['creek','grotto','terrace','onsen'],wildlife:{blue:'bad',unknown:'bad'}
       }))""")
     key=p.keyboard.press

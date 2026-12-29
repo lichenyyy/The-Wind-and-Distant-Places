@@ -1,4 +1,5 @@
 """Search and return to a remembered line by keyboard and touch."""
+from roaming import OPEN
 from browser import session,use_local_files
 from record import CLOCK
 from pathlib import Path
@@ -11,7 +12,7 @@ with session() as (browser,url):
     if os.getenv("WIND_OFFLINE")=="1":use_local_files(p.context,url)
     p.add_init_script(CLOCK)
     p.add_init_script("""localStorage.setItem('wind.seasons.dev.v2',JSON.stringify({
-        version:4,area:'autumn',x:1030,together:true,story:['meet','bridgePair','blue','sundial','vapourPair','roseWindowPair'],
+        """ + OPEN + """,area:'autumn',x:1030,together:true,story:['meet','bridgePair','blue','sundial','vapourPair','roseWindowPair'],
         cards:['花窗里的湖','桥那头的春天'],notes:{},posted:['花窗里的湖'],
         visits:['紫藤溪','蓝潮洞','柿子坡','雪中温泉']
     }))""")

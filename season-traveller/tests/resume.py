@@ -1,5 +1,6 @@
 """Cold start on a remote shore and cross to the spring road on demand."""
 import os
+from roaming import OPEN, transfers
 from browser import session, use_local_files
 from record import CLOCK
 
@@ -11,7 +12,7 @@ with session() as (browser,url):
     page.on('pageerror',lambda e:errors.append(e.stack))
     page.add_init_script(CLOCK.replace('frame*1000/60','frame*1000/15'))
     page.add_init_script("""if(!localStorage.getItem('wind.seasons.dev.v2'))localStorage.setItem('wind.seasons.dev.v2',
-       JSON.stringify({version:4,area:'falls',x:1110,story:['meet'],together:true,cards:['冻住的瀑布']}))""")
+       JSON.stringify({""" + OPEN + """,area:'falls',x:1110,story:['meet'],together:true,cards:['冻住的瀑布']}))""")
     page.goto(url,timeout=120000)
     run=page.evaluate
     key=page.keyboard.press
@@ -31,15 +32,17 @@ with session() as (browser,url):
     assert run("!performance.getEntriesByType('resource').some(r=>r.name.includes('xunzhi.mp3'))")
     if not offline:
         page.route("**/spring/shops.webp*",lambda route:route.abort())
-        key('m')
-        key('1')
+    key("m")
+    key("1")
+    assert transfers(page,tick)==[2,1]
+    if not offline:
         page.wait_for_function("transition?.loaded",polling=50)
         tick(20)
-        assert run("s.area==='falls' && !!art.falls && !art.shops && !transition")
+        assert run("s.area==='summer' && !transition")
         page.unroute("**/spring/shops.webp*")
-        print('PASS failed spring art returns to ice')
-    key('m')
-    key('1')
+        print('PASS spring travel retry from adjacent shore')
+        key('m')
+        key('1')
     page.wait_for_function("transition?.loaded",polling=50)
     tick(20)
     assert run("s.area==='road' && Spring.layers.every(n=>!!art[n]) && !art.dawn")

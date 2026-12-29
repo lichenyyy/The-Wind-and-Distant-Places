@@ -1,5 +1,6 @@
 """Compare the original gradients with the light sprites at identical times."""
 import os
+from roaming import OPEN
 from browser import session,use_local_files
 from record import CLOCK
 with session() as (browser,url):
@@ -7,7 +8,7 @@ with session() as (browser,url):
     if os.getenv("WIND_OFFLINE")=="1":use_local_files(p.context,url)
     p.add_init_script(CLOCK)
     p.add_init_script("""localStorage.setItem('wind.seasons.dev.v2',JSON.stringify({
-        version:4,area:'winter',x:450,introSeen:true}))""")
+        """ + OPEN + """,story:['meet'],area:'winter',x:450,introSeen:true}))""")
     p.goto(url)
     p.wait_for_function("window.__windDebug?.().ready",polling=50)
     for width in (1280,1920):

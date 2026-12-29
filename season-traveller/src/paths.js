@@ -141,7 +141,20 @@ const Paths = (() => {
             3.3,
           );
         }
-        if (s.story.includes("deliver")) {
+        if (s.thread?.dates?.includes("R5")) {
+          // Their usual table is just beyond the two chairs used by the player.
+          Company.master(g,art,550-cam,567,t,null,s,shadow);
+          florist(cam,t,null,471,567,true,.2);
+          g.save();g.translate(511-cam,523);g.fillStyle="#8e593a";
+          g.fillRect(-4,0,8,49);
+          g.beginPath();g.ellipse(0,2,33,8,0,0,7);g.fill();
+          g.fillStyle="#f7deac";g.beginPath();g.ellipse(0,0,33,7,0,0,7);g.fill();
+          for(const x of [-17,17]){
+            g.fillStyle="#fcf2df";g.fillRect(x-6,-10,12,10);
+            g.fillStyle="#b45c30";g.beginPath();g.ellipse(x,-10,6,2,0,0,7);g.fill();
+          }
+          g.restore();
+        } else if (s.story.includes("deliver")) {
           const u = v?.seq === "neighbors" ? v.clock : s.social || 0;
           const amount = ease((u - 1) / 1.1) * (1 - ease((u - 3) / 1.25));
           Company.master(g, art, 829 - cam, 588, t, null, s, shadow);

@@ -1,6 +1,7 @@
 """Check contact cues, regional ambience and freeze/mute controls."""
 import os
 from pathlib import Path
+from roaming import OPEN
 from browser import session, use_local_files
 
 out = Path(os.getenv("WIND_TEST_OUT", "test-output")) / "footsteps"
@@ -12,7 +13,7 @@ with session() as (browser, url):
     if os.getenv('WIND_OFFLINE') == '1':
         use_local_files(page.context,url)
     page.add_init_script("""localStorage.setItem('wind.seasons.dev.v2',
-      JSON.stringify({version:5, thread:{day:7,done:"S1 S2 S3 S4 S5 H1 H2 H3 H4 H5 A1 A2 A3 A4 A5 W1 W2 W3 W4 W5 W6".split(" ")}, area:'road', x:400, story:['meet'],together:true}))""")
+      JSON.stringify({""" + OPEN + """, area:'road', x:400, story:['meet'],together:true}))""")
     page.goto(url, timeout=90000)
     page.wait_for_function("window.__windDebug?.().ready")
     keys = page.keyboard

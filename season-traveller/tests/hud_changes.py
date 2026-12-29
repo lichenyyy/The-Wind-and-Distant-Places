@@ -1,5 +1,6 @@
 """An idle HUD should only change when there is new information."""
 import os
+from roaming import OPEN
 from browser import session, use_local_files
 from record import CLOCK
 
@@ -11,7 +12,7 @@ with session() as (browser,url):
     p.on("pageerror",lambda error:errors.append(error.stack))
     p.add_init_script(CLOCK)
     p.add_init_script("""localStorage.setItem("wind.seasons.dev.v2",JSON.stringify({
-        version:4,area:"creek",x:975,story:["meet"],together:true,guide:"spout",skies:true
+        """ + OPEN + """,area:"creek",x:975,story:["meet"],together:true,guide:"spout",skies:true
     }))""")
     p.goto(url)
     p.wait_for_function("window.__windDebug?.().ready && !!art.edges",polling=50)
