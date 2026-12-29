@@ -84,7 +84,11 @@ def run(browser,url,variant):
             node,art,field,target,i,_=state
             if field:
                 index=choices.get(field,0)
-                page.locator("#beats button").nth(index).dispatch_event("click")
+                if field in ["first","preview","replyCard"]:
+                    for _ in range(12):
+                        if ev("Director.active.slot")==index:break
+                        press("ArrowRight")
+                else:page.locator("#beats button").nth(index).dispatch_event("click")
             if target is not None:
                 if variant:
                     page.locator("#beats button").nth(2).dispatch_event("click")
@@ -171,6 +175,32 @@ def run(browser,url,variant):
         nextday()
         assert ev("s.thread.day===5 && s.area==='autumn'")
         checkpoint(2)
+    if stage<=3<=end:
+        first=10 if variant else 3
+        visit("A1",dict(preview=first,shield=variant),dict(card="cards"))
+        visit("A2",dict(height=variant),dict(basket="basket"))
+        visit("A3",dict(first=first),dict(handover="before",received="after",palm="palm"))
+        assert ev("s.thread.notebook.holder==='shiyu' && s.thread.choices.first")==first
+        press("j")
+        assert ev("document.getElementById('chapters').textContent.includes(Letters[11][1])")
+        press("Escape")
+        visit("answers",dict(first=8),{},"ladder")
+        assert ev("s.thread.choices.first")==first
+        visit("A4-bag",dict(nut=2*variant))
+        visit("A4",dict(hand=variant,beside=variant))
+        visit("A5",dict(photo=variant),dict(photo="chosen",draft="draft"))
+        later()
+        coast(2,"summer")
+        visit("R4",{},{},"seaArch")
+        visit("R3",{},{},"blue")
+        coast(1,"road")
+        visit("R2",{},{},"bench")
+        visit("R5",{},{},"tea")
+        coast(2,"summer")
+        coast(3,"autumn")
+        coast(4,"winter")
+        assert ev("s.thread.day===6 && s.thread.letter.status==='sealed' && Tale.validPhoto(s.thread.letter.photo)")
+        checkpoint(3)
     # ADD_PHASE
     page.close()
 with session() as (browser,url):

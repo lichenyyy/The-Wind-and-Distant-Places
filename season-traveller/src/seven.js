@@ -66,6 +66,7 @@ const Seven = (() => {
       t.beat=Number.isInteger(old.beat) && old.beat>=0 && old.beat<200 ? old.beat : 0;
       t.active=typeof old.active==="string" && old.active===current(s)?.id ? old.active : "";
       if (!t.active) t.beat=0;
+      t.handOver=t.active==="A3" && t.beat>0;
       t.migrated=old.migrated===true;
     }
     for (const [id,day] of Object.entries(milestones)) {
@@ -85,7 +86,8 @@ const Seven = (() => {
   }
   function sync(s) {
     const t=s.thread;
-    t.notebook.holder=has(s,"A3")?"shiyu":"xunzhi";
+    if (has(s,"A5")&&!Tale.solo(t)) t.letter={status:"sealed",photo:t.face||null};
+    t.notebook.holder=(has(s,"A3")||t.handOver)?"shiyu":"xunzhi";
     t.pages=["S4","H2","A2","W3"].filter(id=>has(s,id));
     t.signs=["S4","H2","A2","W2"].filter(id=>has(s,id) && (id!=="W2" || !t.choices.private));
   }
@@ -95,6 +97,7 @@ const Seven = (() => {
     if (id.includes("-")) t.sections.push(id);
     else if (stories.get(id)?.after) {
       if (!t.dates.includes(id)) t.dates.push(id);
+      return; // A detour never clears the active main-story checkpoint.
     } else if (id===order[t.done.length]) {
       t.done.push(id); t.sections=[];
       if (milestones[id]) t.tomorrow=milestones[id];

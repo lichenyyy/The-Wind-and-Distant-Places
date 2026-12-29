@@ -52,6 +52,9 @@ const Company = (() => {
     // Aim for the point where the leader would stop. Both walkers have
     // the same braking curve, including the run-to-walk transition.
     const direction = walking ? leader.face : Math.sign(diff) || step.face;
+    // After the cards change hands he leads to the chestnut stall.
+    const guide=s.area==="fair" && !v && s.thread?.done?.includes("A3") &&
+      !s.thread.done.includes("A4") && !s.thread.sections.includes("A4-bag");
     const lead = walking ? leader.speed ** 2 / 4520 : 0;
     let target = x + direction * (lead - spacing);
     if (v && (v.stage !== "leave" || v.pose > 0)) {
@@ -68,6 +71,11 @@ const Company = (() => {
     }
     if (target < first) target = x + spacing;
     if (target > last) target = x - spacing;
+    if(guide && !lookout) {
+      const toStall=365-x;
+      target=x+Math.sign(toStall||1)*Math.min(69,Math.abs(toStall)+25);
+      if(!walking && Math.abs(toStall)<200) target=x+50;
+    }
     const distance = target - walker.x;
     const braking = step.speed ** 2 / 4520;
     const deadZone = step.speed ? 0.7 : 3;

@@ -18,6 +18,7 @@ const Director = (() => {
     const next=Seven.current(s);
     if (next?.id && next.spot===spot.id && !s.thread.tomorrow &&
         (next.id!=="S2" || s.story.includes("summit"))) return next;
+    if(spot.id==="ladder" && Seven.has(s,"A3") && s.together) return Autumn.revisit;
     return Seven.extras.find(p=>p.spot===spot.id && Seven.has(s,p.after) &&
       !s.thread.dates.includes(p.id) && s.together);
   }
@@ -65,7 +66,11 @@ const Director = (() => {
     }
     prepare((read?"同行旧页　·　":"")+item.name);
     live.item=item;
-    live.read=read;
+    live.read=read || item===Autumn.revisit;
+    if(s.thread.face) {
+      live.photo=new Image();
+      live.photo.src=s.thread.face;
+    }
     live.beats=item.make(live.values,s);
     const offset=!read && s.thread.active===item.id?s.thread.beat:0;
     show(offset<live.beats.length?offset:0);
@@ -73,12 +78,16 @@ const Director = (() => {
   function display(value) {return typeof value==="function"?value(live.values,s):value;}
   function show(i) {
     const f=live;
+    while(f.beats[i]?.omit?.(f.values)) i++;
     f.index=i;
     f.age=0;
     const b=f.beat=f.beats[i];
     f.slot=b.options ? f.values[b.key]??b.start??0 : 0;
     f.position=b.target!=null?b.start:.5;
-    if(b.options) f.values[b.key]=f.slot;
+    if(b.options){
+      if(f.slot>=b.options.length) f.slot=b.start??0;
+      f.values[b.key]=f.slot;
+    }
     if(!f.read && !f.item.after) {
       const t=s.thread;
       t.active=f.item.id;
@@ -99,7 +108,11 @@ const Director = (() => {
     if (f.menu) {
       for(const [label,run] of f.menu) button(actions,label,run);
     } else if(b.options) {
-      b.options.forEach((opt,i)=>{
+      if(b.options.length>4) {
+        button(actions,"← 上一张",()=>shift(-1));
+        button(actions,b.options[f.slot]+" / 12",()=>shift(1));
+        button(actions,"下一张 →",()=>shift(1));
+      } else b.options.forEach((opt,i)=>{
         const btn=button(actions,opt,()=>select(i));
         btn.setAttribute("aria-pressed",String(f.slot===i));
       });
@@ -173,6 +186,10 @@ const Director = (() => {
     if(f.menu) return skip!==true && f.menu[f.slot][1]();
     if(el("beatConfirm").disabled || (skip===true && b.action)) return;
     if(b.key && !f.read && !f.item.after) s.thread.choices[b.key]=f.slot;
+    if(!f.read && f.item.id==="A3" && b.art==="handover") {s.thread.handOver=true;Seven.sync(s);}
+    if(!f.read && b.key==="photo" && (f.slot || !f.photo?.naturalWidth)) {
+      s.thread.face=portrait({...f,values:{...f.values,crop:1}});
+    }
     if(b.key==="print") {
       if(f.slot===1) return show(f.index-2);
       if(!f.read) s.thread.face=portrait(f);
@@ -239,6 +256,12 @@ const Director = (() => {
       entry("珊瑚浅湾 · 留给家里",[]).append(img);
     }
     if(Seven.has(s,"H5")) entry("沙洲上",["我一路都在想，明天穿哪件好看。他大概以为我在认真看星星。"]);
+    if(Seven.has(s,"A3")) {
+      const copy=entry("十二张 · 手账抄页",Letters.map(([n,line])=>n+"　"+line));
+      if(!Tale.solo(t)) button(copy,"去树荫下听他读",()=>guideTo("ladder")).className="sideCard";
+      if(t.dates.includes("R4")) button(copy,"移动透明页",()=>start(Seven.stories.get("R4"),true)).className="sideCard";
+    }
+    if(Seven.has(s,"A5")) entry("两个勾",["明天和我去约会，好吗　✓","明天和我去约会，好吗　✓"]);
     if(!Seven.has(s,"S2")) return;
     const page=entry("同行旧页",["那天他"+(t.choices.mountain?"托住了雪山。":"比山还高。")]);
     for(const p of [...Seven.chapters,...Seven.extras]) {

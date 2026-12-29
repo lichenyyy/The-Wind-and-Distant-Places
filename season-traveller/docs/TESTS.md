@@ -1,5 +1,11 @@
 # 四季旅人 · 运行与验收
 
+## 2026-12-29 · 0.17.0 · B3 第五天的十二张卡
+
+src/autumn.js、story-art.js、company.js、director.js、seven.js 与 tests/seven.py。Chromium 两条路线分别先读 04、11，改读 09 未覆盖首选，R2–R5 及秋→夏→春→夏→秋→冬通过。实拍 docs/seven/before0.jpg、after0.jpg。
+
+在游戏目录运行 `python tests/seven.py 1 3`。使用 Chromium、实际场景与游戏输入，控制时钟仅用于复现动作。截图和剪辑见 docs/seven。
+
 ## 2026-12-29 · 0.16.0 · B2 夏屿的两只左耳
 
 src/episodes.js、story-art.js、director.js、spring.js 与 company.js 接入演出与回访。Chromium 夏→春温室 R1→等候→独自返夏→读档召回，两条路线都抵达第五天。docs/seven/display0.jpg 与 display1.jpg 可对照。新档 tests/chapter.py 和 node tests/scene.mjs 通过。

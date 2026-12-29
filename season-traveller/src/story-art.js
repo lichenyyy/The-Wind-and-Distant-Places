@@ -322,3 +322,125 @@ StoryArt.painters.push(({g,f,art,s,b,kind,v,pos,t,u,x,ink,paper,teal,box,oval,li
     }
   }
 });
+StoryArt.painters.push(({g,f,art,s,b,kind,v,pos,t,u,x,ink,paper,teal,box,oval,line,text,layer,hand,pair,sail,snail,bowl,frame,still})=>{
+  const gold="#e4a645",red="#ac462e",skin="#f2bd91";
+  function palm(cx,cy,k,flip,fill=skin) {
+    layer(cx,cy,k,flip?.15:-.15,()=>{
+      if(flip)g.scale(-1,1);
+      line(fill,87,0,255,-8,32);
+      oval(0,0,69,85,fill);
+      line(fill,33,39,3,74,-24,92,-50);
+      for(let i=0;i<4;i++)line(fill,29,-48+31*i,-34,-61+39*i,-133-[0,36,51,31][i]);
+      line("#7a3e254c",3,54,-38,14,-3,6,44);
+      line("#7a3e254c",3,-38,-27,1,-22,23,-32);
+    });
+  }
+  function tick(cx,cy,k=1) {line(teal,5*k,cx-17*k,cy,cx-5*k,cy+14*k,cx+23*k,cy-19*k);}
+  function envelope(cx,cy,seal) {
+    box(cx-190,cy-104,380,208,6,"#fff8e3");
+    line("#c99e74",3,cx-187,cy-100,cx,cy+29,cx+187,cy-100);
+    if(seal){oval(cx,cy+12,28,28,red);text("屿",cx,cy+21,24,paper);}
+  }
+  if(["handover","received","card","windPage"].includes(kind)){
+    const giving=["handover","received"].includes(kind);
+    const taken=kind==="received";
+    const cx=taken?631+171*u:giving?378+415*pos:640;
+    if(giving)hand(940-100*u,350,false,.85,-.68,true);
+    if(kind==="windPage"){
+      pair(351,130,.66);
+      if(b.cover&&!v.shield)hand(920,250,false,.64,-.24);
+    }
+    layer(cx,298,giving?.72:1,-.046+.03*Math.sin(t),()=>{
+      box(-273,-155,546,327,17,"#944f36");
+      for(let i=0;i<5;i++)box(-262+i*2,-151-i*2,519,304,8,i%2?"#c8a273":paper);
+      const n=b.number??v[b.key]??v.first??v.preview??0;
+      const [index,word,doodle]=Letters[n];
+      if(!giving) {
+        text("第 "+index+" 张　　　　寄往　＿＿＿＿＿＿",0,-107,25);
+        line("#bf8c60",2,-219,-78,219,-78);
+        text(doodle,0,108,23,red);
+        if(b.key==="preview")text("写给时屿",0,50,26,teal);
+        else for(let k=0;k<3;k++)text(word.slice(17*k,17*k+17),0,-34+40*k,24);
+        if(n===2)snail(197,99,.39);
+        if(n===6)palm(182,100,.17,false,teal);
+      } else {text("给 时 屿",0,-9,47);text("一共十二张",0,67,26,red);}
+      if(!taken || u<.63)hand(-235-(taken?u*266:0),86,true,.73,.24);
+      if(giving||kind==="windPage")hand(256+(taken?0:90),83,false,.76,-.28);
+    });
+  }
+  if(kind==="pot"){
+    bowl("#a25c34",b.magic);
+    for(let i=0;i<7;i++)oval(411+13*i,389+7*i,13,6,gold,.25);
+    if(b.magic)layer(630,319,.89,.08*Math.sin(t),()=>{
+      for(const j of [-38,38])line(red,13,-145,j,124,j);
+      for(let i=-3;i<=2;i++)line(red,8,i*40,-35,i*40,35);
+      for(const j of [-1,1])oval(115*j,68,35,12,ink);
+    });
+  }
+  if(kind==="ladder"){
+    pair(272,137,.65);
+    for(const a of [566,715])line(red,25,a,88,a,550);
+    for(let i=0;i<5;i++)line(red,16,566,138+i*86,715,138+i*86);
+    const y=b.measure?224:258+158*(.6-pos)-(v.height===1?36:0);
+    line(paper,15,454,y,847,b.measure?y-71:y+170*(pos-.32));
+    for(let i=0;i<21;i++){const h=y+i*(b.measure?-71:170*(pos-.32))/20;line(ink,2,454+i*19,h+5,454+i*19,h-1);}
+    oval(695,414,39,37,ink);for(const j of [-1,1]){oval(695+24*j,382,11,22,ink,j*.24);oval(695+16*j,411,5,5,gold);}
+  }
+  if(kind==="basket"){
+    pair(358,97,.56,true);
+    line(ink,6,143,216,x,244,1138,216);
+    line(ink,5,x-110,332,x,244,x+110,332);
+    box(x-114,322,228,113,37,"#b76a33");
+    for(let i=0;i<6;i++)line(gold,4,x-95,334+i*16,x+95,334+i*16);
+    box(x-79,294,158,85,3,paper);if(b.check)tick(x,332);else text("放学来不来？",x,347,22);
+    hand(x+12,243,false,.46,-.5);
+  }
+  if(kind==="palm"||kind==="printHands"){
+    const gap=b.trace?Math.abs(x-688)*.3:((v.beside||kind==="printHands")?141:27);
+    palm(640-gap,335,1.05,true,b.fist?"#ecb082":"#f1b584");
+    if(b.reply||b.fist||b.target&&!b.trace){
+      const cx=b.target?x:640;
+      text(b.reply?["呀","⇆","⌒","笨","寻之","栗","手","高","照","桌","嗨","　"][v.first]:"笨",600,354,58,red);
+      if(!b.fist)hand(cx,332,true,.63,-.32,true);
+      else for(let i=0;i<4;i++)line(skin,33,550+34*i,184,550+34*i,235+117*u);
+    }else{
+      palm(640+gap,359,.87,false,b.trace?"#fff6dbba":"#ffdab2");
+      if(b.trace)palm(x,325,.56,true,"#28686fa0");
+    }
+  }
+  if(kind==="nuts"){
+    box(497,237,286,256,17,"#cc8042");
+    for(let i=0;i<(b.last?1:8);i++){
+      const cx=536+(i%4)*69;
+      oval(cx,240+(i%3)*27,32,33,"#71331b");oval(cx,258+(i%3)*27,27,12,gold);
+    }
+    text("放 学 以 后",640,385,31,paper);
+    hand(b.last&&v.nut===0?826:735,278,false,.67,-.2);
+    if(b.split) {oval(533,217,55,25,gold);oval(725,217,32,23,gold);}
+  }
+  if(kind==="photo"){
+    envelope(474,313,false);
+    layer(789,267,1,.07,()=>{
+      box(-185,-115,370,231,4,"#fffcf5");
+      if(!v.photo && f.photo?.naturalWidth)g.drawImage(f.photo,-171,-102,342,192);
+      else if(art.crew){box(-171,-102,342,192,2,"#88b7b8");g.drawImage(art.crew,490,0,170,194,-85,-101,170,192);}
+      hand(139,101,false,.51,-.4);
+    });
+  }
+  if(kind==="envelope") {envelope(640,307,b.sealed);hand(792,380,false,.58,-.32);}
+  if(kind==="draft"){
+    box(331,127,618,329,9,paper);
+    for(let i=0;i<2;i++) {
+      text("明天和我去约会，好吗",589,238+114*i,36-14*i);
+      if(b.marks>i)tick(835,225+114*i);
+    }
+    hand(819,249+(b.marks?111:0),false,.65,-.34,true);
+  }
+  if(kind==="chairs"){
+    oval(640,273,111,52,ink);
+    for(const cx of [b.second?540:x,b.second?x:1001]) {
+      box(cx-40,257,80,107,12,red);line(ink,14,cx-42,359,cx+42,359);
+      for(const i of [-1,1])line(ink,8,cx+i*30,360,cx+i*33,430);
+    }
+  }
+});
