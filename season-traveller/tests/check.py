@@ -241,6 +241,11 @@ with session() as (browser, url):
     assert state()['moments'].count('peony')==1
     revisit('shop')
     assert state()['moments'].count('peony')==1
+    move(3210)
+    visit("xu",True)
+    keys.press("f")
+    leave()
+    assert "xu" in state()["story"]
     move(3496)
     shoot('05-station')
     visit('station')

@@ -11,6 +11,7 @@ end=int(sys.argv[2]) if len(sys.argv)>2 else stage
 names=["","spring","summer","autumn","winter","final"]
 def run(browser,url,variant):
     page=browser.new_page(viewport={'width':1280,'height':720},has_touch=bool(variant))
+    if variant:page.emulate_media(reduced_motion="reduce")
     if os.getenv("WIND_OFFLINE")=="1":use_local_files(page.context,url)
     errors=[]
     page.on("pageerror",lambda e:errors.append(e.stack))
@@ -35,6 +36,9 @@ def run(browser,url,variant):
         page.wait_for_function('window.__windDebug?.().ready',polling=50,timeout=90000)
         step(2)
     press=page.keyboard.press
+    def tap(locator):
+        r=locator.bounding_box()
+        page.touchscreen.tap(r['x']+r['width']/2,r['y']+r['height']/2)
     def shoot(label):
         step(2)
         page.screenshot(path=out/(label+str(variant)+'.jpg'),quality=88)
@@ -73,25 +77,56 @@ def run(browser,url,variant):
     frames=0
     def film(n):
         nonlocal frames
+        if os.getenv("SEVEN_FILM")!="1":return
         for _ in range(n):
             step(3)
             page.screenshot(path=out/f'clip{stage}-{frames:04}.jpg',quality=86)
             frames+=1
+    interrupts=set()
+    vows=0
     def play(choices,shots):
+        nonlocal vows
         for _ in range(120):
             state=beat()
             if not state or state[-1]:return
             node,art,field,target,i,_=state
+            if variant and (art in ["received","photo"] and node in ["A3","A5"] or field in ["private","print"]):
+                if (node,art) not in interrupts:
+                    interrupts.add((node,art))
+                    page.reload()
+                    ready()
+                    press("e")
+                    step(2)
+                    assert beat()[:5]==state[:5],(beat(),state)
+            if node.startswith("F"):
+                view,part,caption=ev("[s.thread.view,s.thread.part,document.getElementById('beatLine').textContent]")
+                assert view==("shiyu" if node=="F3" else "xunzhi"),(node,view)
+                if caption=="我一定会找到你！哪怕走遍四季！":vows+=1
+                if variant and (node=="F3" and part in [1,8] or node=="F4" and art in ["quiet","fadeAway","credits"]):
+                    tag=(node,art,part)
+                    if tag not in interrupts:
+                        interrupts.add(tag)
+                        page.reload()
+                        ready()
+                        assert beat()[0]==node and beat()[4]==i,(state,beat())
+                        continue
+                if not variant and stage==5:
+                    film(9 if art in ("fall","fadeAway","tower","credits") else 4)
+                if art=="credits" and not variant:
+                    step(112)
+                    assert not beat()
+                    return
             if field:
                 index=choices.get(field,0)
                 if field in ["first","preview","replyCard"]:
                     for _ in range(12):
                         if ev("Director.active.slot")==index:break
                         press("ArrowRight")
+                elif variant:tap(page.locator("#beats button").nth(index))
                 else:page.locator("#beats button").nth(index).dispatch_event("click")
             if target is not None:
                 if variant:
-                    page.locator("#beats button").nth(2).dispatch_event("click")
+                    tap(page.locator("#beats button").nth(2))
                 else:
                     for _ in range(18):
                         delta=ev("Director.active.beat.target-Director.active.position")
@@ -104,8 +139,8 @@ def run(browser,url,variant):
                 name=shots.pop(field if field in shots else art)
                 step(14)
                 shoot(name)
-            if ev("document.querySelector('#beatConfirm').disabled"):step(24)
-            if variant:page.locator("#beatConfirm").dispatch_event("click")
+            if ev("document.querySelector('#beatConfirm').disabled"):step(42)
+            if variant:tap(page.locator("#beatConfirm"))
             else:press("e")
             check()
         raise AssertionError(beat())
@@ -230,6 +265,30 @@ def run(browser,url,variant):
         visit("W6",{},dict(joined="summitTogether",poem="winterPoem"))
         assert ev("s.thread.day===7 && s.area==='peak' && s.thread.done.at(-1)==='W6' && s.together")
         checkpoint(4)
+    if stage<=5<=end:
+        enter()
+        assert beat()[-1]
+        press("f")
+        assert beat()[-1]
+        press("e")
+        assert not beat()
+        press("e")
+        press("ArrowRight")
+        press("e")
+        assert beat()[0]=="F1"
+        play(dict(consent=1,embrace=variant),dict(search="spoilerSearch",departure="spoilerDeparture",credits="spoilerCredits"))
+        assert vows==1 and ev("!s.together && !s.thread.firstStep && s.thread.ending==='creditsDone' && s.thread.letter.status==='carried'"),beat()
+        step(12)
+        assert ev("s.x===1230 && !following && !Tale.canJoin(s)")
+        shoot("spoilerDescending")
+        page.reload()
+        ready()
+        page.keyboard.down("a")
+        step(11)
+        page.keyboard.up("a")
+        press("c")
+        assert ev("s.x<1230 && !s.together && s.thread.firstStep && !Tale.canJoin(s) && !!localStorage.getItem(K+'.alone')")
+        checkpoint(5)
     # ADD_PHASE
     page.close()
 with session() as (browser,url):

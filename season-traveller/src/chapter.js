@@ -251,6 +251,8 @@ const Chapter = (() => {
     s.poems = legacy ? [] : list(a.poems, (id) => !!Tale.poems[id]?.spot);
     const thread = s.thread = Tale.start();
     const old = !legacy && a.thread;
+    const finished=old && Tale.solo(old) && old.view==="xunzhi" && old.finished===true;
+    if(finished && !s.story.includes("meet")) s.story.push("meet");
     const met = s.story.includes("meet");
     if (met || s.story.includes("letter") || old?.day >= 1 ||
         s.area !== "road" || Math.abs(s.x - 400) > 47 || s.story.length)
@@ -259,7 +261,7 @@ const Chapter = (() => {
       thread.partner = a.together === true ? "walking" : "waiting";
       for (const key of ["portrait", "keepsake"])
         if (Tale.validPhoto(old?.[key])) thread[key] = old[key];
-      if (old && Tale.solo(old) && old.view === "xunzhi" && old.finished === true) {
+      if (finished) {
         Object.assign(thread, { day: 7, partner: "alone", wind: "silent", finished: true });
         thread.letter = { status: "carried", photo: Tale.validPhoto(old.letter?.photo)
           ? old.letter.photo : thread.portrait || thread.keepsake };

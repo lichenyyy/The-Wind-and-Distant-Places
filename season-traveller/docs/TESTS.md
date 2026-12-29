@@ -1,5 +1,11 @@
 # 四季旅人 · 运行与验收
 
+## 2026-12-29 · 0.19.0 · B5 灯塔旁的约定
+
+src/finale.js、director.js、seven.js 等。Chromium 走通两条终章路线，验证九段、视角切换读档、中断、看完和跳过片尾。剧透录像单独存放 docs/seven/spoilers-final.mp4。
+
+在游戏目录运行 `python tests/seven.py 1 5`。使用 Chromium、实际场景与游戏输入，控制时钟仅用于复现动作。截图和剪辑见 docs/seven。
+
 ## 2026-12-29 · 0.18.0 · B4 雪岭的第一排
 
 src/winter.js、story-art.js、director.js、game.js 与 luggage.js。Chromium 两种借景选择、两次完整环湖往返，灯街和温泉登山均抵达山屋。对照 docs/seven/lampStreet0.jpg 与 lampStreet1.jpg。

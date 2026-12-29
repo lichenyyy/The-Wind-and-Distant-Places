@@ -124,6 +124,10 @@ function save() {
   if(protectLegacy) { $("saveWarning").hidden=false;return; }
   try {
     localStorage.setItem(K, JSON.stringify(s));
+    if(s.thread?.ending==="creditsDone" && s.thread.firstStep && !s.thread.soloStepSaved) {
+      localStorage.setItem(K+".alone",Luggage.serialize(s));
+      s.thread.soloStepSaved=true;
+    }
     $("saveWarning").hidden = true;
   } catch {
     $("saveWarning").hidden = false;
@@ -799,11 +803,13 @@ function pageNotes() {
     entry("题诗 · " + poem.place, poem.lines);
   }
   for (const key of s.story.slice().reverse()) {
+    const origin=Guide.resolve(key.replace(/Pair$/,""),s);
+    if(origin && (!Seven.open(s,origin.area) || origin.id==="beacon")) continue;
     const [name, ...lines] = Chapter.scenes[key];
     const page=entry(name, lines.map(([, speaker, line]) => speaker + "　" + line));
     const id=key.replace(/Pair$/,"");
     const stop=Guide.resolve(id,s);
-    if (stop && Shores.scenes[id]) {
+    if (stop && Shores.scenes[id] && Seven.open(s,stop.area)) {
       const button=document.createElement("button");
       button.className="sideCard";
       button.dataset.revisit=id;
@@ -1414,7 +1420,7 @@ function beginOpening(replay) {
       visit?.seq === "meet" && visit.clock > 11 && visit.clock < 21, s.area,s.skies);
     panels();
     draw();
-    if (!replay) notify("沿樱花路向右，去钟楼下的临湖站台搭乘湖光号");
+    if (!replay) notify("沿樱花路向右，在花店接过芍药，再去钟楼下问路。");
   });
 }
 // Keep the live panel usable while fetching a faraway scene. Obsolete
@@ -1553,7 +1559,11 @@ function tick(now) {
     else if (watching) Traveller.watch(motion,s,dt,watching.x);
     else {
       const [first, last] = Chapter.bounds(s.area);
+      const before=s.x;
       Traveller.move(motion,s,dt,d,keys.has("shift"),last,first);
+      if(Tale.solo(s.thread)&&!s.thread.firstStep&&d<0&&s.x<before&&!following){
+        s.thread.firstStep=true;save();
+      }
     }
   }
   SpringSound.scene(lakeSound(),
@@ -1595,6 +1605,8 @@ function tick(now) {
     s.visits.push(near.name);
     save();
   }
+  const firstWalk=Tale.solo(s.thread)&&!s.thread.firstStep;
+  if(!paused&&!photoMode&&!mapping&&!reading&&!visit) setHidden($("hud"),firstWalk);
   const spot = nearby();
   const reach=s.together && Seven.has(s,"W4") && !s.thread.choices.lean &&
     !transition && !visit && motion.speed<170 && Math.abs(s.x-s.wait.x)<72;
@@ -1629,6 +1641,7 @@ function tick(now) {
 }
 addEventListener("keydown", (e) => {
   if (Director.key(e) || rubbing.key(e)) return;
+  if(Tale.solo(s.thread)&&!s.thread.firstStep&&!paused&&!["a","arrowleft","escape"].includes(e.key.toLowerCase()))return;
   let k = e.key.toLowerCase();
   if (following && ["a","d","arrowleft","arrowright"].includes(k)) stopFollowing();
   if (k==="g" && !e.ctrlKey && !e.altKey && !e.metaKey && !e.repeat && s.guide &&
@@ -1780,6 +1793,7 @@ c.addEventListener("pointerdown", (e) => {
     return;
   const box = c.getBoundingClientRect(),
     dx = (e.clientX - box.left) / box.width;
+  if(Tale.solo(s.thread)&&!s.thread.firstStep&&dx>=.4)return;
   if (dx > 0.4 && dx < 0.6) return;
   pointer = e.pointerId;
   c.setPointerCapture(pointer);
@@ -2049,6 +2063,9 @@ Promise.all([...initialAssets.map(n => loadArt(n)), s.area!=="road" && loadArea(
   track(s);
   if (!s.introSeen) beginOpening(false);
   else draw();
+  Director.repairPhoto();
+  const item=Seven.current(s);
+  if(item && /^F[1-4]$/.test(item.id) && (s.thread.accepted||item.id!=="F1"))Director.start(item);
   if(s.thread.migrated) {notify("已保留旧收藏，从春谷接续七日旅程。暂停菜单可导出原档。");delete s.thread.migrated;save();}
   performance.mark("spring-ready");
   $("loading").hidden = true;

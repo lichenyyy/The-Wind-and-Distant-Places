@@ -744,6 +744,13 @@ const Spring = (() => {
     const matrix = crop || v?.zoom ? g.getTransform() : null;
     const view = matrix && Weather.viewport(matrix,g.canvas.width,g.canvas.height);
     if (!s.print && !lens) Weather.tracks(g,s.area,t,cam,s.still,view);
+    if(s.area==="peak"&&s.thread?.finished) {
+      g.save();g.fillStyle="#627ba69c";
+      for(let i=0;i<37;i++)for(const offset of [0,48]){
+        g.beginPath();g.ellipse(1230+offset+i*24-cam,595+(i%2)*15-offset*.26,10,4,.09,0,7);g.fill();
+      }
+      g.restore();
+    }
     Fish.paint(g,s,v,t,cam);
     if(s.thread?.dates?.includes("R1")&&s.area==="glasshouse"){
       const windowX=Chapter.stops.find(p=>p.id==="roseWindow").x;

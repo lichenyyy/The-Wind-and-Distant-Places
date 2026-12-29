@@ -42,15 +42,34 @@ const StoryArt=(()=>{
       const smile=kind==="laugh"||kind==="together"||b.smile;
       const nod=Math.sin(u*Math.PI);
       const breathing=Math.sin(t*2)*2;
+      // A syllable envelope settles well before the next quiet beat.
+      const words=typeof b.line==="string"?b.line.length:12;
+      const speaking=still?0:Math.min(1,f.age*9)*Math.min(1,Math.max(0,(words*.135+.25-f.age)*6));
+      const mouth=speaking*Math.max(0,Math.sin(18*f.age)*.6+Math.sin(11*f.age)*.42);
+      const listening=kind==="quiet"||kind==="look";
+      const settle=still?0:Math.sin(Math.min(1,f.age/1.6)*Math.PI);
       layer(640-gap,y+breathing+(girl?nod*9:0),scale,((girl?.036:0)*nod),()=>{
         if(child && art.childhood) g.drawImage(art.childhood,80,0,550,1024,-250,0,430,800);
-        else if(art.dawn) g.drawImage(art.dawn,smile?724:0,0,724,724,-362,0,724,724);
+        else if(art.dawn) {
+          g.drawImage(art.dawn,smile?724:0,0,724,724,-362,0,724,724);
+          if(!smile&&!still){
+            Traveller.eyelid(g,Traveller.blink(t),98,176,2.03);
+            if(girl&&mouth>.04)oval(119,228,10,3.7*mouth,"#8b4335",.08);
+          }
+        }
       });
-      layer(640+gap,y-29-breathing+(boy?nod*14:0),scale,boy?-.035*nod:0,()=>{
+      layer(640+gap,y-(b.peak?0:29)-breathing+(boy?nod*14:0),scale,boy?-.035*nod:listening?-.06*settle:0,()=>{
         if(child && art.childhood) {
           g.scale(-1,1);g.drawImage(art.childhood,930,54,400,960,-170,0,320,768);
         } else if(art["view-shiyu"]) {
           g.drawImage(art["view-shiyu"],-206,0,396,1008);
+          if(!still){
+            g.save();g.scale(-1,1);
+            Traveller.eyelid(g,Traveller.blink(t,true),82,163,1.94);
+            if(boy&&mouth>.04)oval(110,230,10,4*mouth,"#904431",.13);
+            g.restore();
+          }
+          if(listening&&boy)oval(-70,197,27,12,"rgba(219,94,67,"+(.09+.12*settle)+")");
         }
       });
     }
@@ -90,9 +109,10 @@ const StoryArt=(()=>{
           line(ink,4,652,315,652,261);
           oval(652,264,53,16,"#ffca42");
         }
-        const r=still?.8:Math.max(.05,1-Math.abs(1-(f.age%3)*2/3));
+        const r=still?.8:Math.max(.05,1-Math.abs(1-Math.min(2,f.age*1.35)));
         g.beginPath();g.ellipse(640,326,205*r,93*r,0,0,Math.PI*2);
         g.strokeStyle="#fff9cd";g.lineWidth=5;g.stroke();
+        if(still)for(const q of [-1,1])line("#fff9cd",6,640+148*q,291,640+123*q,322,640+148*q,353);
       }
     }
     function frame(cx,cy,leaf=false) {
@@ -104,7 +124,7 @@ const StoryArt=(()=>{
       });
     }
     const bg=art[b.back||s.area];
-    if(bg && s.area!=="road" && !b.useWorld) {
+    if(bg && (s.area!=="road"||b.back) && !b.useWorld) {
       const width=720*bg.width/bg.height;
       g.drawImage(bg,Math.min(0,Math.max(1280-width,640-s.x)),0,width,720);
     } else g.drawImage(f.bg,0,0,1280,720);
@@ -350,7 +370,7 @@ StoryArt.painters.push(({g,f,art,s,b,kind,v,pos,t,u,x,ink,paper,teal,box,oval,li
       pair(351,130,.66);
       if(b.cover&&!v.shield)hand(920,250,false,.64,-.24);
     }
-    layer(cx,298,giving?.72:1,-.046+.03*Math.sin(t),()=>{
+    layer(cx,298,giving?.72:1,-.046+.03*Math.sin(t)+(b.wind?.12*Math.sin(u*Math.PI):0),()=>{
       box(-273,-155,546,327,17,"#944f36");
       for(let i=0;i<5;i++)box(-262+i*2,-151-i*2,519,304,8,i%2?"#c8a273":paper);
       const n=b.number??v[b.key]??v.first??v.preview??0;
@@ -422,7 +442,7 @@ StoryArt.painters.push(({g,f,art,s,b,kind,v,pos,t,u,x,ink,paper,teal,box,oval,li
     envelope(474,313,false);
     layer(789,267,1,.07,()=>{
       box(-185,-115,370,231,4,"#fffcf5");
-      if(!v.photo && f.photo?.naturalWidth)g.drawImage(f.photo,-171,-102,342,192);
+      if((b.letter||!v.photo) && f.photo?.naturalWidth)g.drawImage(f.photo,-171,-102,342,192);
       else if(art.crew){box(-171,-102,342,192,2,"#88b7b8");g.drawImage(art.crew,490,0,170,194,-85,-101,170,192);}
       hand(139,101,false,.51,-.4);
     });
@@ -574,5 +594,125 @@ StoryArt.painters.push(({g,f,art,s,b,kind,v,pos,t,u,x,ink,paper,teal,box,oval,li
     if(b.done||Math.abs(pos-.68)<.11)tickMark();
     function tickMark(){line(teal,12,766,292,798,317,849,244);}
     hand(b.done?837:x,304,false,.69,-.35,true);
+  }
+});
+
+StoryArt.painters.push(({g,f,art,b,kind,v,pos,t,u,x,ink,paper,teal,box,oval,line,text,layer,hand,pair,sail,bowl,still})=>{
+  const night="#101c31",gold="#ffd592";
+  function snow(i){
+    for(let k=0;k<i;k++)oval((k*197+t*43)%1280,(k*101+t*107)%600,2+k%4,3,"#fff9e598");
+  }
+  function childGirl(cx,cy) {
+    if(art.childhood)g.drawImage(art.childhood,80,0,550,1024,cx-126,cy,250,465);
+  }
+  function girl(cx,cy){
+    if(art.dawn)g.drawImage(art.dawn,0,0,724,724,cx-263,cy,526,526);
+  }
+  if(kind==="tower"){
+    bowl("#736b68",b.magic||b.lit);
+    if(b.magic||b.lit) {
+      g.save();g.globalCompositeOperation="lighter";
+      for(let i=0;i<4;i++){
+        const r=i*Math.PI/2;
+        line("#ffc46cba",6,640+214*Math.cos(r),326+100*Math.sin(r),640,326);
+      }
+      if(b.lit) {
+        line(gold,44*u,640,323,640,0);
+        oval(640,224,86+390*u,260,"#fbd8818a");
+      }
+      g.restore();
+    }
+    if(b.touch)hand(x,279,true,.62,-.32,true);
+  }
+  if(kind==="snowWalk"||kind==="fall"){
+    const tilt=kind==="fall"?u:0;
+    layer(640,294,1,-.42*tilt,()=>{
+      box(-920,90,1840,411,9,"#b4d8e5");
+      for(let i=0;i<16;i++)oval(i*41-494,197-i*2+21*(i%2),15,5,"#627e99");
+      g.translate((kind==="fall"?188:x-640)-640,-412);
+      pair(79+132*tilt,134+117*tilt,.56,true);
+    });
+    snow(130);
+    if(tilt)box(0,0,1280,720,0,"rgba(12,20,39,"+tilt+")");
+  }
+  if(kind==="dark"||kind==="credits"){
+    box(0,0,1280,720,0,night);
+    if(kind==="credits"){
+      g.save();g.globalAlpha=still?1:Math.min(u,Math.max(0,6.48-f.age));
+      text("风 与 远 方",640,247,63,paper);text("四 季 旅 人",640,316,31,gold);
+      line(gold,2,505,364,775,364);
+      text("春谷　·　夏屿　·　秋穗原　·　冬灯岭",640,419,22,paper);
+      text("The Wind and Distant Places",640,469,20,paper);
+      g.restore();
+    }
+  }
+  if(kind==="cupSnow"||kind==="lost"){
+    box(0,0,1280,720,0,"#0d2345ba");
+    const cx=b.target?x:640;
+    if(kind==="cupSnow") {
+      oval(cx,339,111,38,"#5897aa");
+      if(b.magic) {
+        g.beginPath();g.ellipse(cx,339,92-60*u,32-19*u,0,0,7);
+        g.lineWidth=4;g.strokeStyle=paper;g.stroke();
+      }
+    }
+    hand(cx-110,316,true,.63,-.32);hand(752+(kind==="lost"?104*u:0),316,false,.63,.32);
+    snow(64);
+  }
+  if(kind==="search"){
+    box(0,0,1280,720,0,"#0d1e3de8");
+    oval(640,300,374,147,"#335372");
+    for(let i=0;i<=b.side;i++)for(let j=0;j<14;j++){
+      const a=1.57*(1-i)+.08*j;
+      const q=640+407*Math.cos(a),y=287+167*Math.sin(a);
+      oval(q,y,13,18,"#ffc96031");oval(q,y,4,7,gold);
+      line(paper,2,466+j*26,233+i*32,461+j*26,250+i*32);
+    }
+  }
+  if(kind==="departure"){
+    const cx=b.gone?960+131*u:b.target?x:344;
+    layer(cx,327,b.gone?.5:1,0,()=>{
+      sail(0,0,2);
+      for(const d of [-1,1]) {
+        oval(62*d,-94,16,20,ink);
+        line(ink,32,d*64,-64,d*64,-27);
+      }
+      line(teal,22,-53,-24,2,-27,32,-49+14*Math.sin(t));
+      line("#c9835d",10,53,-59,27,-37);
+    });
+    if(!b.target)childGirl(274,196);
+    for(let i=0;i<18;i++)line("#fff4c987",3,903,177+i*20,903,188+i*20);
+  }
+  if(kind==="shore")childGirl(b.target?x:609,123);
+  if(kind==="breeze"||kind==="stationWind"){
+    girl(437,122);
+    layer(851,316,.99,b.fan?.21*Math.sin(4*Math.PI*u):0,()=>{
+      box(-134,-88,268,176,7,paper);
+      text(kind==="breeze"?"写给时屿":"湖光号　10:10",0,-7,29);
+      if(b.reply)line(ink,4,77,89,89,50,135,36);
+      if(b.fan)hand(92,69,false,.51,-.1);
+    });
+  }
+  if(kind==="embrace"){
+    pair(215-(v.embrace?47:126)*u,131,.76);
+    if(v.embrace)hand(667,407,true,.55,-.22,true);
+    else hand(732,409,true,.49,.25);
+  }
+  if(["daylight","fadeAway","alone"].includes(kind)){
+    const hour=b.hour??(kind==="daylight"?0:4);
+    box(0,0,1280,720,0,"rgba(79,27,55,"+hour*.117+")");
+    oval(195+hour*181,125+hour*48,51,51,"#ffca7960");
+    const y=hour===1||hour===2||hour===3?224:129;
+    const gap=hour===3?108:177;
+    const cx=b.target?x:640;
+    girl(cx-gap,y);
+    if(kind!=="alone"&&art["view-shiyu"]){
+      g.save();
+      if(kind==="fadeAway") g.globalAlpha=still?0:Math.max(0,1-f.age/2.4);
+      g.drawImage(art["view-shiyu"],cx+gap-149,y-18,297,756);
+      g.restore();
+    }
+    if(hour===2) {box(590,379,99,83,16,paper);hand(691,402,false,.5);}
+    if(b.call)hand(571-43*u,287+157*u,true,.42,-.42,true);
   }
 });

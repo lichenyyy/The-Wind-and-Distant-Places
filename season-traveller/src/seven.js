@@ -30,6 +30,7 @@ const Seven = (() => {
       if (!s.story.includes("xu")) return {spot:"xu",name:"在钟楼下向老许问路"};
       return {spot:"station",name:"去临湖站台等湖光号"};
     }
+    if(t.ending==="silent") return stories.get("F4");
     if (Tale.solo(t)) return null;
     return chapters.find(p=>!has(s,p.id.split("-")[0]) && !t.sections.includes(p.id));
   }
@@ -43,7 +44,12 @@ const Seven = (() => {
   function restore(s,a) {
     const t=s.thread,old=a.thread||{},fresh=a.version===5;
     t.done=[]; t.choices={}; t.sections=[]; t.dates=[]; t.pages=[]; t.signs=[];
-    if (Tale.solo(t)) t.done=order.slice();
+    if (Tale.solo(t)) {
+      const silent=fresh && old.ending==="silent" && old.active==="F4";
+      t.done=silent?order.slice(0,-2):order.slice();
+      t.ending=silent?"silent":"creditsDone";
+      t.firstStep=!fresh || old.firstStep!==false || s.area!=="peak";
+    }
     else if (s.story.includes("meet")) {
       t.done.push("S1");
       if (fresh && Array.isArray(old.done)) {
@@ -62,8 +68,15 @@ const Seven = (() => {
       }
       t.dates=extras.filter(p=>has(s,p.after) && Array.isArray(old.dates) && old.dates.includes(p.id)).map(p=>p.id);
       if(Tale.validPhoto(old.face)) t.face=old.face;
+      else if(Tale.validPhoto(old.letter?.photo))t.face=old.letter.photo;
       t.backup=old.backup===true;
-      t.firstStep=old.firstStep===true;
+      if(!Tale.solo(t))t.firstStep=false;
+      t.accepted=old.accepted===true && has(s,"W6");
+      t.requested=old.requested===true && t.accepted;
+      t.touched=old.touched===true && t.requested;
+      t.part=has(s,"F2")&&Number.isInteger(old.part)?Math.max(0,Math.min(9,old.part)):0;
+      if(has(s,"F2")&&!has(s,"F3")) t.view="shiyu";
+      if(has(s,"F3")&&old.letter?.status==="carried") t.letter.status="carried";
       t.beat=Number.isInteger(old.beat) && old.beat>=0 && old.beat<200 ? old.beat : 0;
       t.active=typeof old.active==="string" && old.active===current(s)?.id ? old.active : "";
       if (!t.active) t.beat=0;
@@ -87,7 +100,7 @@ const Seven = (() => {
   }
   function sync(s) {
     const t=s.thread;
-    if (has(s,"A5")&&!Tale.solo(t)) t.letter={status:"sealed",photo:t.face||null};
+    if (has(s,"A5")&&!Tale.solo(t)) t.letter={status:t.letter.status==="carried"?"carried":"sealed",photo:t.face||null};
     t.notebook.holder=(has(s,"A3")||t.handOver)?"shiyu":"xunzhi";
     t.pages=["S4","H2","A2","W3"].filter(id=>has(s,id));
     t.signs=["S4","H2","A2","W2"].filter(id=>has(s,id) && (id!=="W2" || !t.choices.private));

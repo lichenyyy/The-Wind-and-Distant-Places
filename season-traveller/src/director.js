@@ -15,6 +15,7 @@ const Director = (() => {
   }
   function nearbyStory(spot) {
     if (!spot || spot.kind==="path" || !Seven.has(s,"S1")) return;
+    if(Tale.solo(s.thread))return Finale.solo(spot.id);
     const next=Seven.current(s);
     if (next?.id && next.spot===spot.id && !s.thread.tomorrow &&
         (next.id!=="S2" || s.story.includes("summit"))) return next;
@@ -56,7 +57,24 @@ const Director = (() => {
     render();
   }
   function start(item,read=false) {
-    if (!read && !s.together && !item.solo) {
+    const t=s.thread;
+    const ending=/^F[1-4]$/.test(item.id);
+    if(item.solo)read=true;
+    if(item.id==="F1" && !read && !t.accepted && s.together){
+      return menu("灯塔旁","即将进入连续剧情。登山前的同行旅程会单独保留。",[
+        ["稍后再来",close],
+        ["我准备好了",()=>{
+          let exists=false;
+          try{exists=t.backup&&!!localStorage.getItem(K+".mountain");}catch{}
+          if(!exists&&!backup(".mountain")){
+            close();notify("请先导出旅程，保存空间不足。");return;
+          }
+          t.accepted=true;
+          start(item);
+        }]
+      ]);
+    }
+    if (!read && !s.together && !item.solo && t.ending!=="silent") {
       if (!Tale.canJoin(s)) return;
       menu(item.name,"要不要请时屿一起来？",[
         ["叫他过来",()=>{close();companion();start(item);}],
@@ -64,21 +82,35 @@ const Director = (() => {
       ]);
       return;
     }
-    prepare((read?"同行旧页　·　":"")+item.name);
+    prepare((read&&!item.solo?"同行旧页　·　":"")+item.name);
     live.item=item;
+    live.locked=ending&&!read;
+    if(ending)for(const key of ["quay","autumn","mill","ridge"])loadArt(key,true);
     live.read=read || item===Autumn.revisit;
     if(s.thread.face) {
       live.photo=new Image();
       live.photo.src=s.thread.face;
     }
+    const set=Guide.resolve(item.spot,s)?.area;
     live.beats=item.make(live.values,s);
+    if(live.read && set && set!=="road" && set!==s.area && !ending){
+      loadArt(set,true);
+      live.beats=live.beats.map(b=>({...b,back:set}));
+    }
     const offset=!read && s.thread.active===item.id?s.thread.beat:0;
-    show(offset<live.beats.length?offset:0);
+    let i=offset<live.beats.length?offset:0;
+    if(item.id==="F4"&&!read&&t.ending==="silent") {
+      const at=live.beats.findIndex(b=>b.expire);
+      i=Math.max(at,i);
+      if(at===i)live.beats[at]={...live.beats[at],art:"alone",pause:0};
+    }
+    show(i);
   }
   function display(value) {return typeof value==="function"?value(live.values,s):value;}
   function show(i) {
     const f=live;
     while(f.beats[i]?.omit?.(f.values)) i++;
+    if(i===f.beats.length)return finish();
     f.index=i;
     f.age=0;
     const b=f.beat=f.beats[i];
@@ -92,6 +124,15 @@ const Director = (() => {
       const t=s.thread;
       t.active=f.item.id;
       t.beat=i;
+      if(b.request)t.requested=true;
+      if(b.part){t.view="shiyu";t.part=b.part;}
+      if(b.expire && !Tale.solo(t)) {
+        if(!Tale.expire(t))throw Error("未到约定的时间");
+        t.finished=true;t.ending="silent";s.together=false;s.holding=false;
+        t.letter.status="carried";t.view="xunzhi";
+        s.wait={area:"road",x:3537};
+        Company.join(s);
+      }
       if(b.poem && !s.poems.includes(b.poem)) s.poems.push(b.poem);
       save();
     }
@@ -102,9 +143,11 @@ const Director = (() => {
   }
   function render() {
     const f=live,b=f.beat;
-    el("beatWho").textContent=b.who||"";
+    el("beatExit").hidden=!!f.locked || !!b.credits;
+    el("beatTitle").hidden=!!(b.last||b.credits||b.expire||b.call);
+    el("beatWho").textContent=b.who||(b.part?"时屿　·　"+b.part+" / 9":"");
     el("beatLine").textContent=display(b.line);
-    el("beatSkip").hidden=!!f.menu || !!b.action;
+    el("beatSkip").hidden=!!f.menu || !!b.action || !!b.last || f.item?.id==="F4"&&f.index>=f.beats.findIndex(q=>q.expire);
     actions.replaceChildren();
     if (f.menu) {
       for(const [label,run] of f.menu) button(actions,label,run);
@@ -122,7 +165,7 @@ const Director = (() => {
       button(actions,"→",()=>shift(1));
       button(actions,"帮我对准",()=>{f.position=b.target;render();});
     }
-    if(!f.menu) button(actions,b.action||"继续　E",confirm,"beatConfirm");
+    if(!f.menu) button(actions,b.action||(b.last?"◇":"继续　E"),confirm,"beatConfirm");
     update();
     paint(0);
   }
@@ -150,6 +193,23 @@ const Director = (() => {
     const t=s.thread;
     for(const b of f.beats) if(b.key) t.choices[b.key]=f.values[b.key]??b.start??0;
     Seven.complete(s,id);
+    if(id==="F1"||id==="F2"||id==="F3"){
+      const next=Seven.current(s);
+      if(id==="F2")t.view="shiyu";
+      if(id==="F3")t.view="xunzhi";
+      return start(next);
+    }
+    if(id==="F4"){
+      Seven.complete(s,"F5");t.ending="creditsDone";
+      t.firstStep=false;t.finished=true;
+      s.x=1230;s.area="peak";s.together=false;s.holding=false;
+      Guide.select(s);Company.join(s);
+      previousGoal=cam=Chapter.cam(s.area,s.x);
+      motion=Traveller.create();motion.face=-1;
+      close();
+      if(!backup(".alone")) el("saveWarning").hidden=false;
+      return;
+    }
     if(id==="W4"&&!t.choices.lean) s.holding=true;
     if(id==="W6" && !t.backup) backup(".mountain");
     if (s.guide===f.item.spot) Guide.select(s);
@@ -189,10 +249,27 @@ const Director = (() => {
       values:{...f.values,crop:f.values.print===2?1:f.values.crop},phase:0},art,s,true);
     return thumbnail(image,448,.88);
   }
+  function repairPhoto(){
+    const t=s.thread;
+    if(!art.crew||!Seven.has(s,"H4"))return;
+    const fallback=()=>{
+      t.face=portrait({values:{...t.choices,crop:1},bg:c,position:.5,age:2});
+      if(Seven.has(s,"A5"))t.letter.photo=t.face;
+      save();
+    };
+    if(!t.face)return fallback();
+    const check=new Image();
+    check.onerror=fallback;
+    check.src=t.face;
+  }
   function confirm(skip=false) {
     const f=live,b=f.beat;
     if(f.menu) return skip!==true && f.menu[f.slot][1]();
     if(el("beatConfirm").disabled || (skip===true && b.action)) return;
+    if(b.wait)return show(f.index-1);
+    if(b.last && skip===true)return;
+    if(!f.read&&b.touch)s.thread.touched=true;
+    if(!f.read&&b.carry)s.thread.letter.status="carried";
     if(b.key && !f.read && !f.item.after) s.thread.choices[b.key]=f.slot;
     if(!f.read && f.item.id==="A3" && b.art==="handover") {s.thread.handOver=true;Seven.sync(s);}
     if(!f.read && b.key==="photo" && (f.slot || !f.photo?.naturalWidth)) {
@@ -203,7 +280,7 @@ const Director = (() => {
       if(!f.read) s.thread.face=portrait(f);
     }
     let i=f.index+1;
-    if(skip===true) while(i<f.beats.length && !f.beats[i].action && !f.beats[i].poem) i++;
+    if(skip===true) while(i<f.beats.length && !f.beats[i].action && !f.beats[i].poem && !f.beats[i].expire && !f.beats[i].last && !f.beats[i].request) i++;
     if(i===f.beats.length) finish();
     else show(i);
   }
@@ -216,7 +293,7 @@ const Director = (() => {
     if(["a","arrowleft","arrowdown"].includes(k)) shift(-1);
     else if(["d","arrowright","arrowup"].includes(k)) shift(1);
     else if(!e.repeat) {
-      if(k==="escape") close();
+      if(k==="escape"&&!live.locked) close();
       if(["e","enter"," "].includes(k)) confirm();
       if(k==="f") confirm(true);
     }
@@ -238,6 +315,7 @@ const Director = (() => {
     const f=live;
     f.age+=dt;
     f.phase+=dt;
+    if(f.beat.credits && f.age>6.5)return finish();
     update();
     if(f.item?.id==="H3")
       SpringSound.scene(lakeSound(),true,s.area,f.beat.art==="copper"||
@@ -250,6 +328,14 @@ const Director = (() => {
     if(list.length) {
       const page=entry("回去看看",["同行时回到这些地方，按 E 停一停。"]);
       for (const p of list) button(page,p.name,()=>guideTo(p.spot)).className="sideCard";
+    }
+    if(t.pages.length){
+      const section=entry("六岁那年",["寻枝记得的四个午后"]);
+      for(const [n,id] of ["S4","H2","A2","W3"].entries()){
+        if(!t.pages.includes(id))continue;
+        const item=Seven.stories.get(id);
+        button(section,["过桥的蜗牛","两只左耳","离得最近的邮局","柜台上的冬灯岭"][n],()=>start(item,true)).className="sideCard";
+      }
     }
     if (Seven.has(s,"S5")) {
       const page=entry("樱花孔船票",["风邮渡口 · 两张船票"]);
@@ -270,10 +356,12 @@ const Director = (() => {
       if(t.dates.includes("R4")) button(copy,"移动透明页",()=>start(Seven.stories.get("R4"),true)).className="sideCard";
     }
     if(Seven.has(s,"A5")) entry("两个勾",["明天和我去约会，好吗　✓","明天和我去约会，好吗　✓"]);
+    if(Seven.has(s,"F2"))entry("在你看不见的十二年里",["那天的记忆 · 时屿"]);
     if(!Seven.has(s,"S2")) return;
     const page=entry("同行旧页",["那天他"+(t.choices.mountain?"托住了雪山。":"比山还高。")]);
     for(const p of [...Seven.chapters,...Seven.extras]) {
-      if(!Seven.has(s,p.id)&&!t.dates.includes(p.id)) continue;
+      if(/^F/.test(p.id)&&!t.finished)continue;
+      if(!Seven.has(s,p.id.split("-")[0])&&!t.dates.includes(p.id)) continue;
       button(page,p.name,()=>start(p,true)).className="sideCard";
     }
   }
@@ -284,6 +372,6 @@ const Director = (() => {
     guideTo(next.spot);
   }
   el("mainGoal").onclick=guideMain;
-  return {start,nearbyStory,menu,paint,key,guideMain,journalPages,
+  return {start,repairPhoto,nearbyStory,menu,paint,key,guideMain,journalPages,
     get active(){return live;}};
 })();

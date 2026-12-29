@@ -1136,7 +1136,7 @@ main { width:min(100vw,177.77777vh); width:min(100vw,177.77777dvh); }
   border-bottom: 1px solid #b79a6d59;
   padding-bottom: .55em;
 }
-#travelFiles .links { justify-content: flex-start; gap: 1.2em; }
+#travelFiles .links { justify-content: flex-start; flex-wrap:wrap; gap:.5em 1em; }
 #travelFiles .links button { color: #165650; text-decoration: underline; text-underline-offset: .3em; }
 #travelStatus, #saveWarning {
   margin: .65em 0 0;

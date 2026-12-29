@@ -206,7 +206,7 @@ with session() as (browser, url):
     }""")
     tap('book')
     assert state()['reading']
-    assert '临湖站台' in page.locator('#goal').text_content()
+    assert '花店' in page.locator('#goal').text_content()
     tap('replayOpening')
     step(20)
     assert opening()['replay']

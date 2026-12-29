@@ -27,6 +27,8 @@ def session():
             browser = p.chromium.launch(headless=True, executable_path=os.getenv("CHROMIUM_PATH"))
             url = f'http://127.0.0.1:{server.server_port}/index.html'
             print("Chromium", browser.version)
+            if os.getenv("WIND_OFFLINE")=="1" and ROOT.name=="dist":
+                url=(ROOT/"index.html").as_uri()
             yield browser, os.getenv('WIND_URL', url)
             browser.close()
         finally:
@@ -36,6 +38,12 @@ def session():
 
 def use_local_files(context, url):
     """Intercept this origin only. Keep real localStorage and actual asset bytes."""
+    if urlsplit(url).scheme=="file":
+        # File origins load the actual self-contained deliverable. Browser
+        # networking stays disabled for the whole run, including reloads.
+        context.set_offline(True)
+        context.set_default_navigation_timeout(120000)
+        return
     def local(route):
         request = urlsplit(route.request.url)
         file = (ROOT / unquote(request.path).lstrip('/')).resolve()
