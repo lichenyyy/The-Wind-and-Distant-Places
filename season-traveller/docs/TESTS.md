@@ -1,5 +1,11 @@
 # 四季旅人 · 运行与验收
 
+## 2026-12-29 · 0.16.0 · B2 夏屿的两只左耳
+
+src/episodes.js、story-art.js、director.js、spring.js 与 company.js 接入演出与回访。Chromium 夏→春温室 R1→等候→独自返夏→读档召回，两条路线都抵达第五天。docs/seven/display0.jpg 与 display1.jpg 可对照。新档 tests/chapter.py 和 node tests/scene.mjs 通过。
+
+在游戏目录运行 `python tests/seven.py 1 2`。使用 Chromium、实际场景与游戏输入，控制时钟仅用于复现动作。截图和剪辑见 docs/seven。
+
 ## 2026-12-29 · 0.15.0 · B1 春谷的第一眼
 
 src/seven.js 管理通行与迁移，director.js、episodes.js、story-art.js 负责参与和表演。Chromium 旧档两条路线到第三天，node tests/routes.mjs 通过 64 种组合、472 次路口往返。实录 docs/seven/spring.mp4。

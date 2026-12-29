@@ -140,7 +140,7 @@ const Director = (() => {
     const card=Shores.cards.find(p=>p.id===f.item.spot);
     if(card&&!s.cards.includes(card.name)) s.cards.push(card.name);
     close();
-    if(t.tomorrow) return tomorrow();
+    if(t.tomorrow && !f.item.after) return tomorrow();
     if(id==="S5"||id==="H5"||id==="A5") {
       const port=Shores.ports[Seven.limit(s)];
       return menu("下一程","船票收好了。要现在出发吗？",[
@@ -161,11 +161,22 @@ const Director = (() => {
       }],["再逛一会儿",close]
     ]);
   }
+  function portrait(f) {
+    const image=document.createElement("canvas");
+    image.width=512;image.height=288;
+    StoryArt.draw(image.getContext("2d"),{...f,beat:{art:"portrait",clean:true},
+      values:{...f.values,crop:f.values.print===2?1:f.values.crop},phase:0},art,s,true);
+    return thumbnail(image,448,.88);
+  }
   function confirm(skip=false) {
     const f=live,b=f.beat;
     if(f.menu) return skip!==true && f.menu[f.slot][1]();
     if(el("beatConfirm").disabled || (skip===true && b.action)) return;
     if(b.key && !f.read && !f.item.after) s.thread.choices[b.key]=f.slot;
+    if(b.key==="print") {
+      if(f.slot===1) return show(f.index-2);
+      if(!f.read) s.thread.face=portrait(f);
+    }
     let i=f.index+1;
     if(skip===true) while(i<f.beats.length && !f.beats[i].action && !f.beats[i].poem) i++;
     if(i===f.beats.length) finish();
@@ -203,6 +214,9 @@ const Director = (() => {
     f.age+=dt;
     f.phase+=dt;
     update();
+    if(f.item?.id==="H3")
+      SpringSound.scene(lakeSound(),true,s.area,f.beat.art==="copper"||
+        (f.beat.art==="rain"&&(f.beat.target==null||f.position<.55)));
     StoryArt.draw(ctx,f,art,s,reducedMotion.matches);
   }
   function journalPages(entry) {
@@ -218,6 +232,13 @@ const Director = (() => {
         (t.choices.window?"白帆巷":"蜗牛站")+"　寻枝专用，坐前排":"翻面";});
       flip.className="sideCard";
     }
+    if(Seven.has(s,"H3")) entry("借走明天的船票",["根据本地的气候……","如果这位旅客没有别的安排……","寻枝，明天一起出来好吗？"]);
+    if(t.face) {
+      const img=new Image();
+      img.src=t.face;img.alt="时屿的正面照";img.style.width="100%";
+      entry("珊瑚浅湾 · 留给家里",[]).append(img);
+    }
+    if(Seven.has(s,"H5")) entry("沙洲上",["我一路都在想，明天穿哪件好看。他大概以为我在认真看星星。"]);
     if(!Seven.has(s,"S2")) return;
     const page=entry("同行旧页",["那天他"+(t.choices.mountain?"托住了雪山。":"比山还高。")]);
     for(const p of [...Seven.chapters,...Seven.extras]) {

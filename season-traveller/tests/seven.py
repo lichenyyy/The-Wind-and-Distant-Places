@@ -47,9 +47,12 @@ def run(browser,url,variant):
             if ev("!!transition"):page.wait_for_timeout(70)
         assert not ev("!!transition")
         step(2)
-    def follow():
+    def follow(spot=None):
         press("j")
-        page.locator("#mainGoal").dispatch_event("click")
+        if spot:
+            ev(f'()=>{{const a=document.getElementById("guideChoice");a.value="{spot}";a.onchange()}}')
+            page.locator("#guideStart").dispatch_event("click")
+        else:page.locator("#mainGoal").dispatch_event("click")
         assert ev("!!s.guide"),ev("Seven.goal(s)")
         for _ in range(15):
             if ev("nearby()?.id===s.guide && Guide.resolve(s.guide,s).area===s.area"):break
@@ -59,8 +62,8 @@ def run(browser,url,variant):
                 if ev("!following && !transition"):break
             check()
         assert ev("nearby()?.id===s.guide"),ev("[s.area,s.x,s.guide,nearby()?.id]")
-    def enter():
-        follow()
+    def enter(spot=None):
+        follow(spot)
         press("e")
         step(2)
         assert ev("!!Director.active"),ev("[s.area,s.x,s.guide,nearby()?.id,s.thread.done]")
@@ -115,7 +118,7 @@ def run(browser,url,variant):
         press('m')
         press(str(n))
         travel()
-        assert ev("s.area")==expected,ev("[s.area,s.thread]")
+        assert ev("s.area")==expected,ev("[s.area,s.thread.done,s.thread.partner]")
     if stage==1:
         load(dict(version=4,area="peak",x=1100,together=True,story=["meet","summit","beacon"],found=["peak"],cards=["樱花道路"]))
         assert ev("s.area==='road' && s.found.includes('peak') && s.thread.done.join()==='S1'")
@@ -135,6 +138,39 @@ def run(browser,url,variant):
         shoot("arrive")
         checkpoint(1)
     else:load(json.loads((out/f'{names[stage-1]}{variant}.json').read_text()))
+    def visit(node,choices={},shots={},spot=None):
+        enter(spot)
+        assert beat()[0]==node,(node,beat())
+        play(choices,shots)
+    def later():
+        press("ArrowRight")
+        press("e")
+        assert not beat()
+    def tomorrow():
+        press("j")
+        page.locator("#mainGoal").dispatch_event("click")
+        nextday()
+    if stage<=2<=end:
+        visit("H1",{},dict(giant="lamp"))
+        visit("H2",dict(dog=variant,touch=variant),dict(puppy="ears",belch="dog"))
+        visit("H3",dict(invite=variant),dict(invite="invite"))
+        later()
+        coast(1,"road")
+        visit("R1",{},dict(display="display"),"roseWindow")
+        press("c")
+        coast(2,"summer")
+        page.reload()
+        ready()
+        assert ev("!s.together && s.thread.day===3 && s.thread.tomorrow===4 && s.thread.dates.includes('R1')")
+        press("c")
+        tomorrow()
+        visit("H4",dict(peek=variant,laugh=variant,print=2*variant,crop=variant+1),dict(crop="smile",reefFrame="reef"))
+        assert ev("Tale.validPhoto(s.thread.face)")
+        visit("H5-water",dict(wet=variant,chase=variant),dict(shoes="shoes"))
+        visit("H5",dict(look=variant),dict(look="glance"))
+        nextday()
+        assert ev("s.thread.day===5 && s.area==='autumn'")
+        checkpoint(2)
     # ADD_PHASE
     page.close()
 with session() as (browser,url):

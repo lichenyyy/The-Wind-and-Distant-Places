@@ -179,3 +179,146 @@ const StoryArt=(()=>{
   }
   return {draw,painters};
 })();
+
+// A negative silhouette cast on sailcloth. Wrists, jaw and ears move independently.
+StoryArt.painters.push(({g,f,art,s,b,kind,v,pos,t,u,x,ink,paper,teal,box,oval,line,text,layer,hand,pair,sail,snail,bowl,frame,still})=>{
+  const dusk="#222037",cream="#fff6d6";
+  function dog(cx,cy,size,mouth,tilt=0) {
+    layer(cx,cy,size,tilt,()=>{
+      line(dusk,62,-129,199,-32,49,4,6,116,-2);
+      line(dusk,34,-8,26,95,24+mouth);
+      oval(0,0,65,53,dusk);oval(134,-11,18,16,dusk);
+      oval(24,-17,8,7,paper);
+      for (const i of [0,1]) {
+        const lift=kind==="belch"?Math.max(0,2*u-1):.8;
+        layer(-47+44*i,-30,1,-.18-lift*.38+i*.21+.09*Math.sin(4*t),()=>{
+          line(dusk,26,-86,150,-47,77,0,9,-2,-51);
+          line(dusk,23,-9,-20,-35,-39);
+        });
+      }
+    });
+  }
+  if(["shadow","giant","socks","sailcloth","feast","belch","puppy","fingers","eyes"].includes(kind)){
+    const glow=g.createRadialGradient(0,0,10,0,0,600);
+    glow.addColorStop(0,"#fffddc");glow.addColorStop(1,"#ca7841");
+    layer(640,280,1,kind==="socks"?-.105:0,()=>{
+      box(-490,-201,980,417,6,glow);
+      for(let i=0;i<=10;i++)line("#a275531a",5,-478+95*i,-191,-451+95*i,207);
+      line(ink,12,-525,-203,525,-203);
+      if(kind==="socks")for(let i=0;i<5;i++) {
+        const h=b.drop?145+u*(40+i*14):152;
+        line(i%2?"#49768a":cream,34,i*150-330,h,i*150-332,h+55,i*150-365,h+58);
+      }
+    });
+    if(kind==="eyes"||kind==="fingers") {
+      const a=kind==="eyes"?445:475+123*u;
+      hand(a,316,true,.92,-.79,true);hand(698,312,false,.84,.82,true);
+      for(const i of [0,1]){oval(788+33*i,430,12,17,cream);oval(783+33*i,431,6,10,dusk);}
+      if(kind==="fingers"&&v.touch)dog(a-91,323,.68,10,.09*Math.sin(5*t));
+    }
+    if(kind==="giant")dog(580,280,.35+1.05*(b.target?pos:.86),30+12*Math.sin(7*t));
+    if(kind==="shadow"||kind==="puppy"){
+      const dx=b.target?(Math.abs(pos-.58)<.1?.58:pos):.55;
+      layer(640,312,1,0,()=>{
+        if(kind==="puppy"&&!b.turn)g.scale(-1,1);
+        dog(768*(dx-.5),0,1,b.open||b.turn?42:8,.24*(dx-.5));
+      });
+      if(b.turn)text("开饭啦！",970,154,34);
+    }
+    if(kind==="feast"||kind==="belch") {
+      const closing=kind==="belch";
+      dog((b.target?x:778)-134,305,1,closing?3:58);
+      const k=closing?Math.max(.18,1-u):1;
+      layer(804-(closing?u*139:0),closing?320-112*u:320,k,-.18,()=>{
+        if(v.dog){box(-43,-53,86,58,16,dusk);line(dusk,13,-66,0,66,0);}
+        else {oval(0,0,40,40,closing?"#f9ac2d":"#cf8e43");oval(-8,-7,26,26,"#fff6c4");}
+      });
+    }
+  }
+  if(kind==="display"||kind==="reefFrame"){
+    const cx=b.target?x:640;
+    if(v.window)sail(640+45*Math.sin(t),375,1.3);
+    else snail(620+57*(b.flip?u:0),375,1.14);
+    if(kind==="display"){
+      dog(cx-53,258,.43,23);
+      if(v.dog) {box(cx-66,187,49,31,5,teal);line(teal,7,cx-80,216,cx-12,216);}
+      else oval(cx+36,244+12*Math.sin(t*3),19,19,"#ffdc54");
+      oval(cx+117,378,27,12,"#ef9694",-.58);
+    } else if(!v.window) {box(662,218,111,58,3,paper);text(b.flip?"改道":"晚点",718,258,31);}
+    frame(cx,308);
+    return;
+  }
+  if(kind==="copper") {bowl("#965329",true);line("#efbd69",5,573,429,586,446,580,469);}
+  if(kind==="rain"||kind==="steps"){
+    box(0,0,1280,720,0,kind==="steps"?"#71cdcf88":"#19335565");
+    const wet=kind==="rain"&&(b.target==null||pos<.55);
+    if(wet)for(let i=1;i<120;i++){
+      const y=(129*i+t*530)%700;
+      line("#b8eafb9f",2,i*109%1280,y,i*109%1280-7,y+37);
+    }
+    for(let i=0;i<4;i++){
+      g.beginPath();g.ellipse(610+i*23,406,77+i*51+(wet?17*Math.sin(t*4):0),12+12*i,0,0,7);
+      g.strokeStyle="#ccefffa3";g.lineWidth=4;g.stroke();
+    }
+    if(b.flag&&v.peek)layer(640,376,1,(1-u)*.47,()=>{
+      line(ink,6,0,0,0,-144);box(0,-144,92,49,1,"#df5532");
+    });
+    if(b.target!=null)hand(x,306,true,.86,-.26,true);
+  }
+  if(kind==="invite"){
+    layer(640,291,1,-.055,()=>{
+      box(-284,-150,568,300,8,paper);
+      text("珊瑚浅湾　·　邀 请 券",0,-88,32);
+      ["根据本地的气候","如果这位旅客没有别的安排"].forEach((l,i)=>{
+        text(l,0,-19+i*55,25);line("#904a2b",3,-168,-26+i*55,183,-34+i*55);
+      });
+      text("寻枝，明天一起出来好吗？",0,101,28,teal);
+      hand(230,129,false,.63,-.24);
+    });
+  }
+  if(kind==="portrait"){
+    const cx=640+((v.crop??1)-1)*102;
+    box(0,0,1280,720,0,"#36647457");
+    if(art.crew)layer(cx,99+(v.laugh&&!b.straight?35*(1-u):0),2.67,b.straight?0:.05*Math.sin(u*3),()=>{
+      g.drawImage(art.crew,490,0,170,195,-88,0,170,195);
+      if(!b.straight) {
+        if(!v.laugh){
+          g.beginPath();g.moveTo(-7,65);g.quadraticCurveTo(0,68,7,65);g.quadraticCurveTo(0,73,-7,65);
+          g.fillStyle="#914933";g.fill();
+          line("#fff1d9",1.1,-4,66.6,0,67.1,4,66.6);
+        }
+        if((v.laugh&&u<.5)||Math.sin(t*2.25)>.987)
+          for(const i of [-1,1]){oval(10*i,50,5,3,"#e3ac81");line(ink,1,10*i-4,50,10*i,51,10*i+4,49);}
+      }
+    });
+    if(!b.clean)for(const i of [-1,1])for(const j of [-1,1])
+      line(cream,5,640+i*233,287+j*186,640+i*286,287+j*186,640+i*286,287+j*134);
+  }
+  if(["sand","shoes","flies","look"].includes(kind)) {
+    box(0,0,1280,720,0,"#10293aad");
+    if(kind==="sand"||kind==="shoes"){
+      oval(620,414,666,204,"#ba9c77a3",-.12);
+      for(let i=0;i<16;i++)for(const j of [0,1]){
+        if(i>u*16&&b.trail)continue;
+        oval(121+59*i,425-9*i+13*(i%2)+61*j-(v.wet?59:0),18,7,j?teal:ink,-.3);
+      }
+      if(kind==="shoes") {
+        line(paper,4,460,319,505,160,550,322);
+        hand(505,161,true,.67,.67);
+        for(const i of [0,1,2])layer(i<2?462+i*82:920-(b.land?u:0)*202,i<2?315:406,1,i<2?1:.23*Math.sin(t*3),()=>{
+          box(-55,-16,112,38,19,i===2?ink:teal);oval(-24,-7,18,8,"#342627");
+          line(paper,5,-49,16,45,16);
+        });
+      }
+    } else {
+      if(kind==="look"){
+        if(!v.look){g.save();g.translate(0,618);g.scale(1,-.81);pair(185,105,.7);g.restore();}
+        else pair(199,105,.78);
+      }
+      for(let i=0;i<47;i++){
+        const cx=(i*377)%1240+19*Math.sin(t+i),cy=(i*103)%390+86+29*Math.sin(i+t*.7);
+        oval(cx,cy,14,14,"#e5ff7926");oval(cx,cy,3,3,"#fff993");
+      }
+    }
+  }
+});

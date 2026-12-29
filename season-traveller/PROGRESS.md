@@ -1,5 +1,13 @@
 # 四季旅人接续入口
 
+## 2026-12-29 · 0.16.0 · B2 夏屿的两只左耳
+
+H1–H5 在帆上合手影、试雨、替时屿拍正面照，再去沙洲走一趟。回访 R1–R3 可以从手账指路。
+
+src/episodes.js、story-art.js、director.js、spring.js 与 company.js 接入演出与回访。Chromium 夏→春温室 R1→等候→独自返夏→读档召回，两条路线都抵达第五天。docs/seven/display0.jpg 与 display1.jpg 可对照。新档 tests/chapter.py 和 node tests/scene.mjs 通过。
+
+读第五天存档去麦田小站接 A1。R2、R3 待补跑，目标集显待测。
+
 ## 2026-12-29 · 0.15.0 · B1 春谷的第一眼
 
 春谷 S1–S5 加入取景、生日蛋糕、童年蜗牛与两种纸窗。七日存档按剧情逐岸开放。

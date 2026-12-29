@@ -745,6 +745,24 @@ const Spring = (() => {
     const view = matrix && Weather.viewport(matrix,g.canvas.width,g.canvas.height);
     if (!s.print && !lens) Weather.tracks(g,s.area,t,cam,s.still,view);
     Fish.paint(g,s,v,t,cam);
+    if(s.thread?.dates?.includes("R1")&&s.area==="glasshouse"){
+      const windowX=Chapter.stops.find(p=>p.id==="roseWindow").x;
+      g.save();g.translate(windowX-cam,407);g.rotate(-.16);
+      g.fillStyle="#20333a";g.beginPath();g.ellipse(0,0,21,15,0,0,7);g.fill();
+      g.fillRect(6,-6,27,11);g.fillRect(-16,-29,9,22);g.rotate(-.43);g.fillRect(3,-27,9,24);
+      g.fillStyle=s.thread.choices.dog?"#55a7bd":"#ffce66";
+      if(s.thread.choices.dog)g.fillRect(-17,-33,37,9);
+      else {g.beginPath();g.arc(35,0,9,0,7);g.fill();}
+      g.fillStyle="#fff8dd";g.fillRect(8,0,3,3);
+      g.fillStyle="#ffafa9";g.beginPath();g.ellipse(8,31,12,6,.8,0,7);g.fill();
+      g.restore();
+    }
+    if(s.area==="grotto"&&s.thread?.dates?.includes("R3")){
+      g.save();g.translate(943-cam,391);g.rotate(-.08);
+      g.fillStyle="#ffe7af";g.fillRect(-63,-38,126,76);
+      g.textAlign="center";g.fillStyle="#743723";g.font="17px serif";
+      g.fillText("演 员 表",0,-9);g.fillText("寻枝 · 时屿",0,20);g.restore();
+    }
     g.save();
     g.globalAlpha = 1 - (v?.zoom || 0);
     Paths.signs(g, cam, s, v?.spot.kind === "rail");
