@@ -1579,3 +1579,24 @@ nav #skySwitch[aria-pressed=true] {color:#fff1c3;background:#176760ed;border-col
   border:2px solid #fff0d0; border-radius:1em; font:inherit
 }
 #chapters .fishPrint button[aria-pressed=true] { outline:2px solid var(--ink) }
+
+/* The picture stays full bleed. Controls are separate from the reading line. */
+#episode {position:absolute;inset:0;z-index:32;color:#fff9e4;background:#142f38;font-family:var(--serif)}
+#closeup {touch-action:none}
+#beatHead,#beatFoot {position:absolute;left:0;width:100%;padding:1.55% 4%;display:flex;align-items:center;gap:1.25em}
+#beatHead {top:0;background:linear-gradient(#102834ab,transparent);font-size:1.54cqw;text-shadow:0 1px 3px #173738}
+#beatTitle {letter-spacing:.12em;margin-right:auto}
+#beatFoot {bottom:0;height:29%;background:linear-gradient(transparent,#0c2235ef 20%,#081e2cec);flex-direction:column;justify-content:center;gap:.55cqw}
+#beatWho {font-size:1.6cqw;color:#ffdc94;letter-spacing:.17em}
+#beatLine {font-size:1.94cqw;line-height:1.45;max-width:95%;text-align:center;text-shadow:1px 1px 3px #092233}
+#beats {display:flex;align-items:center;gap:1.1cqw;margin-top:.55cqw;font-size:1.55cqw}
+#episode button {padding:.54em 1em;border-radius:2em;background:#132d39cc;border:1px solid #fff5cf7a;touch-action:manipulation}
+#episode button:hover,#episode button[aria-pressed=true] {background:#ffe3a8;color:#422c1d}
+#episode #beatConfirm {background:#28635d;color:#fff6df}
+#episode button:disabled {opacity:.48}
+#mainGoal,#archiveOld,#restorePeak,#restoreSolo {color:#216259;text-decoration:underline;padding:.4em}
+#nextShore {pointer-events:auto;position:absolute;left:3%;top:26%;background:#173a43e6;border-radius:2em;padding:.7em 1em;font-size:1.35cqw}
+@media (max-width:900px) {
+ #beatLine {font-size:2.06cqw}
+ #beats,#beatHead,#beatWho {font-size:1.85cqw}
+}

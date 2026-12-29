@@ -269,3 +269,7 @@ docs/views/portraits/ 中四张图取自项目内摄影模式的 PNG 导出，�
 | summer.ogg | 白帆摇夏 | 86 秒 | +2.5 dB | −18.7 LUFS | 2f621223168908145445c1edf95288b09ea8693cc62533dac320288b79bbbbe4 |
 | autumn.ogg | 麦田慢车 | 90 秒 | +3.3 dB | −18.8 LUFS | e5b2f666896cbcb08de6e934a42f23b69a7e43d447ec5d2da2f7718c5121ce06 |
 | winter.ogg | 雪灯未眠 | 96 秒 | +5.8 dB | −19.5 LUFS | 9492e1eb677c4d892590395dfa01b911a24322d5146d22b5bb0740c92ab69475 |
+
+### 2026-12-29 · 七日旅行
+
+近景复用本项目的 childhood、dawn、packing、crew、view-shiyu 和现有四岸景图。道具、水纹、手影与灯光用 Canvas 绘制。docs/seven 为本项目 Chromium 实机画面与抽帧剪辑，沿用原素材的使用条件。本轮没有引入外部音画资源。

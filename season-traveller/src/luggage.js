@@ -15,7 +15,7 @@ const Luggage = (() => {
     if (file?.format !== label || file.revision !== 1)
       throw Error("无法识别的旅程文件或文件版本。");
     const a = file.progress;
-    if (a?.version !== 4 || typeof a.area !== "string" ||
+    if (![3,4,5].includes(a?.version) || typeof a.area !== "string" ||
         !Object.hasOwn(Chapter.areas,a.area) || !Number.isFinite(a.x) ||
         !["cards","story","moments","posted","pictures"].every(k=>Array.isArray(a[k])))
       throw Error("这份旅程缺少必要信息，或存档版本不兼容。");

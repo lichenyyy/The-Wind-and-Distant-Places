@@ -1,5 +1,11 @@
 # 四季旅人 · 运行与验收
 
+## 2026-12-29 · 0.15.0 · B1 春谷的第一眼
+
+src/seven.js 管理通行与迁移，director.js、episodes.js、story-art.js 负责参与和表演。Chromium 旧档两条路线到第三天，node tests/routes.mjs 通过 64 种组合、472 次路口往返。实录 docs/seven/spring.mp4。
+
+在游戏目录运行 `python tests/seven.py 1 1`。使用 Chromium、实际场景与游戏输入，控制时钟仅用于复现动作。截图和剪辑见 docs/seven。
+
 ## 0.14.0 · 花落听风 · 2026-12-28
 
 - node tests/score.mjs 单独控制媒体就绪和动画帧，模拟序章从水边转到树林、跨岸等待 4.8 秒、淡化到一半再换岸。检查音乐通道音量平方和、旧曲暂停和旁白期间的钢琴音量。已接入 npm test。

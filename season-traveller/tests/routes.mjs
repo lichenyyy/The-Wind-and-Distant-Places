@@ -3,12 +3,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
-const sources = ["tale", "traveller", "journey", "shores", "rubbings", "relay", "lantern", "birds", "finds", "wildlife", "wind", "fish", "chapter", "guide", "company", "atlas", "circuit"].map(
+const sources = ["tale", "traveller", "journey", "shores", "rubbings", "relay", "lantern", "birds", "finds", "wildlife", "wind", "fish", "seven","chapter", "guide", "company", "atlas", "circuit"].map(
   (name) =>
     readFileSync(new URL("../src/" + name + ".js", import.meta.url), "utf8"),
 );
-const { Traveller, Chapter, Shores, Company, Atlas, Journey, Guide, Circuit, Fish } = runInNewContext(
-  sources.join("\n") + "\n;({Traveller,Chapter,Shores,Company,Atlas,Journey,Guide,Circuit,Fish})",
+const { Traveller, Chapter, Shores, Company, Atlas, Journey, Guide, Circuit, Fish, Seven } = runInNewContext(
+  sources.join("\n") + "\n;({Traveller,Chapter,Shores,Company,Atlas,Journey,Guide,Circuit,Fish,Seven})",
   { Path2D: class {} },
 );
 
@@ -499,13 +499,27 @@ for (let mask=0;mask<32;mask++) {
   for (const [i,id] of stands.entries()) {
     const open=!!(mask&1) && i<=n;
     Guide.select(state,id,"sign");
-    assert.equal(state.guideAction,open?"sign":undefined);
+    assert.equal(state.guideAction,open&&!i?"sign":undefined);
     const stop=Guide.resolve(id,state);
     assert.equal(!!Fish.offer(state,stop),open);
     if (!open) continue;
+    state.thread.done=Seven.order.slice(0,15);
+    Guide.select(state,id,"sign");
+    assert.equal(state.guideAction,"sign");
+    state.thread.done=["S1"];
     assert.equal(Fish.offer(state,stop).seq,episodes[i]);
     assert.equal(Guide.finish(state,id,"note"),false);
     assert.equal(Guide.finish(state,id,"sign"),true);
   }
 }
 console.log("PASS 32 sign histories, saved tint validation and shared destinations");
+
+for(const [limit,n] of [1,5,10,15].entries()) {
+  for (const [i,from] of Shores.ports.entries()) {
+    const s={thread:{done:Seven.order.slice(0,n)},area:from.area};
+    for (const [j,to] of Shores.ports.entries())
+      assert.equal(Seven.route(s,to.area),j>limit?"locked":Math.abs(i-j)>1?"change":"go");
+    assert.equal(Seven.open(s,"peak"),false);
+  }
+}
+console.log("PASS 64 shore combinations and early summit locks");

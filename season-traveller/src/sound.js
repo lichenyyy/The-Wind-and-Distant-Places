@@ -548,6 +548,20 @@ const SpringSound = (() => {
   }
   return {
     prepare,
+    drops() {
+      if (!bus || settings.mute || !settings.effects) return;
+      for (const delay of [0,.31]) {
+        const at=context.currentTime+delay, drop=context.createOscillator(), gain=context.createGain();
+        drop.frequency.setValueAtTime(delay?520:433,at);
+        drop.frequency.exponentialRampToValueAtTime(delay?1020:850,at+.065);
+        gain.gain.setValueAtTime(.0001,at);
+        gain.gain.linearRampToValueAtTime(.12,at+.008);
+        gain.gain.exponentialRampToValueAtTime(.0001,at+.22);
+        drop.connect(gain).connect(bus);
+        drop.start(at);
+        drop.stop(at+.23);
+      }
+    },
     startFilm() {
       cut();
       prepare();

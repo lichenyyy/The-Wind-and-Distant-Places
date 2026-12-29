@@ -12,7 +12,7 @@ for (const [dir, mime] of [
 ]) {
   const ext = mime === "audio/mpeg" ? "mp3" : mime.split("/")[1];
   for (const file of (await readdir(new URL(dir, root))).sort()) {
-    if (["traveller.webp", "echo.webp", "first-light.ogg", "childhood.webp"].includes(file) || !file.endsWith("." + ext)) continue;
+    if (["traveller.webp", "echo.webp", "first-light.ogg"].includes(file) || !file.endsWith("." + ext)) continue;
     const path = dir + "/" + file;
     bundle[path] = "data:" + mime + ";base64," + (await read(path, "base64"));
   }

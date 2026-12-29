@@ -33,7 +33,13 @@
         <p id="voice" aria-live="polite" hidden></p>
         <div id="filmTitle" hidden>风与远方<small>四季旅人</small></div>
       </section>
+      <section id="episode" hidden aria-label="同行故事">
+        <canvas id="closeup" width="1280" height="720"></canvas>
+        <div id="beatHead"><strong id="beatTitle"></strong><button id="beatSkip">快读 F</button><button id="beatExit">稍后再来 Esc</button></div>
+        <div id="beatFoot"><b id="beatWho"></b><span id="beatLine" aria-live="polite"></span><div id="beats"></div></div>
+      </section>
       <div id="hud">
+        <button id="nextShore" hidden></button>
         <header>
           <div class="eyebrow">
             <svg viewBox="0 0 32 32" aria-hidden="true">
@@ -231,7 +237,7 @@
             <div id="bookIntro">
             <div class="kicker">沿途小记</div>
             <p id="route"></p>
-            <p id="goal"></p>
+            <p id="goal"></p><button id="mainGoal">跟着约定走</button>
             <button id="openAtlas">M　展开地图</button>
             <button id="replayOpening">重看序章</button>
             <div id="guideTools">
@@ -342,7 +348,7 @@
           </div>
           <div id="travelFiles" aria-label="旅程存档">
             <div class="links">
-              <button id="exportTravel">导出存档</button>
+              <button id="archiveOld" hidden>导出旧档</button><button id="exportTravel">导出存档</button>
               <button id="importTravel">载入存档</button>
               <button id="undoTravel" hidden>上一份存档</button>
             </div>
@@ -411,6 +417,8 @@
     <script src="src/weather.js"></script>
     <script src="src/moments.js"></script>
     <script src="src/fish.js"></script>
+    <script src="src/seven.js"></script>
+    <script src="src/episodes.js"></script>
     <script src="src/chapter.js"></script>
     <script src="src/wildlife.js"></script>
     <script src="src/wind.js"></script>
@@ -429,6 +437,8 @@
     <script src="src/framing.js"></script>
     <script src="src/book.js"></script>
     <script src="src/exploration.js"></script>
+    <script src="src/story-art.js"></script>
+    <script src="src/director.js"></script>
     <script src="src/game.js"></script>
   </body>
 </html>

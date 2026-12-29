@@ -80,6 +80,8 @@ const Chapter = (() => {
       (p) => p.area === s.area && Math.abs(p.x - s.x) <= p.radius,
     );
     if (spot) return spot;
+    if ((s.area==="peak" && s.x>=1950)||(s.area==="ferry" && Math.abs(s.x-1090)<65))
+      return {kind:"path",to:s.area==="peak"?"road":"winter",id:"transfer",y:310,label:"查看分段行程"};
     const stand = Lantern.stand(s);
     if (stand) return stand;
     if (s.area === "mill" && Math.abs(s.x - 1758) <= 108)
@@ -106,6 +108,8 @@ const Chapter = (() => {
     ...Lantern.scenes,
     ...Relay.scenes,
     ...Fish.scenes,
+    myCopy:["手账里的抄页",[0,"寻枝","我一笔一画抄在了这里。还留着原来的错别字。"]],
+    ourCopy:["两个人的卡片本",[0,"时屿","坐近一点，一起看？"],[4,"寻枝","这次不许挡住最后一行！"]],
     letter: [
       "未寄出的明信片",
       [0, "寻枝", "一张、两张……十二张，全都好好地夹在这里。"],
@@ -117,12 +121,15 @@ const Chapter = (() => {
       [0, "铃姨", "十八岁生日快乐！瞧，头一朵开得这么巧，给你别在包上。"],
       [4, "寻枝", "我还想带一枝。等车的时候，正好捎给老许。"],
       [8, "铃姨", "好呀，他那只旧茶壶，又到了该插花的时节。"],
+      [12, "铃姨", "湖神能让四面山各过各的季节。我请祂匀一点春天给这根光杆，怎么啦？"],
     ],
     xu: [
       "钟楼下问路",
       [0, "寻枝", "老许，去离岛码头的湖光号，在这儿坐吗？"],
       [4, "老许", "对，沿钟楼往右走，到临湖站台等车。十点十分进站。"],
       [9, "寻枝", "知道啦！我去找个人。找着了，还要带他回来逛春谷呢。"],
+      [13,"老许","昨天放进碗里的花梗都长根了。湖神连开往哪儿的车都听得出来，偏偏听不见我请祂叫我早起。"],
+      [18,"铃姨","你把闹钟压枕头底下，谁听得见？"],
     ],
     deliver: [
       "候车室的花",
@@ -215,7 +222,7 @@ const Chapter = (() => {
   };
   function restore(s, a) {
     const valid = (k) => typeof k === "string" && Object.hasOwn(areas, k);
-    s.version = 4;
+    s.version = 5;
     s.area = valid(a.area) ? a.area : "road";
     s.x = clamp(s.area, s.x);
     const list = (v, test) =>
@@ -229,7 +236,7 @@ const Chapter = (() => {
       s.story.push("flower");
     Relay.restore(s);
     if (!Lantern.completed(s)) s.story = s.story.filter(id => id !== "fourLights");
-    const legacy = a.version !== 4;
+    const legacy = ![4,5].includes(a.version);
     if (legacy) {
       // v3 required the peony and the stationmaster. Never promote echo or
       // the old hill to an island revelation or to the end of the journey.
@@ -279,11 +286,14 @@ const Chapter = (() => {
           .slice(-6)
           .map(p => ({ area:p.area, data:p.data, duo:p.duo === true }))
       : [];
+    Seven.restore(s,a);
   }
   function choose(s, v) {
     const done = (id) => s.story.includes(id);
     if (v.spot.errand) return v.spot.errand;
     if (v.spot.kind === "mail") return null;
+    if (s.thread?.done && s.thread.notebook.holder==="shiyu" && ["letter","postoffice","harvest"].includes(v.spot.id))
+      return s.together?"ourCopy":"myCopy";
     if (Shores.wide(s.area)) return Shores.choose(s, v.spot.id);
     switch (v.spot.id) {
       case "xu":
@@ -311,6 +321,7 @@ const Chapter = (() => {
     }
   }
   function hint(s) {
+    if (s.thread?.done) return Seven.goal(s);
     const done = (id) => s.story.includes(id);
     if (Lantern.completed(s) && !done("fourLights")) return s.area === "pavilion"
       ? "到风铃右边的屋檐下，按 E 挂起四季灯。"

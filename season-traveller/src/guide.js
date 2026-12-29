@@ -23,7 +23,7 @@ const Guide = (() => {
     delete s.guide;
     delete s.guideAction;
     const target=resolve(id,s);
-    if (!target) return;
+    if (!target || (s.thread?.done && !Seven.open(s,target.area))) return;
     s.guide=id;
     const view=Shores.vistas[id];
     if ((action==="wind" && Wind.goal(s,id)) ||
@@ -111,6 +111,7 @@ const Guide = (() => {
     for (let i=0;i<pending.length;i++) {
       const from=pending[i];
       for (const gate of Chapter.gates) {
+        if (s.thread?.done && !Seven.open(s,gate.to)) continue;
         if (gate.area!==from.to) continue;
         const cost=landings.get(from)+Math.abs(from.y-gate.x)+crossing;
         if (cost>=(landings.get(gate)??Infinity)) continue;
@@ -158,7 +159,7 @@ const Guide = (() => {
     for (const [area,title] of Object.entries(Chapter.areas)) {
       const group=document.createElement("optgroup");
       group.label=title;
-      const options=places.filter(p=>p.area===area && resolve(p.id,s)).sort((a,b)=>a.x-b.x);
+      const options=places.filter(p=>p.area===area && Seven.open(s,area) && resolve(p.id,s)).sort((a,b)=>a.x-b.x);
       for (const p of options) group.append(new Option(p.label,p.id));
       select.append(group);
     }

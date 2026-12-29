@@ -36,7 +36,6 @@ const Shores = (() => {
     ["autumn", right, "mill", left, "水车坊", "麦田小站"],
     ["mill", right, "winter", left, "去冬灯岭", "回秋穗原"],
     ["winter", right, "peak", left, "登上雪岭", "雪夜灯街"],
-    ["peak", right, "ferry", 1090, "下山回春", "北岸山路"],
     ["road", 600, "creek", left, "紫藤溪", "樱花道路"],
     ["creek", right, "ferry", 780, "风邮渡口", "紫藤溪"],
     ["summer", 780, "grotto", left, "蓝潮洞", "灯塔船坞"],

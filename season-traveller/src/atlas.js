@@ -193,9 +193,9 @@ const Atlas = (() => {
         const here = port === Shores.port(s.area);
         const seen = s.found.some(area => Shores.port(area) === port);
         label(x, y, (i+1) + " · " + port.name, 48, port.color);
-        label(x, y + 53, port.side + (here ? " · 你在这里" : seen ? " · 已到访" : " · 前往"), 30);
+        label(x, y + 53, port.side + (!Seven.open(s,port.area) ? " · 待赴约" : here ? " · 你在这里" : seen ? " · 已到访" : " · 前往"), 30);
       }
-      label(773, 985, "四岸通行 · 沿路牌也可绕湖一周", 24);
+      label(773, 985, "按行程逐岸往返 · 已开放的岸可重访", 24);
     } else if (trail) {
       const port = Shores.port(s.area);
       const stops = Shores.stops.filter(([a]) => a === s.area);

@@ -1,0 +1,237 @@
+"use strict";
+const Director = (() => {
+  let live=null;
+  const el=id=>document.getElementById(id);
+  const panel=el("episode"), canvas=el("closeup"), actions=el("beats");
+  const ctx=canvas.getContext("2d");
+  function button(root,label,click,id) {
+    const b=document.createElement("button");
+    b.textContent=label;
+    b.onclick=click;
+    b.type="button";
+    if(id) b.id=id;
+    root.append(b);
+    return b;
+  }
+  function nearbyStory(spot) {
+    if (!spot || spot.kind==="path" || !Seven.has(s,"S1")) return;
+    const next=Seven.current(s);
+    if (next?.id && next.spot===spot.id && !s.thread.tomorrow &&
+        (next.id!=="S2" || s.story.includes("summit"))) return next;
+    return Seven.extras.find(p=>p.spot===spot.id && Seven.has(s,p.after) &&
+      !s.thread.dates.includes(p.id) && s.together);
+  }
+  function close() {
+    live=null;
+    panel.hidden=true;
+    keys.clear();
+    panels();
+    SpringSound.scene(lakeSound(),false,s.area,s.skies);
+    save();
+  }
+  function prepare(title) {
+    stopFollowing();
+    keys.clear();
+    pointer=null;
+    if(reading) journal(false);
+    if(mapping) mapOpen(false);
+    el("hud").hidden=el("toast").hidden=true;
+    panel.hidden=false;
+    el("beatTitle").textContent=title;
+    canvas.width=c.width;
+    canvas.height=c.height;
+    SpringSound.scene(lakeSound(),true,s.area,s.skies);
+    for(const n of ["childhood","view-shiyu","dawn","packing"]) loadArt(n,true);
+    const bg=document.createElement("canvas");
+    bg.width=c.width;
+    bg.height=c.height;
+    bg.getContext("2d").drawImage(c,0,0);
+    live={bg,values:{...s.thread.choices},age:0,phase:0,slot:0,position:.5};
+  }
+  function menu(title,line,options) {
+    prepare(title);
+    live.menu=options;
+    live.beat={art:"pair",line};
+    render();
+  }
+  function start(item,read=false) {
+    if (!read && !s.together && !item.solo) {
+      if (!Tale.canJoin(s)) return;
+      menu(item.name,"要不要请时屿一起来？",[
+        ["叫他过来",()=>{close();companion();start(item);}],
+        ["自己先看看",()=>{close();interact("scenery");}]
+      ]);
+      return;
+    }
+    prepare((read?"同行旧页　·　":"")+item.name);
+    live.item=item;
+    live.read=read;
+    live.beats=item.make(live.values,s);
+    const offset=!read && s.thread.active===item.id?s.thread.beat:0;
+    show(offset<live.beats.length?offset:0);
+  }
+  function display(value) {return typeof value==="function"?value(live.values,s):value;}
+  function show(i) {
+    const f=live;
+    f.index=i;
+    f.age=0;
+    const b=f.beat=f.beats[i];
+    f.slot=b.options ? f.values[b.key]??b.start??0 : 0;
+    f.position=b.target!=null?b.start:.5;
+    if(b.options) f.values[b.key]=f.slot;
+    if(!f.read && !f.item.after) {
+      const t=s.thread;
+      t.active=f.item.id;
+      t.beat=i;
+      if(b.poem && !s.poems.includes(b.poem)) s.poems.push(b.poem);
+      save();
+    }
+    if(b.sound==="water") SpringSound.drops();
+    else if(b.sound) SpringSound.foley(b.sound);
+    render();
+  }
+  function render() {
+    const f=live,b=f.beat;
+    el("beatWho").textContent=b.who||"";
+    el("beatLine").textContent=display(b.line);
+    el("beatSkip").hidden=!!f.menu || !!b.action;
+    actions.replaceChildren();
+    if (f.menu) {
+      for(const [label,run] of f.menu) button(actions,label,run);
+    } else if(b.options) {
+      b.options.forEach((opt,i)=>{
+        const btn=button(actions,opt,()=>select(i));
+        btn.setAttribute("aria-pressed",String(f.slot===i));
+      });
+    } else if(b.target!=null) {
+      button(actions,"←",()=>shift(-1));
+      button(actions,"→",()=>shift(1));
+      button(actions,"帮我对准",()=>{f.position=b.target;render();});
+    }
+    if(!f.menu) button(actions,b.action||"继续　E",confirm,"beatConfirm");
+    update();
+    paint(0);
+  }
+  function update() {
+    const f=live,b=f.beat;
+    if(!f.menu) el("beatConfirm").disabled=(b.target!=null && Math.abs(f.position-b.target)>.105) ||
+      (!reducedMotion.matches && f.age<(b.pause||0));
+    if(f.menu) [...actions.children].forEach((btn,i)=>btn.setAttribute("aria-pressed",String(i===f.slot)));
+  }
+  function select(index) {
+    const f=live;
+    f.slot=index;
+    if (!f.menu) f.values[f.beat.key]=index;
+    render();
+  }
+  function shift(dir) {
+    const f=live,b=f.beat,options=f.menu||b.options;
+    if(options) select((f.slot+dir+options.length)%options.length);
+    if(b.target!=null) f.position=Math.min(1,Math.max(0,f.position+.075*dir));
+    update();
+  }
+  function finish() {
+    const f=live,id=f.item.id;
+    if(f.read) return close();
+    const t=s.thread;
+    for(const b of f.beats) if(b.key) t.choices[b.key]=f.values[b.key]??b.start??0;
+    Seven.complete(s,id);
+    if (s.guide===f.item.spot) Guide.select(s);
+    const card=Shores.cards.find(p=>p.id===f.item.spot);
+    if(card&&!s.cards.includes(card.name)) s.cards.push(card.name);
+    close();
+    if(t.tomorrow) return tomorrow();
+    if(id==="S5"||id==="H5"||id==="A5") {
+      const port=Shores.ports[Seven.limit(s)];
+      return menu("下一程","船票收好了。要现在出发吗？",[
+        ["明天去"+port.name,()=>{close();travel({to:port.area,y:port.x});}],
+        ["再逛逛",close]
+      ]);
+    }
+    notify(Seven.goal(s));
+  }
+  function tomorrow() {
+    const t=s.thread,day=t.tomorrow;
+    const label=day===2?"明早去开张":day===4?"明早赴约":"明早一起登山";
+    menu("约好了","也可以先散步，等准备好了再从手账出发。",[
+      [label,()=>{
+        close();
+        if(day===2) travel({to:"creek",y:236,day});
+        else {t.day=day;delete t.tomorrow;save();notify(Seven.goal(s));}
+      }],["再逛一会儿",close]
+    ]);
+  }
+  function confirm(skip=false) {
+    const f=live,b=f.beat;
+    if(f.menu) return skip!==true && f.menu[f.slot][1]();
+    if(el("beatConfirm").disabled || (skip===true && b.action)) return;
+    if(b.key && !f.read && !f.item.after) s.thread.choices[b.key]=f.slot;
+    let i=f.index+1;
+    if(skip===true) while(i<f.beats.length && !f.beats[i].action && !f.beats[i].poem) i++;
+    if(i===f.beats.length) finish();
+    else show(i);
+  }
+  function key(e) {
+    if(!live) return false;
+    const k=e.key.toLowerCase();
+    if(k==="tab"||e.ctrlKey||e.metaKey) return true;
+    if((k==="enter"||k===" ") && actions.contains(e.target) && e.target!==actions) return true;
+    e.preventDefault();
+    if(["a","arrowleft","arrowdown"].includes(k)) shift(-1);
+    else if(["d","arrowright","arrowup"].includes(k)) shift(1);
+    else if(!e.repeat) {
+      if(k==="escape") close();
+      if(["e","enter"," "].includes(k)) confirm();
+      if(k==="f") confirm(true);
+    }
+    return true;
+  }
+  function aim(e) {
+    if(!live || live.menu) return;
+    const f=live,b=f.beat,rect=canvas.getBoundingClientRect();
+    const pos=Math.min(1,Math.max(0,((e.clientX-rect.left)/rect.width-.2)/.6));
+    if(b.target!=null) f.position=pos;
+    else if(b.options) select(Math.round(pos*(b.options.length-1)));
+    update();
+  }
+  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);aim(e);};
+  canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId)) aim(e);};
+  el("beatSkip").onclick=()=>confirm(true);
+  el("beatExit").onclick=close;
+  function paint(dt) {
+    const f=live;
+    f.age+=dt;
+    f.phase+=dt;
+    update();
+    StoryArt.draw(ctx,f,art,s,reducedMotion.matches);
+  }
+  function journalPages(entry) {
+    const t=s.thread;
+    const list=Seven.extras.filter(p=>Seven.has(s,p.after)&& !t.dates.includes(p.id)&&!Tale.solo(t));
+    if(list.length) {
+      const page=entry("回去看看",["同行时回到这些地方，按 E 停一停。"]);
+      for (const p of list) button(page,p.name,()=>guideTo(p.spot)).className="sideCard";
+    }
+    if (Seven.has(s,"S5")) {
+      const page=entry("樱花孔船票",["风邮渡口 · 两张船票"]);
+      const flip=button(page,"翻面",()=>{flip.textContent=flip.textContent==="翻面"?
+        (t.choices.window?"白帆巷":"蜗牛站")+"　寻枝专用，坐前排":"翻面";});
+      flip.className="sideCard";
+    }
+    if(!Seven.has(s,"S2")) return;
+    const page=entry("同行旧页",["那天他"+(t.choices.mountain?"托住了雪山。":"比山还高。")]);
+    for(const p of [...Seven.chapters,...Seven.extras]) {
+      if(!Seven.has(s,p.id)&&!t.dates.includes(p.id)) continue;
+      button(page,p.name,()=>start(p,true)).className="sideCard";
+    }
+  }
+  function guideMain() {
+    if(s.thread.tomorrow) return tomorrow();
+    const next=Seven.current(s);
+    if(!next) return;
+    guideTo(next.spot);
+  }
+  el("mainGoal").onclick=guideMain;
+  return {start,nearbyStory,menu,paint,key,guideMain,journalPages,
+    get active(){return live;}};
+})();

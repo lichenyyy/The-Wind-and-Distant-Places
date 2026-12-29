@@ -68,14 +68,30 @@ function restoreJourney(a) {
   if (s.introSeen) Tale.depart(s.thread);
   return s;
 }
+let legacyCopy=null, protectLegacy=false;
 function readJourney() {
   try {
     const a = JSON.parse(localStorage.getItem(K));
-    if (a && typeof a === "object") return restoreJourney(a);
+    if (a && typeof a === "object") {
+      if ([3,4].includes(a.version)) {
+        legacyCopy=Luggage.serialize(a);
+        try {localStorage.setItem(K+".beforeSeven",legacyCopy);}
+        catch {protectLegacy=true;}
+      } else legacyCopy=localStorage.getItem(K+".beforeSeven");
+      return restoreJourney(a);
+    }
   } catch {}
   return restoreJourney({});
 }
 const s = readJourney();
+$("archiveOld").hidden=!legacyCopy;
+$("archiveOld").onclick=()=>{
+  const link=document.createElement("a");
+  link.download="四季旅人-原收藏.json";
+  link.href=URL.createObjectURL(new Blob([legacyCopy],{type:"application/json"}));
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),2000);
+};
 let skyAmount=Number(s.skies);
 function switchSky() {
   if (!ready || opening || transition || visit || mapping || photoMode || paused || reading || rubbing.paused()) return;
@@ -105,6 +121,7 @@ let cam = Chapter.cam(s.area, s.x),
   ready = false;
 function save() {
   if (replacing) return;
+  if(protectLegacy) { $("saveWarning").hidden=false;return; }
   try {
     localStorage.setItem(K, JSON.stringify(s));
     $("saveWarning").hidden = true;
@@ -179,6 +196,10 @@ function companion() {
 }
 function departFor(port) {
   if (!mapping || transition || visit || !port) return;
+  if(!Seven.open(s,port.area)) {
+    $("mapInfo").textContent="下一步　"+Seven.goal(s);
+    return;
+  }
   mapOpen(false);
   if (reading) journal(false);
   travel({ to: port.area, y: port.x });
@@ -212,6 +233,13 @@ function toggleFollowing() {
 }
 $("follow").onclick=toggleFollowing;
 function guideTo(id,action) {
+  const target=Guide.resolve(id,s);
+  if(target && !Seven.open(s,target.area)) {
+    if(mapping) $("mapInfo").textContent=Seven.goal(s);
+    else if(reading) {$("goal").textContent=Seven.goal(s);$("diary").scrollTop=0;}
+    else notify(Seven.goal(s));
+    return;
+  }
   stopFollowing();
   Guide.select(s,id,action);
   save();
@@ -274,13 +302,15 @@ async function mapPage(world, circuit=false, port=null) {
   $("localMap").textContent = Shores.wide(s.area) ? "沿途步道" : "春谷步道";
   for (const [i, button] of [...$("destinations").children].entries()) {
     button.disabled = !!visit;
+    const dest=Shores.ports[i];
+    button.textContent=(i+1)+"　"+dest.name+(Seven.open(s,dest.area)?"":" · 待赴约");
     button.setAttribute("aria-current", String(Shores.port(s.area) === Shores.ports[i]));
   }
   const ctx = $("mapPage").getContext("2d");
   $("localMap").setAttribute("aria-pressed", String(!world && !circuit && !port));
   $("worldMap").setAttribute("aria-pressed", String(world));
   const waiting = !s.together && Tale.canJoin(s) ? "\n时屿在" + Chapter.areas[s.wait.area] + "等候。" : "";
-  const tip = visit ? "离开停留点后可换岸。" : "按 1–4 或点地名直达。";
+  const tip = visit ? "离开停留点后可换岸。" : "按 1–4 或点地名，逐岸往返。";
   if (port) {
     $("unfinished").setAttribute("aria-pressed",String(unfinished));
     suggestion=Exploration.render($("explore"),s,port,listSeason,guideTo,unfinished);
@@ -321,7 +351,21 @@ function mapOpen(value, world = false) {
     $("closeMap").focus({ preventScroll: true });
   }
 }
+let onward=null;
 function travel(gate) {
+  const rule=Seven.route(s,gate.to);
+  if(rule==="locked"){stopFollowing();notify(Seven.goal(s));return;}
+  if(rule==="change") {
+    const from=Seven.coast(s.area), to=Seven.coast(gate.to), step=Math.sign(to-from);
+    const via=Shores.ports[from+step];
+    const names=[];
+    for(let i=from+step;i!==to+step;i+=step) names.push(Shores.ports[i].name);
+    return Director.menu("分段行程",names.join("　→　"),[
+      ["先到"+via.name,()=>{Director.active && $("beatExit").click();travel({to:via.area,y:via.x,onward:gate});}],
+      ["留在这里",()=>$("beatExit").click()]
+    ]);
+  }
+  gate=Seven.landing(s,gate);
   keys.clear();
   pointer = null;
   flight=null;
@@ -346,6 +390,12 @@ function crossing(dt) {
     trip.time = 0.32;
     if (trip.loaded) {
       if (areaReady(gate.to)) {
+        if(Seven.coast(s.area)!==Seven.coast(gate.to)) stopFollowing();
+        if(gate.day){s.thread.day=gate.day;delete s.thread.tomorrow;}
+        onward=gate.onward||null;
+        $("nextShore").hidden=!onward;
+        $("nextShore").textContent="继续去下一岸";
+        $("nextShore").onclick=()=>{if(onward&&!transition) travel(onward);};
         s.area = gate.to;
         s.x = gate.y;
         if (s.together) Company.join(s);
@@ -394,6 +444,7 @@ function finishSequence(v) {
   if (id === "meet" && first) {
     Tale.depart(s.thread);
     s.thread.partner = "waiting";
+    Seven.complete(s,"S1");
     s.wait = { area: "road", x: 3537 };
     Company.join(s);
   }
@@ -678,6 +729,9 @@ function underfoot(spot) {
 const book=Book.install();
 function pageNotes() {
   $("goal").textContent = Chapter.hint(s);
+  $("mainGoal").hidden=!Seven.current(s)&&!s.thread.tomorrow;
+  $("mainGoal").textContent=s.thread.tomorrow===7?"明早一起登山":s.thread.tomorrow?"明早赴约":"为这一步指路";
+  $("mainGoal").onclick=Director.guideMain;
   const div = $("chapters");
   div.replaceChildren();
   let shelf="keepsakes";
@@ -729,8 +783,9 @@ function pageNotes() {
   Relay.journal(s,entry,guideTo,loadArt,downloadPNG);
   Birds.journal(s,entry,guideTo,downloadPNG);
   shelf="stories";
+  Director.journalPages(entry);
   Fish.journal(s,entry,guideTo,downloadPNG,save);
-  entry("随身的小本子 · 十二张", ["一年一张，写给时屿。地址都空着，等我亲手交给他。"]);
+  if(s.thread.notebook.holder==="xunzhi") entry("随身的小本子 · 十二张", ["一年一张，写给时屿。地址都空着，等我亲手交给他。"]);
   for (const id of s.poems) {
     const poem = Tale.poems[id];
     entry("题诗 · " + poem.place, poem.lines);
@@ -970,7 +1025,7 @@ async function enterPanorama() {
   }
   panorama = Panorama.enter(current.spot.id, art[view.asset],
     s.together ? art["view-shiyu"] : null, art[view.paper]);
-  panorama.beacon = Shores.done(s,"beacon");
+  panorama.beacon = Seven.has(s,"F1");
   panorama.skyAmount = Number(s.skies);
   panorama.perches = view.bird && art.perches;
   panorama.birds = panorama.perches && art.birds;
@@ -1140,6 +1195,13 @@ function interact(replay = false) {
     return;
   }
   let spot = nearby();
+  const scene=Director.nearbyStory(spot);
+  if (scene && (replay===false || replay instanceof Event)) return Director.start(scene);
+  if (spot?.id==="station" && spot.reunion && (!s.story.includes("flower") || !s.story.includes("xu")))
+    return notify(Seven.goal(s));
+  if(spot?.id==="beacon" || (spot?.id==="firstLight" && !Seven.has(s,"W6")))
+    return notify(Seven.goal(s)||"看看云海吧。");
+  if (spot?.id==="letter" && Seven.has(s,"A3")) spot={...spot,label:"手账里的抄页",kind:"copy"};
   if (replay === "chat") {
     const guest = localGuest(spot);
     if (!guest) return;
@@ -1429,6 +1491,7 @@ function tick(now) {
     toastTimer = Math.max(0,toastTimer-dt*1000);
     if (!toastTimer) $("toast").hidden = true;
   }
+  if(Director.active) {Director.paint(dt);requestAnimationFrame(tick);return;}
   if (opening) {
     opening.step(Math.max(0, elapsed));
     requestAnimationFrame(tick);
@@ -1524,7 +1587,7 @@ function tick(now) {
     save();
   }
   const spot = nearby();
-  const label = spot?.label ?? "记录明信片";
+  const label = Director.nearbyStory(spot)?.name ?? (spot?.id==="letter" && Seven.has(s,"A3")?"读手账里的抄页":spot?.label ?? "记录明信片");
   if ($("action").textContent !== label) $("action").textContent = label;
   const recorded = !spot && (!near || s.cards.includes(near.name));
   if ($("discovery").hidden !== recorded) $("discovery").hidden = recorded;
@@ -1550,7 +1613,7 @@ function tick(now) {
   requestAnimationFrame(tick);
 }
 addEventListener("keydown", (e) => {
-  if (rubbing.key(e)) return;
+  if (Director.key(e) || rubbing.key(e)) return;
   let k = e.key.toLowerCase();
   if (following && ["a","d","arrowleft","arrowright"].includes(k)) stopFollowing();
   if (k==="g" && !e.ctrlKey && !e.altKey && !e.metaKey && !e.repeat && s.guide &&
@@ -1791,6 +1854,7 @@ $("photo").onclick = photo;
 $("reset").onclick = async event => {
   if (!paused||event.currentTarget.disabled) return;
   if (!areaReady("road") && !await prepareSpring(event.currentTarget,false)) return;
+  if(Seven.coast(s.area)>0) {pause(false);travel({to:"road",y:400});return;}
   panorama = panoramaDrag = null;
   visit = null;
   $("verse").hidden = true;
@@ -1809,6 +1873,8 @@ $("reset").onclick = async event => {
 window.__windDebug = () => ({
   ready,
   introSeen: s.introSeen,
+  episode:Director.active?.item?.id||null,
+  seven:[...s.thread.done],
   opening: opening?.state() ?? null,
   assets: Object.keys(art).length,
   area: s.area,
@@ -1968,6 +2034,7 @@ Promise.all([...initialAssets.map(n => loadArt(n)), s.area!=="road" && loadArea(
   track(s);
   if (!s.introSeen) beginOpening(false);
   else draw();
+  if(s.thread.migrated) {notify("已保留旧收藏，从春谷接续七日旅程。暂停菜单可导出原档。");delete s.thread.migrated;save();}
   performance.mark("spring-ready");
   $("loading").hidden = true;
   requestAnimationFrame(tick);

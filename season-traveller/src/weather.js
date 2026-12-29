@@ -51,8 +51,7 @@ const Weather = (() => {
   }
   // Avoid shining through the two walkers. Draw architecture before the cast.
   function landmarks(g, s, v, cam, t, cached=true) {
-    const light = s.area === "peak" && (Shores.done(s, "beacon") ? 1 :
-      v?.spot.id === "beacon" ? v.pose : 0);
+    const light = s.area === "peak" && s.thread?.done?.includes("F1") ? 1 : 0;
     const steam = !s.still && v?.spot.id === "wake" ? v.time : 0;
     Skies.landscape(g,s.area,t,cam,s.skyAmount,!!s.backdrop);
     ShoreLife.scene(g,s.area,t,cam,false,light,steam);

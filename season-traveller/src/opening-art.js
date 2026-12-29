@@ -528,5 +528,5 @@ const OpeningArt = (() => {
     }
     return { draw, dispose };
   }
-  return { create };
+  return { create, point, pinch };
 })();

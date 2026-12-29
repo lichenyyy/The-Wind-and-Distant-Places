@@ -31,7 +31,7 @@ const Exploration=(()=>{
     const animal=Wildlife.byArea.get(Shores.detours.find(card=>local(card.area)).area);
     tasks.push({id:animal.id,area:animal.area,action:"animal",name:"生灵 · "+animal.name,
       done:!!s.wildlife[animal.id]});
-    return {notes,tasks};
+    return {notes:notes.filter(p=>Seven.open(s,p.area)),tasks:tasks.filter(p=>Seven.open(s,p.area))};
   }
   function nearest(s,items) {
     const cost=Guide.costsFrom(s);

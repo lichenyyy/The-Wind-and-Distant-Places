@@ -1,0 +1,141 @@
+"""Drive real controls with a deterministic animation clock and a portable journey."""
+import json, os, sys
+from pathlib import Path
+from browser import session, use_local_files
+from record import CLOCK
+out = Path(os.getenv("WIND_TEST_OUT","test-output")) / "seven"
+out.mkdir(parents=True,exist_ok=True)
+key="wind.seasons.dev.v2"
+stage=int(sys.argv[1]) if len(sys.argv)>1 else 1
+end=int(sys.argv[2]) if len(sys.argv)>2 else stage
+names=["","spring","summer","autumn","winter","final"]
+def run(browser,url,variant):
+    page=browser.new_page(viewport={'width':1280,'height':720},has_touch=bool(variant))
+    if os.getenv("WIND_OFFLINE")=="1":use_local_files(page.context,url)
+    errors=[]
+    page.on("pageerror",lambda e:errors.append(e.stack))
+    page.add_init_script(CLOCK.replace("frame*1000/60","frame*1000/13"))
+    def load(file):
+        page.add_init_script("""if (!sessionStorage.seeded) {
+        sessionStorage.seeded="yes";
+        localStorage.setItem('wind.seasons.mix.v1',JSON.stringify({mute:%s}));
+        localStorage.setItem('wind.seasons.dev.v2',%s);
+        }"""%("true" if variant else "false",json.dumps(json.dumps(file))))
+        page.goto(url)
+        ready()
+    def check():
+        assert not errors,errors
+    def ev(code):
+        check()
+        return page.evaluate(code)
+    def step(n=1):
+        ev(f"stepFrames({n})")
+        check()
+    def ready():
+        page.wait_for_function('window.__windDebug?.().ready',polling=50,timeout=90000)
+        step(2)
+    press=page.keyboard.press
+    def shoot(label):
+        step(2)
+        page.screenshot(path=out/(label+str(variant)+'.jpg'),quality=88)
+    def saved():
+        return json.loads(ev("localStorage.getItem('wind.seasons.dev.v2')"))
+    def travel():
+        for _ in range(100):
+            if not ev("!!transition"):break
+            step(10)
+            if ev("!!transition"):page.wait_for_timeout(70)
+        assert not ev("!!transition")
+        step(2)
+    def follow():
+        press("j")
+        page.locator("#mainGoal").dispatch_event("click")
+        assert ev("!!s.guide"),ev("Seven.goal(s)")
+        for _ in range(15):
+            if ev("nearby()?.id===s.guide && Guide.resolve(s.guide,s).area===s.area"):break
+            press("g")
+            for _ in range(80):
+                step(12)
+                if ev("!following && !transition"):break
+            check()
+        assert ev("nearby()?.id===s.guide"),ev("[s.area,s.x,s.guide,nearby()?.id]")
+    def enter():
+        follow()
+        press("e")
+        step(2)
+        assert ev("!!Director.active"),ev("[s.area,s.x,s.guide,nearby()?.id,s.thread.done]")
+    def beat():
+        return ev("""()=>{const a=Director.active; if(!a)return null;
+          const b=a.beat;return [a.item?.id,b.art,b.key,b.target,a.index,!!a.menu]}""")
+    frames=0
+    def film(n):
+        nonlocal frames
+        for _ in range(n):
+            step(3)
+            page.screenshot(path=out/f'clip{stage}-{frames:04}.jpg',quality=86)
+            frames+=1
+    def play(choices,shots):
+        for _ in range(120):
+            state=beat()
+            if not state or state[-1]:return
+            node,art,field,target,i,_=state
+            if field:
+                index=choices.get(field,0)
+                page.locator("#beats button").nth(index).dispatch_event("click")
+            if target is not None:
+                if variant:
+                    page.locator("#beats button").nth(2).dispatch_event("click")
+                else:
+                    for _ in range(18):
+                        delta=ev("Director.active.beat.target-Director.active.position")
+                        if abs(delta)<.046:break
+                        press("ArrowRight" if delta>0 else "ArrowLeft")
+            step(2)
+            if not variant and stage==1 and node.startswith(("S4","S5")) and art in ("window","together","ticket","pass","laugh"):
+                film(7)
+            if (art in shots or field in shots):
+                name=shots.pop(field if field in shots else art)
+                step(14)
+                shoot(name)
+            if ev("document.querySelector('#beatConfirm').disabled"):step(24)
+            if variant:page.locator("#beatConfirm").dispatch_event("click")
+            else:press("e")
+            check()
+        raise AssertionError(beat())
+    def checkpoint(n):
+        data=saved()
+        print(names[n],variant,data["area"],data["thread"]["done"],data["thread"]["choices"],flush=True)
+        (out/f'{names[n]}{variant}.json').write_text(json.dumps(data))
+        check()
+    def nextday():
+        assert beat()[-1]
+        press("e")
+        travel()
+    def coast(n,expected):
+        press('m')
+        press(str(n))
+        travel()
+        assert ev("s.area")==expected,ev("[s.area,s.thread]")
+    if stage==1:
+        load(dict(version=4,area="peak",x=1100,together=True,story=["meet","summit","beacon"],found=["peak"],cards=["樱花道路"]))
+        assert ev("s.area==='road' && s.found.includes('peak') && s.thread.done.join()==='S1'")
+        press("m")
+        press("3")
+        assert ev("mapping && s.area==='road'")
+        press("Escape")
+        for name in ["S2","S3","S4-bridge","S4","S5-ticket","S5"]:
+            enter()
+            assert beat()[0]==name,beat()
+            play(dict(window=variant,mountain=variant,berry=variant*2),
+                 dict(summit="mountain",cake="cake",child="child",window="window",together="arms",**{"pass":"boat"}))
+            if name=="S3":nextday()
+        nextday()
+        assert ev("s.thread.day===3 && s.area==='summer'")
+        if not variant:film(10)
+        shoot("arrive")
+        checkpoint(1)
+    else:load(json.loads((out/f'{names[stage-1]}{variant}.json').read_text()))
+    # ADD_PHASE
+    page.close()
+with session() as (browser,url):
+    for variant in map(int,os.getenv("SEVEN_PATHS","01")):run(browser,url,variant)

@@ -26,6 +26,7 @@ const Circuit = (() => {
   };
   function destination(area,s) {
     const [, ,id]=stops[area];
+    if (s.thread?.done && !Seven.open(s,area)) return {area,action:"待赴约"};
     if (!s.found.includes(area))
       return {id,area,action:"指路"};
     if (s.area===area)
