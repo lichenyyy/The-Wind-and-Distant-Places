@@ -62,6 +62,7 @@ const Seven = (() => {
       }
       t.dates=extras.filter(p=>has(s,p.after) && Array.isArray(old.dates) && old.dates.includes(p.id)).map(p=>p.id);
       if(Tale.validPhoto(old.face)) t.face=old.face;
+      t.backup=old.backup===true;
       t.firstStep=old.firstStep===true;
       t.beat=Number.isInteger(old.beat) && old.beat>=0 && old.beat<200 ? old.beat : 0;
       t.active=typeof old.active==="string" && old.active===current(s)?.id ? old.active : "";

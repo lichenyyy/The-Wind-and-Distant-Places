@@ -1600,3 +1600,4 @@ nav #skySwitch[aria-pressed=true] {color:#fff1c3;background:#176760ed;border-col
  #beatLine {font-size:2.06cqw}
  #beats,#beatHead,#beatWho {font-size:1.85cqw}
 }
+#takeHand {position:absolute;pointer-events:auto;right:3%;top:24%;border-radius:2em;padding:.7em 1.3em;background:#233f53cf;font-size:1.62cqw}

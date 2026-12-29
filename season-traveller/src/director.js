@@ -95,6 +95,7 @@ const Director = (() => {
       if(b.poem && !s.poems.includes(b.poem)) s.poems.push(b.poem);
       save();
     }
+    if(b.borrow&&!f.values.private) SpringSound.drops();
     if(b.sound==="water") SpringSound.drops();
     else if(b.sound) SpringSound.foley(b.sound);
     render();
@@ -149,6 +150,8 @@ const Director = (() => {
     const t=s.thread;
     for(const b of f.beats) if(b.key) t.choices[b.key]=f.values[b.key]??b.start??0;
     Seven.complete(s,id);
+    if(id==="W4"&&!t.choices.lean) s.holding=true;
+    if(id==="W6" && !t.backup) backup(".mountain");
     if (s.guide===f.item.spot) Guide.select(s);
     const card=Shores.cards.find(p=>p.id===f.item.spot);
     if(card&&!s.cards.includes(card.name)) s.cards.push(card.name);
@@ -168,6 +171,11 @@ const Director = (() => {
     const label=day===2?"明早去开张":day===4?"明早赴约":"明早一起登山";
     menu("约好了","也可以先散步，等准备好了再从手账出发。",[
       [label,()=>{
+        if(day===7 && !backup(".mountain")) {
+          close();
+          notify("存储不足，请在暂停菜单导出登山前旅程。");
+          return;
+        }
         close();
         if(day===2) travel({to:"creek",y:236,day});
         else {t.day=day;delete t.tomorrow;save();notify(Seven.goal(s));}

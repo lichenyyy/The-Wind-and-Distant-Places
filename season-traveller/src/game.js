@@ -129,6 +129,14 @@ function save() {
     $("saveWarning").hidden = false;
   }
 }
+function backup(slot) {
+  try {
+    localStorage.setItem(K+slot,Luggage.serialize(s));
+    if(slot===".mountain")s.thread.backup=true;
+    return true;
+  } catch { $("saveWarning").hidden=false;return false; }
+}
+$("takeHand").onclick=()=>{s.holding=!s.holding;};
 function quality(v) {
   s.quality = v === "high" ? "high" : "low";
   c.width = s.quality === "high" ? 1920 : 1280;
@@ -978,6 +986,7 @@ function lakeSound() {
     ["summer", "shoal", "ferry", "mill", "creek", "grotto", "onsen", "reef", "falls"].includes(s.area);
 }
 function setPhoto(v) {
+  if(v) s.holding=false;
   photoMode = v;
   if (!v) framing.close();
   panels();
@@ -1587,6 +1596,12 @@ function tick(now) {
     save();
   }
   const spot = nearby();
+  const reach=s.together && Seven.has(s,"W4") && !s.thread.choices.lean &&
+    !transition && !visit && motion.speed<170 && Math.abs(s.x-s.wait.x)<72;
+  if(!reach) s.holding=false;
+  setHidden($("takeHand"),!reach);
+  const handText=s.holding?"松手":"牵手";
+  if($("takeHand").textContent!==handText) $("takeHand").textContent=handText;
   const label = Director.nearbyStory(spot)?.name ?? (spot?.id==="letter" && Seven.has(s,"A3")?"读手账里的抄页":spot?.label ?? "记录明信片");
   if ($("action").textContent !== label) $("action").textContent = label;
   const recorded = !spot && (!near || s.cards.includes(near.name));

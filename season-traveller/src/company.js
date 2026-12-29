@@ -43,6 +43,7 @@ const Company = (() => {
     s.wait = { area: s.area, x: walker.x };
   }
   function follow(s, v, dt, leader, x, animal) {
+    const spacing=s.holding?40:s.thread?.done?.includes("W2")?45:s.thread?.done?.includes("A3")?48:50;
     const diff = x - walker.x;
     const [first, last] = Chapter.bounds(s.area);
     // Hold the side we were on when the whistle sounded. Let the leader

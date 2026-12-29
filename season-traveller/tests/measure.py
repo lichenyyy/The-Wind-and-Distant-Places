@@ -36,6 +36,7 @@ with session() as (browser, url):
         assert page.evaluate('document.querySelector("canvas").height') == h
         result = {'height':h, 'ready_ms':page.evaluate(
             "Math.round(performance.getEntriesByName('spring-ready')[0]?.startTime ?? performance.now())")}
+        result['decoded_mib']=page.evaluate("Math.round(Object.values(art).reduce((a,im)=>a+im.width*im.height*4,0)/104857.6)/10")
         page.keyboard.press('Enter')
         result['prologue'] = page.evaluate(MEASURE, 7100)
         page.keyboard.press('f')
@@ -54,7 +55,7 @@ with session() as (browser, url):
         if os.getenv("WIND_ROAD_ONLY") == "1":
             continue
         # Repeat the run at a representative foreground-heavy point on each
-        # shore. Restore the player via the same v4 migration as a normal load.
+        # shore. Restore the player via a v5 journey with every port open.
         skies = os.getenv("WIND_SKIES") == "1"
         areas = ["ferry", "shoal", "mill", "winter", "creek", "grotto", "terrace", "onsen",
                  "glasshouse", "reef", "fair", "falls"]
@@ -63,7 +64,7 @@ with session() as (browser, url):
         for area in areas:
             page = browser.new_page(viewport={'width':w,'height':h})
             page.on('pageerror',lambda e:errors.append(str(e)))
-            entry = dict(version=4, area=area, x=205, quality=quality,
+            entry = dict(version=5, thread=dict(day=7,done="S1 S2 S3 S4 S5 H1 H2 H3 H4 H5 A1 A2 A3 A4 A5 W1 W2 W3 W4 W5 W6".split()), area=area, x=205, quality=quality,
                          together=True, story=["meet"], skies=skies)
             page.add_init_script("localStorage.setItem('wind.seasons.dev.v2',JSON.stringify("
                                  + json.dumps(entry) + "))")

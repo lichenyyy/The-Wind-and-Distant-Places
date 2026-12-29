@@ -1,5 +1,11 @@
 # 四季旅人 · 运行与验收
 
+## 2026-12-29 · 0.18.0 · B4 雪岭的第一排
+
+src/winter.js、story-art.js、director.js、game.js 与 luggage.js。Chromium 两种借景选择、两次完整环湖往返，灯街和温泉登山均抵达山屋。对照 docs/seven/lampStreet0.jpg 与 lampStreet1.jpg。
+
+在游戏目录运行 `python tests/seven.py 1 4`。使用 Chromium、实际场景与游戏输入，控制时钟仅用于复现动作。截图和剪辑见 docs/seven。
+
 ## 2026-12-29 · 0.17.0 · B3 第五天的十二张卡
 
 src/autumn.js、story-art.js、company.js、director.js、seven.js 与 tests/seven.py。Chromium 两条路线分别先读 04、11，改读 09 未覆盖首选，R2–R5 及秋→夏→春→夏→秋→冬通过。实拍 docs/seven/before0.jpg、after0.jpg。

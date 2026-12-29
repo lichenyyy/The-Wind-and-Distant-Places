@@ -41,6 +41,11 @@ const Luggage = (() => {
       controls.hidden = true;
       confirm.disabled = false;
       try {
+        for(const [id,slot] of [["restorePeak",".mountain"],["restoreSolo",".alone"]]){
+          const copy=localStorage.getItem(key+slot);
+          el(id).hidden=!copy;
+          el(id).onclick=()=>present(copy);
+        }
         el("undoTravel").hidden = !localStorage.getItem(previous);
       } catch {
         el("undoTravel").hidden = true;

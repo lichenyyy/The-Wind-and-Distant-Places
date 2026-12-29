@@ -806,6 +806,17 @@ const Spring = (() => {
       s.clean || s.print,
       s,
     );
+    if(s.holding&&s.together&&!v&&!s.clean&&!s.print&&motion&&motion.speed<170){
+      const a=s.x-cam,b=s.wait.x-cam,d=Math.abs(b-a),sign=Math.sign(b-a);
+      if(d>30&&d<64){
+        const y=534+2*Math.sin(4*t);
+        g.save();g.globalAlpha=Math.min(1,(d-30)/9,(64-d)/16);
+        g.lineCap="round";g.lineWidth=6;g.strokeStyle="#e4ad81";
+        g.beginPath();g.moveTo(a+sign*9,y-10);g.lineTo((a+b)/2,y+5);
+        g.lineTo(b-sign*9,y-14);g.stroke();
+        g.fillStyle="#ffd397";g.beginPath();g.ellipse((a+b)/2,y+5,5,4,0,0,7);g.fill();g.restore();
+      }
+    }
     if (s.area === "creek") g.translate(0,-36);
     if (main)
       for (const [name, x, base, w, h, flip] of garden)

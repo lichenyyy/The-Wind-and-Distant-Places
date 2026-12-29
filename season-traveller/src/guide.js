@@ -62,12 +62,14 @@ const Guide = (() => {
   // Crossing the fade costs about the same time as running 200 units.
   // Propagate minimum remaining costs backward once per chosen destination.
   const crossing=200;
-  let cached, costs;
-  function distances(target) {
-    if (cached===target) return costs;
+  let cached, costs, access;
+  function distances(target,s) {
+    const open=s.thread?.done ? Seven.limit(s)+Number(Seven.open(s,"peak")) : 4;
+    if (cached===target && access===open) return costs;
+    access=open;
     cached=target;
     costs=new Map();
-    const gates=Chapter.gates;
+    const gates=Chapter.gates.filter(g=>!s.thread?.done||Seven.open(s,g.to));
     for (const a of gates)
       costs.set(a,a.to===target.area?crossing+Math.abs(a.y-target.x):Infinity);
     for (let n=0;n<gates.length;n++) {
@@ -89,7 +91,7 @@ const Guide = (() => {
   function next(s) {
     const target=resolve(s.guide,s);
     if (!target) return;
-    const cost=distances(target);
+    const cost=distances(target,s);
     let best=s.area===target.area?Math.abs(s.x-target.x):Infinity;
     let step=target;
     for (const gate of Chapter.gates) {
