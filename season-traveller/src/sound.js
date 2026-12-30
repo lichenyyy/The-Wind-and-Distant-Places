@@ -548,6 +548,20 @@ const SpringSound = (() => {
   }
   return {
     prepare,
+    cup(reply) {
+      if (!bus || settings.mute || !settings.effects || paused || document.hidden) return;
+      const at=context.currentTime;
+      // The crockery rings for a moment. The canvas muffles the two replies.
+      for(const [hz,volume] of [[824,.071],[1753,.036],[2870,.014]]) {
+        const osc=context.createOscillator(), gain=context.createGain();
+        osc.frequency.value=reply ? hz*.76 : hz;
+        gain.gain.setValueAtTime(.0001,at);
+        gain.gain.linearRampToValueAtTime(reply ? volume*.7 : volume,at+.003);
+        gain.gain.exponentialRampToValueAtTime(.0001,at+(reply ? .086 : .17));
+        osc.connect(gain).connect(bus);
+        osc.start(at);osc.stop(at+.18);
+      }
+    },
     drops() {
       if (!bus || settings.mute || !settings.effects) return;
       for (const delay of [0,.31]) {

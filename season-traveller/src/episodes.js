@@ -147,7 +147,18 @@ const Script = (() => {
     say("laugh","寻枝","你明明也带了帽子。怎么又笑着塞回去了？")
   ],"H5");
   Seven.add("R3","blue","加演一场",()=>[
-    ...[1,2,3].map(n=>act("sailcloth","咚。帆后回了两下。","敲第"+n+"下",{sound:"paper"})),
-    say("eyes","阿澈","帆掉了！演员表里最高的那个，手还没洗哪。")
+    act("cupShow","洞口多了一只空杯。帆后面，谁的鞋尖露出来了？","轻敲杯沿"),
+    act("cupShow","帆后回了两下。","再敲一下",{knock:1,pause:.77}),
+    act("cupShow","又是两下。最右边那双鞋，悄悄往里挪了挪。","敲第三下",{knock:2,pause:.9}),
+    say("cupShow","阿澈","帆掉了！演员表里最高的那个，手还没洗哪。",{knock:3,pause:1.6}),
+    ...islandCredits()
   ],"H5");
+}
+
+// The same piece of paper hangs in the cave after the encore, even in older saves.
+function islandCredits() {
+  return [
+    Script.move("castList","阿澈把最后一行写得比主演还大。夏栖借了支铅笔。","沿晾衣绳画过去",.85,{start:.15}),
+    Script.act("castList","夏栖　这下齐了。谁晾的谁收啊。","把演员表挂回洞口",{hung:true,sound:"paper"})
+  ];
 }

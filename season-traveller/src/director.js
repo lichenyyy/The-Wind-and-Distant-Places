@@ -15,6 +15,7 @@ const Director = (() => {
   }
   function nearbyStory(spot) {
     if (!spot || spot.kind==="path" || !Seven.has(s,"S1")) return;
+    if(spot.resident) return spot;
     if(Tale.solo(s.thread))return Finale.solo(spot.id);
     const next=Seven.current(s);
     if (next?.id && next.spot===spot.id && !s.thread.tomorrow &&
@@ -62,7 +63,7 @@ const Director = (() => {
   function start(item,read=false) {
     const t=s.thread;
     const ending=/^F[1-4]$/.test(item.id);
-    if(item.solo)read=true;
+    if(item.solo || item.resident)read=true;
     if(item===Autumn.revisit && !read) {
       return menu("柿子坡的树荫","梯子靠在树旁，长凳上还空着半个位置。",[
         [item.name,()=>start(item,true)],
@@ -85,8 +86,8 @@ const Director = (() => {
       ]);
       return;
     }
-    prepare((read&&!item.solo?"同行旧页　·　":"")+item.name);
-    for(const n of ["childhood","view-shiyu","dawn","packing"]) loadArt(n,true);
+    prepare((read&&!item.solo&&!item.resident?"同行旧页　·　":"")+item.name);
+    if(!item.resident) for(const n of ["childhood","view-shiyu","dawn","packing"]) loadArt(n,true);
     live.item=item;
     live.locked=ending&&!read;
     if(ending)for(const key of ["quay","autumn","mill","ridge"])loadArt(key,true);
@@ -141,6 +142,7 @@ const Director = (() => {
       if(b.poem && !s.poems.includes(b.poem)) s.poems.push(b.poem);
       save();
     }
+    if(b.knock) SpringSound.cup(false);
     if(b.borrow&&!f.values.private) SpringSound.drops();
     if(b.sound==="water") SpringSound.drops();
     else if(b.sound) SpringSound.foley(b.sound);
@@ -341,6 +343,9 @@ const Director = (() => {
   function paint(dt) {
     const f=live;
     if(!reducedMotion.matches && dt>0)Sandbar.sound(f.beat,f.values,f.age,f.age+dt);
+    // Clock the replies with the sail. Exiting or pausing never leaves a pending timer.
+    if(f.beat.knock) for(const at of [.34,.55])
+      if(f.age<at && f.age+dt>=at) SpringSound.cup(true);
     f.age+=dt;
     f.phase+=dt;
     if(f.beat.credits && f.age>6.5)return finish();

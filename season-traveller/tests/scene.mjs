@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
-const sources = ["tale","traveller","journey","shores","rubbings","relay","lantern","birds","finds","wildlife","wind","fish","seven","chapter","guide","company","atlas","circuit","skies","weather","shore-life","moments","paths","sandbar","spring"];
+const sources = ["tale","traveller","journey","shores","rubbings","relay","lantern","birds","finds","wildlife","wind","fish","seven","chapter","guide","company","atlas","circuit","skies","weather","shore-life","moments","paths","sandbar","neighbors","spring"];
 const code = sources.map(n =>
   readFileSync(new URL("../src/" + n + ".js", import.meta.url), "utf8")
 ).join("\n");

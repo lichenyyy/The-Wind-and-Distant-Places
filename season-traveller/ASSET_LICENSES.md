@@ -277,3 +277,7 @@ docs/views/portraits/ 中四张图取自项目内摄影模式的 PNG 导出，�
 ### 2026-12-30 · 流萤沙洲
 
 鞋、绳结、脚印、水线、手电光、眼神和袖口用 Canvas 2D 绘制。手势和人物沿用 packing、crew、view-shiyu，倒影沿用 shoal 水面。引萤和落水声分别复用项目的 Moments、SpringSound。未增加运行素材。docs/seven/sandbar.mp4 为 Chromium 中的无声录屏，使用测试时钟逐帧采集。
+
+### 2026-12-31 · 红梯与加演
+
+秋禾、时屿和握笔动作分别取自已登记的 couriers、crew 与 packing。秋禾父亲、看戏的孩子、红梯、演员表和杯子由项目 Canvas 代码绘制。敲杯和帆后应答为本地 Web Audio 合成的敲击音效。实拍出自 Chromium，使用原有步道和配乐。

@@ -1,6 +1,6 @@
 "use strict";
 const StoryArt=(()=>{
-  const painters=[];
+  const painters=[Neighbors.paint];
   function draw(g,f,art,s,still) {
     const b=f.beat,kind=b.art,v=f.values,pos=f.position;
     const t=still?0:f.phase,u=still?1:Journey.ease(f.age/1.25);

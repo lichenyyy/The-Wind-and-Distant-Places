@@ -764,12 +764,8 @@ const Spring = (() => {
       g.fillStyle="#ffafa9";g.beginPath();g.ellipse(8,31,12,6,.8,0,7);g.fill();
       g.restore();
     }
-    if(s.area==="grotto"&&s.thread?.dates?.includes("R3")){
-      g.save();g.translate(943-cam,391);g.rotate(-.08);
-      g.fillStyle="#ffe7af";g.fillRect(-63,-38,126,76);
-      g.textAlign="center";g.fillStyle="#743723";g.font="17px serif";
-      g.fillText("演 员 表",0,-9);g.fillText("寻枝 · 时屿",0,20);g.restore();
-    }
+    if((s.area==="grotto" || s.area==="terrace") && !s.print)
+      Neighbors.world(g,cam,s,s.still?0:t);
     g.save();
     g.globalAlpha = 1 - (v?.zoom || 0);
     Paths.signs(g, cam, s, v?.spot.kind === "rail");

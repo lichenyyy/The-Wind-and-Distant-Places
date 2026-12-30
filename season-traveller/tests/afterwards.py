@@ -89,6 +89,34 @@ with session() as (browser,url):
         press("c")
         intact()
         print("PASS revisit",spot,ev("s.area"))
+    # Old completed saves with R3 already have the bill. These encounters
+    # work without a travelling partner and must leave the letter untouched.
+    for origin,prop in [("sundial","sunLadder"),("blue","playbill")]:
+        nearby(origin)
+        assert ev("visit?.spot.id")==origin
+        step(32)
+        press("Escape")
+        step(25)
+        assert ev("!visit")
+        p.keyboard.down("d")
+        for _ in range(36):
+            step(2)
+            if ev("nearby()?.id")==prop:break
+        p.keyboard.up("d")
+        step(12)
+        assert ev("nearby()?.id")==prop,ev("[s.area,s.x,nearby()?.id]")
+        press("e")
+        step(3)
+        assert ev("Director.active?.read && Director.active.item.id")==prop
+        for _ in range(5):
+            if ev("!Director.active"):break
+            if ev("Director.active.beat.target!=null"):
+                p.locator("#beats button").nth(2).dispatch_event("click")
+            step(18)
+            press("e")
+        step(4)
+        intact()
+        print("PASS resident",prop,"after credits")
     nearby("station")
     step(31)
     assert ev("!s.together && !Tale.canJoin(s) && visit?.seq!=='meet'")

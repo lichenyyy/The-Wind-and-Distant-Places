@@ -1,5 +1,29 @@
 # 四季旅人 · 运行与验收
 
+## 2026-12-31 · 0.19.3 · 红梯和演员表
+
+Chromium 156 实测。单文件为 45,857,357 字节，包含 74 个资源。此轮聚焦居民回访。全七日路线和春谷性能基线见下方 0.19.2，0.19.3 未重跑所有历史测试。
+
+```sh
+npm run build
+node tests/score.mjs
+node tests/scene.mjs
+node tests/seven-state.mjs
+WIND_BATCH=1 python tests/seven.py 3
+WIND_FILM=1 npm run test:neighbors
+WIND_BATCH=1 WIND_ROOT=dist WIND_OFFLINE=1 npm run test:neighbors
+WIND_ROOT=dist python tests/portable.py 路径/Four-Seasons-0.19.3.zip
+WIND_BATCH=1 WIND_ROOT=dist WIND_OFFLINE=1 python tests/afterwards.py
+```
+
+运行第三段需保留第二段生成的 seven/summer0.json 和 summer1.json。实测两条路线经交卡、挑照片、夏屿加演、回春、再经夏秋到达第六天。断网运行沿用缓存一个 index.html 后再断开的方案。核对 ZIP 内游戏与构建产物相同，从游戏菜单载入第四天和三份第六天存档，复查同行备份与空间不足时的导出。
+
+居民专测从第六天步道存档开始，键盘操作走至红梯，测试中途退出、重新进入、推梯、等候和摊手，确认未更改剧情进度。再向东检查秋禾的聊天、回信入口，以及「寻找梯边的刻痕」。蓝潮洞检查三次单击各配两次回应，第三次落帆，画袜子后刷新再翻看演员表，R3 只记一次。分别以 1280×720 和 844×390 横屏视口实测。小屏使用 1080p 画布、静音、减少动态，行走用键盘，近景操作用触屏，另见 0.19.2 的全单指路线。
+
+断网单文件读取已完成 R3 的 0.19.2 通关档 seven/final0.json。先重看 A3、W2、F3、F4，走过冬灯、栗子纸袋、沙洲和温室，再沿梯田步道找到红梯，从洞口向东找到演员表。完成两个居民互动后逐字段比对剧情和家书照片，均无变化。乘车回到春谷，临湖站台可正常停留。
+
+[实拍回访视频](seven/neighbors.mp4) 共 310 帧。设置 WIND_FILM=1，按 15 Hz 采集 terrace 148 帧与 grotto 162 帧。使用无声录屏，未包含终章。
+
 ## 2026-12-31 · 0.19.2 · 合并后的七天
 
 本版把 92cefa8 的沙洲、观景、梯边刻痕和小屏接续并入灯塔更新。保留 d1808b0 原稿、版本 5 存档和 F4 原有的节点编号。单文件内嵌 74 个资源，共 45,839,271 字节。

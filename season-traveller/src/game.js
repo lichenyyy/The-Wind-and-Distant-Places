@@ -959,7 +959,7 @@ function picture() {
 
 function nearby() {
   const spot = Chapter.nearest(s);
-  if (!spot) return;
+  if (!spot) return Neighbors.nearby(s);
   if (spot.id === "platform" || spot.id === "post" || spot.kind === "rail") {
     if (!art.stop || (spot.kind === "rail" && !art.railcar)) return;
   } else if (spot.kind === "seat" && !art.seat) return;
