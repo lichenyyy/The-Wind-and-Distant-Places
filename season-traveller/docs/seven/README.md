@@ -4,10 +4,12 @@
 
 第一次玩建议从春谷的花店出发。和时屿重逢后，按 C 邀请他同行。山坡上看完原有对白，按 Esc 收起地图，再按 E 跟他比一比身高。按 J 可以找到下一处约会。想晚些出发时，选「再逛一会儿」。
 
+第四天在流萤沙洲脱鞋后，可以向前走几步再回头，或者轻点时屿。想自己发现接下来会发生什么，可以先跳过这段 [沙洲两种走法的实录](sandbar.mp4)。关掉手电后等萤火飞起来，再沿沙洲走到数星星的地方。
+
 | 旅程 | 实拍与可以尝试的事 |
 | --- | --- |
 | B1 春谷 | [23 秒实录](spring.mp4) · [蜗牛站](window0.jpg) · [白帆巷](window1.jpg) · [两个人举框](arms0.jpg) |
-| B2 夏屿 | [月亮版纸窗](display0.jpg) · [帽子版纸窗](display1.jpg) · [时屿的留影](smile1.jpg) · [沙洲回头](turn0.jpg) · [领路](lead0.jpg) |
+| B2 夏屿 | [月亮版纸窗](display0.jpg) · [帽子版纸窗](display1.jpg) · [时屿的留影](smile1.jpg) · [沙洲回头](turn0.jpg) · [鞋带](shoes0.jpg) · [领路](lead0.jpg) |
 | B3 秋穗原 | [递出之前](before0.jpg) · [接到之后](after0.jpg) · [预览 04](cards0.jpg) · [预览 11](cards1.jpg) · [练习纸](draft0.jpg) |
 | B4 冬灯岭 | [两种灯样之一](lampStreet0.jpg) · [另一种灯样](lampStreet1.jpg) · [日出](summitTogether0.jpg) · [冬日题诗](winterPoem1.jpg) |
 | 四岸第一视角 | 同行时在观景处按 V，慢慢向右看。[夏屿 720p](glance-summer.jpg) · [冬灯岭 1080p](glance-winter.jpg) |

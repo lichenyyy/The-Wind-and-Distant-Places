@@ -125,9 +125,9 @@ const Script = (() => {
   ]);
   Seven.add("H5-water","firefly","去流萤沙洲走近路",()=>[
     pick("sand","脱掉鞋。水才刚到脚背。","wet",["踩进水里","沿着干沙走"]),
-    act("sand","","看看他",{trail:true}),
-    pick("shoes","他把你的鞋带系成提手，自己的鞋却掉了一只。","chase",["追两步","在这里等它"]),
-    say("shoes","寻枝",v=>v.chase?"搁浅在脚边啦。":"捞到了！",{land:true}),
+    act("sand","你的鞋带松了。时屿把两根鞋带交叉，系成了提手。","看看他的鞋",{trail:true,pause:1.4}),
+    pick("shoes","扑通。掉进水里的，倒是他自己的鞋。","chase",["追两步","在这里等它"],{pause:.85}),
+    say("shoes","寻枝",v=>v.chase?"搁浅在脚边啦。":"捞到了！",{land:true,pause:1.5}),
     act("flies","第一点萤火从草间升起。","关掉手电，引萤"),poem("summer")
   ]);
   Seven.add("H5","stars","数一数水里的星星",()=>[

@@ -42,7 +42,11 @@ const Seven = (() => {
     return "第"+("〇一二三四五六七"[t.day]||"一")+"天　"+(s.story.includes("meet")&&!s.together?"按 C 邀时屿同行 · ":"")+next.name;
   }
   function restore(s,a) {
-    const t=s.thread,old=a.thread||{},fresh=a.version===5;
+    const t=s.thread,fresh=a.version===5;
+    // A first launch and a reload during the opening must serialize the
+    // same day-one fields. Only v5 can supply their saved values.
+    const old=fresh && a.thread || {};
+    s.holding=false;
     t.done=[]; t.choices={}; t.sections=[]; t.dates=[]; t.pages=[]; t.signs=[];
     if (Tale.solo(t)) {
       const silent=fresh && old.ending==="silent" && old.active==="F4";
@@ -59,31 +63,29 @@ const Seven = (() => {
         }
       }
     }
-    if (fresh) {
-      const next=order[t.done.length];
-      t.sections=chapters.filter(p=>p.id.includes("-") && p.id.split("-")[0]===next &&
-        Array.isArray(old.sections) && old.sections.includes(p.id)).map(p=>p.id);
-      for (const [k,v] of Object.entries(old.choices||{})) {
-        if (/^[a-zA-Z][a-zA-Z0-9]{0,25}$/.test(k) && Number.isInteger(v) && v>=0 && v<12) t.choices[k]=v;
-      }
-      t.dates=extras.filter(p=>has(s,p.after) && Array.isArray(old.dates) && old.dates.includes(p.id)).map(p=>p.id);
-      if(Tale.validPhoto(old.face)) t.face=old.face;
-      else if(Tale.validPhoto(old.letter?.photo))t.face=old.letter.photo;
-      t.backup=typeof old.backup==="string" && /^[a-z0-9-]{6,40}$/.test(old.backup) ? old.backup : null;
-      t.soloStepSaved=Tale.solo(t) && old.soloStepSaved===true;
-      if(!Tale.solo(t))t.firstStep=false;
-      t.accepted=old.accepted===true && has(s,"W6");
-      t.requested=old.requested===true && t.accepted;
-      t.touched=old.touched===true && t.requested;
-      t.part=has(s,"F2")&&Number.isInteger(old.part)?Math.max(0,Math.min(9,old.part)):0;
-      if(has(s,"F2")&&!has(s,"F3")) t.view="shiyu";
-      if(has(s,"F3")&&old.letter?.status==="carried") t.letter.status="carried";
-      t.beat=Number.isInteger(old.beat) && old.beat>=0 && old.beat<200 ? old.beat : 0;
-      t.active=typeof old.active==="string" && old.active===current(s)?.id ? old.active : "";
-      if (!t.active) t.beat=0;
-      t.handOver=t.active==="A3" && t.beat>0;
-      t.migrated=old.migrated===true;
+    const next=order[t.done.length];
+    t.sections=chapters.filter(p=>p.id.includes("-") && p.id.split("-")[0]===next &&
+      Array.isArray(old.sections) && old.sections.includes(p.id)).map(p=>p.id);
+    for (const [k,v] of Object.entries(old.choices||{})) {
+      if (/^[a-zA-Z][a-zA-Z0-9]{0,25}$/.test(k) && Number.isInteger(v) && v>=0 && v<12) t.choices[k]=v;
     }
+    t.dates=extras.filter(p=>has(s,p.after) && Array.isArray(old.dates) && old.dates.includes(p.id)).map(p=>p.id);
+    if(Tale.validPhoto(old.face)) t.face=old.face;
+    else if(Tale.validPhoto(old.letter?.photo))t.face=old.letter.photo;
+    t.backup=typeof old.backup==="string" && /^[a-z0-9-]{6,40}$/.test(old.backup) ? old.backup : null;
+    t.soloStepSaved=Tale.solo(t) && old.soloStepSaved===true;
+    if(!Tale.solo(t))t.firstStep=false;
+    t.accepted=old.accepted===true && has(s,"W6");
+    t.requested=old.requested===true && t.accepted;
+    t.touched=old.touched===true && t.requested;
+    t.part=has(s,"F2")&&Number.isInteger(old.part)?Math.max(0,Math.min(9,old.part)):0;
+    if(has(s,"F2")&&!has(s,"F3")) t.view="shiyu";
+    if(has(s,"F3")&&old.letter?.status==="carried") t.letter.status="carried";
+    t.beat=Number.isInteger(old.beat) && old.beat>=0 && old.beat<200 ? old.beat : 0;
+    t.active=typeof old.active==="string" && old.active===current(s)?.id ? old.active : "";
+    if (!t.active) t.beat=0;
+    t.handOver=t.active==="A3" && t.beat>0;
+    t.migrated=old.migrated===true;
     for (const [id,day] of Object.entries(milestones)) {
       if (!has(s,id)) continue;
       if (!Tale.solo(t) && old.day<day && t.done.at(-1)===id) t.tomorrow=day;

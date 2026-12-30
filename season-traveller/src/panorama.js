@@ -53,12 +53,12 @@ const Panorama = (() => {
 
   function step(view, dt, still) {
     view.time += dt;
-    // The glance begins only once the camera has found his face.
-    if(view.angle>.63) view.lookTime=(view.lookTime||0)+dt;
-    else if(view.angle<.39) view.lookTime=0;
     view.angle = still
       ? view.target
       : view.angle + (view.target - view.angle) * (1 - Math.exp(-7 * dt));
+    // Searching hides him. Don't spend the brief glance while he's off screen.
+    if(!view.companion || view.search || view.angle<.47) view.lookTime=0;
+    else if(view.angle>.69) view.lookTime=(view.lookTime||0)+dt;
   }
 
   function ripples(ctx, view) {
@@ -174,7 +174,7 @@ const Panorama = (() => {
     return {left, top, scale};
   }
 
-  function paint(ctx, view, still, backdrop) {
+  function paint(ctx, view, still, backdrop, photo=false) {
     const {width,height}=ctx.canvas;
     const shore=views[view.spot].shore;
     const {left,top,scale}=layout(ctx.canvas,view);
@@ -198,11 +198,13 @@ const Panorama = (() => {
     if (view.companion && !view.search) {
       const image = view.companion;
       const season=Shores.ports.indexOf(Shores.port(views[view.spot].asset));
-      const stay=still?(view.angle>.63?1:0):view.lookTime||0;
+      const stay=still?(view.angle>.69?1:0):view.lookTime||0;
       const ease=x=>Journey.ease(clamp(x,0,1));
-      const meet=ease((stay-.17)/.65);
+      const meet=ease((stay-.21)/.76);
       const come=season===3?meet:0;
-      const glance=season===1?ease((stay-.28)/.26)*(1-ease((stay-1.26)/.45)):0;
+      const look=ease((stay-.16)/.23)*ease((view.angle-.50)/.19);
+      const glance=season===1?look*(1-ease((stay-1.32)/.35)):0;
+      const gaze=season>=2?look:glance;
       const smile=season===2?meet:0;
       const portraitHeight = height * (.88+.075*come);
       const portraitWidth = portraitHeight * image.naturalWidth / image.naturalHeight;
@@ -213,30 +215,10 @@ const Panorama = (() => {
       ctx.translate(x,y-height*(.038*come+.008*smile));
       ctx.scale(portraitWidth/image.naturalWidth,portraitHeight/image.naturalHeight);
       ctx.translate(225,480);
-      ctx.rotate(.023*glance-.03*smile+.041*come);
+      ctx.rotate(.045*glance-.037*smile+.041*come);
       ctx.translate(-225,-480);
       ctx.drawImage(image,0,0);
-      if(glance>0) {
-        // Move just the iris, clipped at the lower and upper lids.
-        ctx.save();ctx.globalAlpha=glance;
-        ctx.beginPath();ctx.moveTo(115,156);ctx.quadraticCurveTo(124,152,135,160);
-        ctx.lineTo(116,170);ctx.closePath();ctx.clip();
-        ctx.fillStyle="#f9e1cb";ctx.fillRect(114,154,24,17);
-        const px=119+5*glance;
-        ctx.fillStyle="#603518";ctx.beginPath();ctx.ellipse(px,161,4.6,8,0,0,7);ctx.fill();
-        ctx.fillStyle="#231716";ctx.beginPath();ctx.ellipse(px,160,2.6,5,0,0,7);ctx.fill();
-        ctx.fillStyle="#ffefd3";ctx.fillRect(px-2,158,2,2);ctx.restore();
-      }
-      if(smile>0){
-        ctx.save();ctx.globalAlpha=smile*.77;ctx.strokeStyle="#793c27";ctx.lineWidth=2.4;
-        ctx.beginPath();ctx.moveTo(86,230);ctx.quadraticCurveTo(107,230,118,220);ctx.stroke();
-        ctx.fillStyle="#de685734";ctx.beginPath();ctx.ellipse(145,191,24,10,-.22,0,7);ctx.fill();
-        ctx.restore();
-      }
-      if(!still){
-        ctx.translate(124,163);ctx.scale(-1,1);
-        Traveller.eyelid(ctx,Traveller.blink(time,true),0,0,1.85);
-      }
+      Traveller.profileExpression(ctx,gaze,smile+.4*come,still||photo?0:Traveller.blink(time,true));
       ctx.restore();
     }
   }

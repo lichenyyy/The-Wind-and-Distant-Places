@@ -1,5 +1,18 @@
 # 四季旅人接续入口
 
+## 2026-12-30 · 0.19.1 · 第四天的两双鞋
+
+本轮在 B1–B5 已有内容上继续做 H5 和回眸。流萤沙洲的停步、转身、点人、系鞋、落水、追和等、关手电、引萤及两种对视都可以从游戏中操作。无需重开旅程。无剧透入口与 [沙洲实录](docs/seven/sandbar.mp4) 见 [试玩路线](docs/seven/README.md)。
+
+- 演出与操作集中在 src/sandbar.js、episodes.js、story-art.js、moments.js、company.js、traveller.js、panorama.js 和 game.js。途中退出近景后，沙洲的「继续沙洲漫步」可接回原小节。四岸观景可用 V 后右转、P 取景复核。
+- src/director.js 保留柿子坡回信和梯边刻痕两个入口。src/seven.js 统一第一天存档的默认值。继续使用 wind.seasons.dev.v2、version 5，未改变主线顺序与终章。
+- 在 season-traveller 下运行 npm start。用 npm run test:seven 生成 test-output/seven/sandbar0.json，进入游戏后按 Esc → 载入存档 → 确认载入。这个位置已脱鞋，还没有决定怎么捞鞋。要保留现有进度，先导出自己的存档。
+- Chromium 156 分文件和断网单文件均走通两条七日路线。另用 844 × 390 纯触屏模拟从新档走到片尾并来回切换两份进度。历史脚本清单的 41 项已经逐条复测，包含换岸停站和原有画册。小节复测见 tests/sandbar.py、gazes.py、seven.py、scene.mjs 和 seven-state.mjs。完整记录见 [运行与验收](docs/TESTS.md)。
+
+本次单文件为 45,830,041 字节。云端春谷奔跑平均 720p 40.5 FPS、1080p 16.2 FPS。序章 720p 平均 23 FPS，存在长帧。需要进一步检查开场绘制和春谷高画质下的耗时。
+
+下一步请没有看过任务书的玩家从沙洲存档独立探索，记录他第一次停步、转身或点人的时机。再用 16 GB Intel UHD 笔记本按 docs/TESTS.md 的路线复测帧率和长帧，并在实际手机上核对触控与存档导入。云端跑通流程不能替代这些验收。
+
 ## 2026-12-30 · 沙洲回望与同行存档
 
 B1 至 B5 的分阶段提交已在 develop/2.5d-rebuild。两种首张卡、两种邀约、两种登山入口均有实拍。Chromium 156 分文件、断网单文件测试按检查点接续了两套七日旅程。两条路线都从片尾走出第一步，再用暂停菜单载入第六天、重新取回通关档。另用新游戏从序章一路走完，跳过可跳对白，不回访，不开摄影模式，四页童年和专用照片均在。

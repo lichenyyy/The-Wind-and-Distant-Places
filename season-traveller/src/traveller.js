@@ -653,6 +653,51 @@ const Traveller = (() => {
     g.fill();
     g.restore();
   }
+  // Coordinates belong to view-shiyu.webp. The original outline stays in
+  // place while the iris moves under the lids, including during a blink.
+  function profileExpression(g, gaze, smile, blinkAmount) {
+    if(gaze>0) {
+      g.save();
+      g.beginPath();
+      g.moveTo(115,156);
+      g.quadraticCurveTo(124,154,135,161);
+      g.quadraticCurveTo(126,168,116,171);
+      g.closePath();
+      g.clip();
+      g.globalAlpha*=ease(gaze/.25);
+      const white=g.createLinearGradient(0,156,0,170);
+      white.addColorStop(0,"#d5946d");
+      white.addColorStop(.4,"#fff1db");
+      white.addColorStop(1,"#ffe2c0");
+      g.fillStyle=white;
+      g.fillRect(114,154,23,18);
+      const x=118+6.5*gaze;
+      for(const [dx,cy,w,h,color] of [
+        [0,162,4+1.2*gaze,8,"#532416"], [0,165,3.7,4.3,"#ad5b27"],
+        [-.3,161,2.8,5.7,"#241415"], [-1.5,159,1.4,1.6,"#fff9dc"]
+      ]) {
+        g.fillStyle=color;
+        g.beginPath();g.ellipse(x+dx,cy,w,h,0,0,tau);g.fill();
+      }
+      g.restore();
+    }
+    if(smile>0) {
+      g.save();
+      g.globalAlpha*=smile;
+      g.strokeStyle="#7e3923";g.lineWidth=2.3;g.lineCap="round";
+      g.beginPath();g.moveTo(96,229);g.quadraticCurveTo(111,228,118,220);g.stroke();
+      const flush=g.createRadialGradient(145,191,0,145,191,29);
+      flush.addColorStop(0,"#e75c4669");flush.addColorStop(1,"#e75c4600");
+      g.fillStyle=flush;g.fillRect(115,161,60,60);
+      g.restore();
+    }
+    if(blinkAmount>0) {
+      g.save();
+      g.translate(124,163);g.scale(-1,1);
+      eyelid(g,blinkAmount,0,0,1.85);
+      g.restore();
+    }
+  }
   // Use the shoreline wind direction in world space. Sheltered interiors
   // and reduced-motion views don't add secondary wind or breath motion.
   function climate(s, t, face) {
@@ -1190,5 +1235,5 @@ const Traveller = (() => {
     const ready = settle ? ease((settle.time / settle.duration - 0.96) / 0.04) : 1;
     return Math.min(0.24 + 0.76 * ready, ease((0.435 - Math.abs(progress - 0.5)) / 0.415));
   }
-  return { create, move, watch, stopAtMark, atRest, pose, visitPose, footprint, silhouette, draw, peony, prepare, turnFront, contacts, blink, eyelid, climate, exhale };
+  return { create, move, watch, stopAtMark, atRest, pose, visitPose, footprint, silhouette, draw, peony, prepare, turnFront, contacts, blink, eyelid, profileExpression, climate, exhale };
 })();

@@ -19,7 +19,10 @@ const Director = (() => {
     const next=Seven.current(s);
     if (next?.id && next.spot===spot.id && !s.thread.tomorrow &&
         (next.id!=="S2" || s.story.includes("summit"))) return next;
-    if(spot.id==="ladder" && Seven.has(s,"A3") && s.together) return Autumn.revisit;
+    if(spot.id==="ladder" && Seven.has(s,"A3") && s.together) {
+      if(s.guide===spot.id && s.guideAction==="note") return;
+      return Autumn.revisit;
+    }
     return Seven.extras.find(p=>p.spot===spot.id && Seven.has(s,p.after) &&
       !s.thread.dates.includes(p.id) && s.together);
   }
@@ -59,6 +62,12 @@ const Director = (() => {
     const t=s.thread;
     const ending=/^F[1-4]$/.test(item.id);
     if(item.solo)read=true;
+    if(item===Autumn.revisit && !read) {
+      return menu("柿子坡的树荫","梯子靠在树旁，长凳上还空着半个位置。",[
+        [item.name,()=>start(item,true)],
+        ["寻找梯边的刻痕",()=>{close();interact("scenery");}]
+      ]);
+    }
     if(item.id==="F1" && !read && !t.accepted && s.together){
       return menu("灯塔旁","即将进入连续剧情。登山前的同行旅程会单独保留。",[
         ["稍后再来",close],
@@ -80,7 +89,7 @@ const Director = (() => {
     live.item=item;
     live.locked=ending&&!read;
     if(ending)for(const key of ["quay","autumn","mill","ridge"])loadArt(key,true);
-    live.read=read || item===Autumn.revisit;
+    live.read=read;
     if(s.thread.face) {
       live.photo=new Image();
       live.photo.src=s.thread.face;
@@ -325,6 +334,7 @@ const Director = (() => {
   el("beatExit").onclick=close;
   function paint(dt) {
     const f=live;
+    if(!reducedMotion.matches && dt>0)Sandbar.sound(f.beat,f.values,f.age,f.age+dt);
     f.age+=dt;
     f.phase+=dt;
     if(f.beat.credits && f.age>6.5)return finish();

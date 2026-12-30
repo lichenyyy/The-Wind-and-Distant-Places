@@ -1,4 +1,4 @@
-"""Direct station route. No prerequisite gifts, no train booked during the film."""
+"""Station prerequisites, first recognition and replay while the train pulls in."""
 import os
 from pathlib import Path
 from browser import session, use_local_files
@@ -35,7 +35,7 @@ with session() as (browser,url):
     key('f')
     assert step(24)['train']=='away'
     key('j')
-    assert "临湖站台" in page.locator("#goal").text_content()
+    assert "花店" in page.locator("#goal").text_content()
     shot('goal')
     key('Escape')
     page.keyboard.down('Shift')
@@ -46,6 +46,32 @@ with session() as (browser,url):
     s=step(27)
     assert s['near']=='station' and not s['story'] and not s['poems']
     assert s['train']=='away' and s['partner']=='unmet'
+    key('e')
+    assert not step(8)['visit'] and "花店" in page.locator("#toast").text_content()
+    def follow(spot):
+        key("j")
+        page.locator("#mainGoal").dispatch_event("click")
+        key("g")
+        for _ in range(30):
+            if not page.evaluate("following"):break
+            step(10)
+        assert step(3)["near"]==spot, page.evaluate("[s.guide,s.x,nearby()?.id,visit?.stage,reading,mapping,following]")
+    follow("shop")
+    key("e")
+    step(47)
+    key("e")
+    assert "flower" in step(65)["story"]
+    key("Escape")
+    step(36)
+    follow("xu")
+    key("e")
+    step(46)
+    key("f")
+    assert "xu" in step(34)["story"]
+    if page.evaluate("!!visit || mapping"):
+        key("Escape")
+        step(28)
+    follow("station")
     shot('station')
     key('e')
     s=step(54)
@@ -71,5 +97,5 @@ with session() as (browser,url):
     step()
     assert page.locator("#line").text_content().startswith("我是寻枝呀")
     key('f')
-    assert step(20)['story']==['meet']
-    print("PASS horn, direct station, replay during arrival, first recognition and introductions")
+    assert step(20)['story']==['flower','xu','meet']
+    print("PASS horn, early station refusal, flower and directions, replay during arrival, first recognition and introductions")

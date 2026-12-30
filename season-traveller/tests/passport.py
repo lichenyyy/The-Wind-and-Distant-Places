@@ -114,7 +114,19 @@ with session() as (browser, url):
     tick(20)
     assert state()["area"]=="summer" and state()['together']
     tap("#mapButton")
+    # Summer to winter requires an explicit stop at the autumn shore.
     tap("#destinations button:nth-child(4)")
+    assert p.locator("#beatTitle").text_content()=="分段行程"
+    tap("#beats button:nth-child(2)")
+    tick(2)
+    assert state()["area"]=="summer" and p.evaluate("!transition && !onward")
+    tap("#mapButton")
+    tap("#destinations button:nth-child(4)")
+    tap("#beats button:first-child")
+    p.wait_for_function("transition?.loaded",polling=50)
+    tick(24)
+    assert state()["area"]=="autumn" and p.evaluate("!transition && !!onward")
+    tap("#nextShore")
     p.wait_for_function("transition?.loaded",polling=50)
     tick(20)
     assert state()["area"]=="winter" and not errors
