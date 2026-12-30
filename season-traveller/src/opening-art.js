@@ -360,7 +360,7 @@ const OpeningArt = (() => {
         });
       });
     }
-    function packing(t) {
+    function packing(t,contents) {
       const drop = ramp(t,48.48,49.83);
       const reach = ramp(t,49.49,50.02);
       const fold = ramp(t,50.02,50.77);
@@ -385,7 +385,7 @@ const OpeningArt = (() => {
           }, true);
         }
         if (drop < 1) {
-          layer(1812, 112 + drop*408, .77, .08*(1-drop), () => cards(.02));
+          layer(1812, 112 + drop*408, .77, .08*(1-drop), contents || (() => cards(.02)));
           crop(rim, () => hand(pocket,1448));
         }
         // The thumb guides the corner, follows the arc, presses the frame at
@@ -526,7 +526,12 @@ const OpeningArt = (() => {
       lightPass=null;
       back.width = 0;
     }
-    return { draw, dispose };
+    // Reuse the actual flap, lining and clasp for the same pocket on day seven.
+    function letter(progress,contents) {
+      const at=progress<.6 ? lerp(48.79,49.85,progress/.6) : lerp(49.85,50.86,(progress-.6)/.4);
+      packing(at,contents);
+    }
+    return { draw, dispose, letter };
   }
-  return { create, point, pinch };
+  return { create, point, pinch, sleeve };
 })();

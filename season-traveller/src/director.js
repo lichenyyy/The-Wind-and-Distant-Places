@@ -24,6 +24,7 @@ const Director = (() => {
       !s.thread.dates.includes(p.id) && s.together);
   }
   function close() {
+    live?.pack?.dispose();
     live=null;
     panel.hidden=true;
     keys.clear();
@@ -114,6 +115,7 @@ const Director = (() => {
       if(f.slot>=b.options.length) f.slot=b.start??0;
       f.values[b.key]=f.slot;
     }
+    if(f.pack && b.art!=="packLetter") {f.pack.dispose();f.pack=null;}
     if(!f.read && !f.item.after) {
       const t=s.thread;
       t.active=f.item.id;
@@ -167,6 +169,10 @@ const Director = (() => {
     const f=live,b=f.beat;
     if(!f.menu) el("beatConfirm").disabled=(b.target!=null && Math.abs(f.position-b.target)>.105) ||
       (!reducedMotion.matches && f.age<(b.pause||0));
+    if(b.expire || b.call) {
+      // Reserve the button's space while the picture and the whistle play.
+      el("beatConfirm").style.visibility=el("beatConfirm").disabled?"hidden":"visible";
+    }
     if(f.menu) [...actions.children].forEach((btn,i)=>btn.setAttribute("aria-pressed",String(i===f.slot)));
   }
   function select(index) {

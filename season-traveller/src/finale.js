@@ -80,7 +80,7 @@ const Finale=(()=>{
       act("tower","这件事，我想先讲给你听。","把手从水面抬起来",{who:"时屿"})
     ])
   ]);
-  Seven.add("F4","beacon","下山以后再说",()=>[
+  Seven.add("F4","beacon","下山以后再说",v=>[
     pick("quiet","他还在这里。","embrace",["扑过去抱住他","走一步，握住拿票的手"]),
     say("embrace","","",{pause:1.3}),
     ...lines("quiet","寻枝　那他爸爸妈妈呢？他们一直以为孩子没找回来吗？","湖神　是。我能改动岸上人记得的那次送别。船走远了，我就够不着了。"),
@@ -88,18 +88,18 @@ const Finale=(()=>{
     ...lines("quiet","寻枝　我每年都写。你明明就在边上。","时屿　嗯。","寻枝　我说你是大笨蛋，你也听见了？","时屿　听见了。那一张你写得特别用力。","寻枝　……那你还让我坐下来，陪你等信。","时屿　我以前只能站在你背后看。我想试一回，跟你坐在一起。"),
     ...lines("tower","寻枝　把我的命还给他。还给他，好不好？","湖神　交换已经完成。七天不能延期，也不能再交换一次。"),
     ...lines("quiet","时屿　寻枝，那年你才六岁。你不欠我什么。","寻枝　为什么不早点告诉我？","时屿　我怕你一知道，七天就全用来想怎么救我了。可我没问过你。"),
-    say("quiet","寻枝","对。你得问我。",{pause:1.25}),
+    say("quiet","寻枝","对。你得问我。",{pause:1.75,resolve:true}),
     say("envelope","时屿","如果能找到我爸爸妈妈，你能不能替我把这封信交到他们手里？",{sealed:true}),
-    act("envelope","放过十二张卡的那一格，正好。","把信和照片扣进包里",{sealed:true,carry:true,sound:"paper"}),
-    act("mitts","我陪你下山。","重新戴好手套"),
+    move("packLetter","放过十二张卡的那一格，正好。","把信和照片扣进包里",.86,{start:.07,carry:true,sound:"paper"}),
+    move("mitts","我陪你下山。","重新戴好手套",.72,{start:.15,wear:true,sound:"paper"}),
     move("daylight","一起朝山路走几步。","慢慢走",.28,{start:.86}),
     ...["坐一会儿","分一杯热饮","借我靠一下","一起站起来"].map((a,i)=>act("daylight","",a,{hour:i+1,pause:.75})),
-    say("daylight","",v=>v.order?"时屿　昨天排到我的那句话……":"寻枝　本来说好我先的。我现在要改一下。",{hour:4}),
+    say("daylight",v.order?"时屿":"寻枝",v.order?"昨天排到我的那句话……":"本来说好我先的。我现在要改一下。",{hour:4}),
     ...lines("daylight","寻枝　等我们下山了再说。","寻枝　等我们下山了，你再好好地告诉我。好不好？","时屿　我原本以为，七天已经很长了。","时屿　可是……怎么这么快啊。").map(b=>({...b,hour:4,pause:1})),
-    act("fadeAway","","吹口哨",{expire:true,pause:2.6}),
-    act("alone","","放下手，再等一会儿",{pause:1.3,sound:"whistle",call:true}),
+    act("fadeAway","","吹口哨",{expire:true,pause:3.1}),
+    act("alone","","放下手，再等一会儿",{pause:1.9,sound:"whistle",call:true}),
     say("alone","湖神","他已经消散了。十二年的思念，还散在这座岛的四季里。若有一天，它们重新聚在一起，你们或许还能相见。我不能向你保证。",{pause:1}),
-    act("alone","","站起身，望向四岸"),
+    act("alone","","站起身，望向四岸",{rise:true}),
     say("alone","寻枝",vow,{last:true,pause:1.75}),
     act("credits","","跳过片尾",{credits:true})
   ]);

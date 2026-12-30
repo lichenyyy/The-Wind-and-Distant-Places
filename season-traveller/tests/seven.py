@@ -104,7 +104,7 @@ def run(browser,url,variant):
                 view,part,caption=ev("[s.thread.view,s.thread.part,document.getElementById('beatLine').textContent]")
                 assert view==("shiyu" if node=="F3" else "xunzhi"),(node,view)
                 if caption=="我一定会找到你！哪怕走遍四季！":vows+=1
-                if variant and (node=="F3" and part in [1,8] or node=="F4" and art in ["quiet","fadeAway","credits"]):
+                if variant and (node=="F3" and part in [1,8] or node=="F4" and art in ["quiet","packLetter","mitts","fadeAway","credits"]):
                     tag=(node,art,part)
                     if tag not in interrupts:
                         interrupts.add(tag)
@@ -113,11 +113,16 @@ def run(browser,url,variant):
                         assert beat()[0]==node and beat()[4]==i,(state,beat())
                         continue
                 if not variant and stage==5:
-                    film(9 if art in ("fall","fadeAway","tower","credits") else 4)
+                    film(14 if art=="fadeAway" else 9 if art in ("fall","tower","credits","alone","embrace") else 4)
                 if art=="credits" and not variant:
                     step(112)
                     assert not beat()
                     return
+                if art=="embrace":
+                    step(16)
+                    shoot("spoilerHold")
+                if art=="fadeAway":
+                    assert ev("Tale.solo(s.thread) && !s.together")
             if field:
                 index=choices.get(field,0)
                 if field in ["first","preview","replyCard"]:
@@ -134,6 +139,13 @@ def run(browser,url,variant):
                         delta=ev("Director.active.beat.target-Director.active.position")
                         if abs(delta)<.046:break
                         press("ArrowRight" if delta>0 else "ArrowLeft")
+                        if stage==5 and node=="F4":film(1)
+                if node=="F4" and art=="packLetter":
+                    assert ev("s.thread.letter.status==='sealed' && Director.active.pack!=null")
+                    shoot("spoilerLatch")
+                if node=="F4" and art=="mitts":
+                    assert ev("s.thread.letter.status==='carried' && !Director.active.pack")
+                    shoot("spoilerGloves")
             step(2)
             if not variant and stage==1 and node.startswith(("S4","S5")) and art in ("window","together","ticket","pass","laugh"):
                 film(7)
@@ -249,36 +261,36 @@ def run(browser,url,variant):
         assert ev("Tale.validPhoto(s.thread.face)")
         visit("H5-water",dict(wet=variant,chase=variant),dict(shoes="shoes"))
         assert ev("Sandbar.walking(s)")
-        if not beat():
-            assert ev("!s.guide && !following")
-            step(2)
-            assert ev("document.getElementById('discovery').hidden")
-            if variant:
-                page.reload()
-                ready()
-                assert ev("Sandbar.walking(s) && s.thread.choices.wet===1")
-                step(62)
-                tap(page.locator("#discovery"))
-            else:
-                page.keyboard.down("d")
-                step(24)
-                page.keyboard.up("d")
-                step(10)
-                shoot("sand")
-                page.keyboard.down("a")
-                step(5)
-                page.keyboard.up("a")
-                step(3)
-                assert ev("Sandbar.turned && s.x>1170")
-                shoot("turn")
-                press("e")
-            assert beat()[1]=="sand" and beat()[4]==1,beat()
-            play(dict(chase=variant),dict(shoes="shoes"))
-            assert ev("Sandbar.leading(s)")
+        assert not beat(),beat()
+        assert ev("!s.guide && !following")
+        step(2)
+        assert ev("document.getElementById('discovery').hidden")
+        if variant:
+            page.reload()
+            ready()
+            assert ev("Sandbar.walking(s) && s.thread.choices.wet===1")
+            step(62)
+            tap(page.locator("#discovery"))
+        else:
             page.keyboard.down("d")
-            step(19)
-            shoot("lead")
+            step(24)
             page.keyboard.up("d")
+            step(10)
+            shoot("sand")
+            page.keyboard.down("a")
+            step(5)
+            page.keyboard.up("a")
+            step(3)
+            assert ev("Sandbar.turned && s.x>1170")
+            shoot("turn")
+            press("e")
+        assert beat()[1]=="sand" and beat()[4]==1,beat()
+        play(dict(chase=variant),dict(shoes="shoes"))
+        assert ev("Sandbar.leading(s)")
+        page.keyboard.down("d")
+        step(19)
+        shoot("lead")
+        page.keyboard.up("d")
         visit("H5",dict(look=variant),dict(look="glance"))
         nextday()
         assert ev("s.thread.day===5 && s.area==='autumn'")

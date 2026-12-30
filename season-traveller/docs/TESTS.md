@@ -21,10 +21,18 @@ npm test
 WIND_ROOT=dist WIND_OFFLINE=1 npm test
 SEVEN_DIRECT=1 python tests/seven.py 1 5
 python tests/gazes.py
+python tests/onehand.py
+WIND_ROOT=dist WIND_OFFLINE=1 python tests/onehand.py
 npm run measure
 ```
 
-两套 npm test 在云端暂停后按现有存档分段续测。分文件用 SEVEN_PATHS=1 从第 2 段继续，断网用 SEVEN_PATHS=0 从第 3 段继续，再走路线 B。测试时钟用于重现情节，测帧率时不用。触控屏幕和按键都经过自动化，尚未做纯单手全程测试。最后的近景与脚印微调单独复测。
+两套 npm test 在云端暂停后按现有存档分段续测。分文件用 SEVEN_PATHS=1 从第 2 段继续，断网用 SEVEN_PATHS=0 从第 3 段继续，再走路线 B。测试时钟用于重现情节，测帧率时不用。近景与脚印微调单独复测。最终单文件使用 tests/onehand.py 从序章到片尾，Chromium 模拟 844×390 横屏、单触点、减少动态，实际点按按钮，最后一步长按画面左侧。没有注入游戏进度。该路径不含可选回访。实体触屏仍待测。
+
+最后一批复测包含八项 Node 脚本、分文件路线 A 的终章录像、断网单文件路线 B 的切换视角、装信前后和片尾重载。tests/seven.py 的分段执行需先在同一 WIND_TEST_OUT 里跑完前一阶段。两种选择的近景见剧透区。
+
+使用 `WIND_ROOT=dist python tests/portable.py 路径/Four-Seasons-0.19.0.zip` 验证试玩 ZIP。CRC 和逐字节比对通过。用浏览器内的「载入存档」分别导入三份实际导出文件，核对第六天、回访进度、照片、登山前备份。模拟存储写入失败后，确认可先下载旅程再返回。
+
+分文件路线 A 走完后运行 `python tests/afterwards.py`。从同一目录的 seven/final0.json 接续。实测 A3、W2、F3、F4 四段手账回读，重载前后比较剧情存档与家书照片。逐岸走过冬季灯架、秋日水车、沙洲、温室，再到春谷车站。按 C 不能唤回时屿，下一班车不会重播初遇。
 
 ### 云端性能取样
 
@@ -37,7 +45,7 @@ npm run measure
 | 原地待机平均 FPS / 超过 50 ms 帧数 | 42.1 / 2 | 20.5 / 19 | 待测 |
 | 十二条步道平均 FPS 范围 | 43.4–57.2 | 9.8–36.1 | 待测 |
 
-以上取样来自本次开发中的 npm run measure，1080p 部分取样与另一浏览器录制重叠。就绪时间取 spring-ready，解码量只算已加载图片宽 × 高 × 4。不能据此认定目标机器稳定 30 FPS。开发版使用 74 个内嵌文件，当前单文件为 45,816,705 字节。
+以上取样来自本次开发中的 npm run measure，1080p 部分取样与另一浏览器录制重叠。就绪时间取 spring-ready，解码量只算已加载图片宽 × 高 × 4。不能据此认定目标机器稳定 30 FPS。开发版使用 74 个内嵌文件，当前单文件为 45,825,935 字节。
 
 ## 2026-12-29 · 0.19.0 · B5 灯塔旁的约定
 

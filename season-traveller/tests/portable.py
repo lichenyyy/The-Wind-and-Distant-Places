@@ -1,0 +1,75 @@
+"""Check the bytes shipped to the player using the actual import and backup UI."""
+import json
+import sys
+import zipfile
+from browser import session, use_local_files, ROOT
+from record import CLOCK
+
+if len(sys.argv)!=2 or ROOT.name!="dist":
+    sys.exit("WIND_ROOT=dist python tests/portable.py <game.zip>")
+with session() as (browser,url), zipfile.ZipFile(sys.argv[1]) as z:
+    assert z.read('index.html')==(ROOT/'index.html').read_bytes() and z.testzip() is None
+    p=browser.new_page(viewport={"width":1280,"height":720})
+    use_local_files(p.context,url)
+    p.add_init_script(CLOCK.replace('frame*1000/60','frame*1000/15'))
+    errors=[]
+    p.on("pageerror",lambda e: errors.append(e.stack))
+    key,ev=p.keyboard.press,p.evaluate
+    def boot():
+        p.wait_for_function("window.__windDebug?.().ready", polling=50,timeout=90000)
+        ev("stepFrames(5)")
+        assert ev("!navigator.onLine")
+        assert not errors,errors
+    def click(x):p.locator('#'+x).dispatch_event('click')
+    p.goto(url)
+    boot()
+    key('Enter')
+    ev('stepFrames(8)')
+    key('f')
+    ev('stepFrames(24)')
+    files=sorted(x for x in z.namelist() if x.endswith('.json'))
+    assert files==['Seven-Day6-B.json','Seven-Day6-Explore.json','Seven-Day6.json']
+    for filename in files:
+        data=z.read(filename)
+        before=json.loads(data)['progress']['thread']
+        key("Escape")
+        with p.expect_file_chooser() as chooser:click('importTravel')
+        chooser.value.set_files(dict(name=filename,mimeType='application/json',buffer=data))
+        p.wait_for_function("!document.querySelector('#travelControls').hidden",polling=40)
+        with p.expect_navigation(timeout=120000):click("replaceTravel")
+        boot()
+        assert ev("s.area==='winter' && s.thread.tomorrow===7 && s.thread.day===6 && s.together && s.thread.pages.length===4 && !Seven.open(s,'peak') && !mountainSaved()")
+        assert ev('s.thread.letter.photo')==before['letter']['photo']
+        assert len(ev("s.thread.dates"))==(0 if 'Explore' in filename else 8)
+        assert ev('s.thread.choices.first')==before['choices']['first']
+        key("j")
+        ev('stepFrames(2)')
+        # The ceramic tile story can remain on this shelf after R1–R8.
+        pending=ev("""()=>{
+          const shelf=[...document.querySelectorAll('#chapters details')]
+            .find(item=>item.querySelector('summary')?.textContent==='回去看看');
+          const entries=[...shelf.querySelectorAll('button.sideCard')].map(el=>el.textContent);
+          return Seven.extras.filter(it=>/^R[1-8]$/.test(it.id) && entries.includes(it.name)).map(it=>it.id);
+        }""")
+        print("remaining dates",filename,pending)
+        assert len(pending)==(8 if 'Explore' in filename else 0)
+        click("mainGoal")
+        if 'Explore' in filename:
+            ev("""()=>{window.realWrite=Storage.prototype.setItem; Storage.prototype.setItem=function(k,v){
+              if(k.endsWith('.mountain'))throw new DOMException('quota','QuotaExceededError');
+              return realWrite.call(this,k,v)}}""")
+            key("e")
+            assert ev("s.thread.day===6 && document.getElementById('beatTitle').textContent==='保存同行旅程'")
+            with p.expect_download() as d:
+                p.locator("#beats button").nth(1).dispatch_event("click")
+            assert json.loads(d.value.path().read_bytes())['progress']['thread']['day']==6
+            ev('()=>{Storage.prototype.setItem=realWrite}')
+            key('e')
+            key('j')
+            click("mainGoal")
+        key('e')
+        ev('stepFrames(4)')
+        assert ev("s.thread.day===7 && Seven.open(s,'peak') && mountainSaved()")
+        assert ev("JSON.parse(localStorage.getItem(K+'.mountain')).progress.thread.choices.first")==before['choices']['first']
+        assert not errors,errors
+        print("PASS",filename, len(before['dates']),"dates, photo, day 6 backup, playable day 7")

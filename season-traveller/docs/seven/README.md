@@ -6,9 +6,9 @@
 
 | 旅程 | 实拍与可以尝试的事 |
 | --- | --- |
-| B1 春谷 | [23 秒实录](spring.mp4) · [蜗牛站](window0.jpg) · [白帆巷](window1.jpg) · [两个人举框](arms0.jpg) |
+| B1 春谷 | [23 秒实录](spring.mp4) · [蜗牛站](window0.jpg) · [白帆巷](window1.jpg) · [两个人举框](arms0.jpg) · [横屏单指选窗](touch-window.jpg) |
 | B2 夏屿 | [月亮版纸窗](display0.jpg) · [帽子版纸窗](display1.jpg) · [时屿的留影](smile1.jpg) · [沙洲回头](turn0.jpg) · [领路](lead0.jpg) |
-| B3 秋穗原 | [递出之前](before0.jpg) · [接到之后](after0.jpg) · [预览 04](cards0.jpg) · [预览 11](cards1.jpg) · [练习纸](draft0.jpg) |
+| B3 秋穗原 | [递出之前](before0.jpg) · [接到之后](after0.jpg) · [预览 04](cards0.jpg) · [预览 11](cards1.jpg) · [练习纸](draft0.jpg) · [触屏翻卡](touch-first.jpg) |
 | B4 冬灯岭 | [两种灯样之一](lampStreet0.jpg) · [另一种灯样](lampStreet1.jpg) · [日出](summitTogether0.jpg) · [冬日题诗](winterPoem1.jpg) |
 | 四岸第一视角 | 同行时在观景处按 V，慢慢向右看。[夏屿 720p](glance-summer.jpg) · [冬灯岭 1080p](glance-winter.jpg) |
 
@@ -17,7 +17,7 @@
 <details>
 <summary>B5　剧透警告，通关后再打开</summary>
 
-[终章实机剪辑（约 88 秒）](spoilers-final.mp4) · [第一次下山前](spoilerDescending0.jpg)
+[终章实机剪辑（约 99 秒）](spoilers-final.mp4) · [拥抱](spoilerHold0.jpg) · [握住车票](spoilerHold1.jpg) · [扣好皮包](spoilerLatch0.jpg) · [戴回手套](spoilerGloves1.jpg) · [第一次下山前](spoilerDescending0.jpg) · [再访灯架](spoilerSolo-pattern.jpg) · [再访沙洲](spoilerSolo-stars.jpg)
 
 两段视频都截自 Chromium 内运行的游戏。用测试时钟按动作采样、无声、每秒 5 帧，方便检查站位和交互顺序。游戏按正常帧率运行，包含原有音乐和序章配音。
 

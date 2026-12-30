@@ -1,5 +1,13 @@
 # 四季旅人接续入口
 
+## 2026-12-30 · 七日旅程的最后一个下午
+
+F1、F2 和 F4 的近景由 src/last-light.js 绘制。说话的人有口型，听的人会抬眼或低头。重做拥抱、握住车票、分热饮、靠肩和等待。src/finale.js、story-art.js、opening-art.js、director.js 与 index.html 接入序章同一个皮包，装入家书、合扣、戴回手套。保留旧 F4 的小节序号。沿用原有配乐、序章配音和存档格式。
+
+tests/onehand.py 用 Chromium 844×390 横屏从开始旅行点到下山，全程单点和一次单指长按。tests/seven.py 在装信前后各中断一次，检查家书、照片与进度。tests/portable.py 验证压缩包内三份旅程，tests/afterwards.py 检查回读与通关后的四岸。实拍、复测范围和录像见 docs/seven/README.md 与 docs/TESTS.md。
+
+试玩从 Esc → 载入存档 → Seven-Day6-Explore.json → 确认载入开始。四岸的小约会均可发现。想上山就点手账里的「明早一起登山」。下轮从同一份档走访旧支线，用 npm run test:legacy 分组核对。仍需真人首次试玩夏屿沙洲、实体手机和 Intel UHD 设备验收。
+
 ## 2026-12-30 · 沙洲回望与同行存档
 
 B1 至 B5 的分阶段提交已在 develop/2.5d-rebuild。两种首张卡、两种邀约、两种登山入口均有实拍。Chromium 156 分文件、断网单文件测试按检查点接续了两套七日旅程。两条路线都从片尾走出第一步，再用暂停菜单载入第六天、重新取回通关档。另用新游戏从序章一路走完，跳过可跳对白，不回访，不开摄影模式，四页童年和专用照片均在。
