@@ -44,7 +44,7 @@ const StoryArt=(()=>{
     }
     function pair(gap=285,y=122,scale=.74,child=false) {
       const girl=b.who?.includes("寻枝"),boy=b.who?.includes("时屿");
-      const smile=kind==="laugh"||kind==="together"||b.smile;
+      const smile=kind==="laugh"||kind==="together"||(b.smile && kind!=="look");
       const nod=Math.sin(u*Math.PI);
       const breathing=Math.sin(t*2)*2;
       // A syllable envelope settles well before the next quiet beat.
@@ -63,17 +63,18 @@ const StoryArt=(()=>{
           }
         }
       });
-      layer(640+gap,y-(b.peak?0:29)-breathing+(boy?nod*14:0),scale,boy?-.035*nod:listening?-.06*settle:0,()=>{
+      const caught=kind==="look" && b.smile;
+      const tilt=caught && !v.look ? -.10*(still?1:u) : boy?-.035*nod:listening?-.06*settle:0;
+      layer(640+gap,y-(b.peak?0:29)-breathing+(boy?nod*14:0),scale,tilt,()=>{
         if(child && art.childhood) {
           g.scale(-1,1);g.drawImage(art.childhood,930,54,400,960,-170,0,320,768);
         } else if(art["view-shiyu"]) {
           g.drawImage(art["view-shiyu"],-206,0,396,1008);
-          if(!still){
-            g.save();g.scale(-1,1);
-            Traveller.eyelid(g,Traveller.blink(t,true),82,163,1.94);
-            if(boy&&mouth>.04)oval(110,230,10,4*mouth,"#904431",.13);
-            g.restore();
-          }
+          g.save();g.translate(-206,0);
+          const gaze=kind==="look" ? (caught&&!v.look?u:1) : 0;
+          Traveller.profileExpression(g,gaze,caught?u:0,still||caught?0:Traveller.blink(t,true));
+          if(boy&&mouth>.04)oval(96,230,10,4*mouth,"#904431",-.13);
+          g.restore();
           if(listening&&boy)oval(-70,197,27,12,"rgba(219,94,67,"+(.09+.12*settle)+")");
         }
       });
@@ -320,31 +321,76 @@ StoryArt.painters.push(({g,f,art,s,b,kind,v,pos,t,u,x,ink,paper,teal,box,oval,li
     if(!b.clean)for(const i of [-1,1])for(const j of [-1,1])
       line(cream,5,640+i*233,287+j*186,640+i*286,287+j*186,640+i*286,287+j*134);
   }
-  if(["sand","shoes","flies","look"].includes(kind)) {
+  if(kind==="sand"||kind==="shoes")Sandbar.closeup({g,b,v,f,t,still,oval,line,layer,hand});
+  if(kind==="flies"||kind==="look"||b.poem==="summer") {
     box(0,0,1280,720,0,"#10293aad");
-    if(kind==="sand"||kind==="shoes"){
-      oval(620,414,666,204,"#ba9c77a3",-.12);
-      for(let i=0;i<16;i++)for(const j of [0,1]){
-        if(i>u*16&&b.trail)continue;
-        oval(121+59*i,425-9*i+13*(i%2)+61*j-(v.wet?59:0),18,7,j?teal:ink,-.3);
+    const torch=kind==="flies" && b.key!=="look";
+    if(torch) {
+      // The single light above the reeds remains visible outside the beam.
+      const beam=g.createRadialGradient(730,420,34,730,420,242);
+      beam.addColorStop(0,"#fffed678");beam.addColorStop(.76,"#fff9c42e");beam.addColorStop(1,"#fff9c400");
+      box(0,0,1280,720,0,beam);
+      const x=397+14*Math.sin(t*1.3),y=446-97*u+6*Math.cos(2*t);
+      Weather.spark(g,x,y,26,.8,true);
+      oval(x,y,3,3,"#fff7a8");
+      return;
+    }
+    const released=b.poem==="summer";
+    if(released) {
+      // Keep the same lights as the repeatable 引萤 scene on this shore.
+      g.save();g.translate(0,-106);
+      Moments.fireflies(g,still?3.15:Math.min(f.age,6.3),640);
+      g.restore();
+    }
+    if(kind==="look" && !v.look){
+      // Looking straight down, only water can be behind the reflection.
+      const lake=art.shoal;
+      if(lake)g.drawImage(lake,lake.width*.22,lake.height*.54,lake.width*.42,lake.height*.23,0,0,1280,720);
+      box(0,0,1280,720,0,"#12234188");
+      g.save();
+      g.translate(0,593+3*Math.sin(t*1.8));g.scale(1,-.92);
+      g.globalAlpha=.86;
+      pair(203,79,.97);
+      g.restore();
+      box(0,0,1280,720,0,"#14416b38");
+      for(let i=0;i<36;i++){
+        const cx=i*307%1250+28*Math.sin(t+i),cy=i*67%434+63;
+        oval(cx,cy,28+16*Math.sin(t+i*2),1.2,"#c4fcff7a");
       }
-      if(kind==="shoes") {
-        line(paper,4,460,319,505,160,550,322);
-        hand(505,161,true,.67,.67);
-        for(const i of [0,1,2])layer(i<2?462+i*82:920-(b.land?u:0)*202,i<2?315:406,1,i<2?1:.23*Math.sin(t*3),()=>{
-          box(-55,-16,112,38,19,i===2?ink:teal);oval(-24,-7,18,8,"#342627");
-          line(paper,5,-49,16,45,16);
-        });
+      for(let i=0;i<3;i++){
+        const wave=(t*.34+i/3)%1;
+        g.beginPath();g.ellipse(640,446,50+340*wave,14+36*wave,0,0,Math.PI*2);
+        g.strokeStyle="rgba(184,244,255,"+(.54*(1-wave))+")";g.lineWidth=2;g.stroke();
       }
-    } else {
-      if(kind==="look"){
-        if(!v.look){g.save();g.translate(0,618);g.scale(1,-.81);pair(185,105,.7);g.restore();}
-        else pair(199,105,.78);
-      }
-      for(let i=0;i<47;i++){
-        const cx=(i*377)%1240+19*Math.sin(t+i),cy=(i*103)%390+86+29*Math.sin(i+t*.7);
-        oval(cx,cy,14,14,"#e5ff7926");oval(cx,cy,3,3,"#fff993");
-      }
+    } else if(kind==="look")pair(195,105,.88);
+    if(b.key==="look"){
+      pair(213,126,.81);
+      const light=547+14*Math.sin(t*2);
+      // Pivot his forearm about the near elbow. Trim the atlas at the
+      // wrist so the rolled shirt cuff belongs to his own costume.
+      if(art.packing)layer(729,459,.48,-.23-.21*u,()=>{
+        g.translate(-322,-646);
+        g.beginPath();g.rect(0,0,476,530);g.clip();g.clip(OpeningArt.point);
+        g.drawImage(art.packing,0,0);
+      });
+      if(art.packing)layer(729,459,1,-.23-.21*u,()=>{
+        const sleeve=g.createLinearGradient(-51,0,59,0);
+        sleeve.addColorStop(0,"#bd906c");sleeve.addColorStop(.55,"#fce1b1");sleeve.addColorStop(1,"#bf885d");
+        line("#926147",105,8,-25,10,35,38,108,76,142);
+        line(sleeve,100,8,-25,10,35,38,108,76,142);
+        line("#896050",31,-32,-55,7,-61,51,-57);
+        line(sleeve,27,-32,-55,7,-61,51,-57);
+        line("#ffebc6",3,-34,-64,7,-71,51,-67);
+      });
+      oval(light,141,23,23,"#ffe47642");oval(light,141,6,6,"#fff7a8");
+    }
+    for(let i=0;i<47;i++){
+      const lift=released&&!still?Journey.ease((f.age-.019*i)/1.75):1;
+      if(!lift)continue;
+      const cx=(i*377)%1240+19*Math.sin(t+i);
+      const cy=507+((i*103)%390-421)*lift+29*Math.sin(i+t*.7);
+      if((kind==="look"||b.key==="look") && cx>406 && cx<873 && cy>142)continue;
+      oval(cx,cy,14*lift,14*lift,"#e5ff7926");oval(cx,cy,3*lift,3*lift,"#fff993");
     }
   }
 });

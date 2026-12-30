@@ -273,3 +273,7 @@ docs/views/portraits/ 中四张图取自项目内摄影模式的 PNG 导出，�
 ### 2026-12-29 · 七日旅行
 
 近景复用本项目的 childhood、dawn、packing、crew、view-shiyu 和现有四岸景图。道具、水纹、手影与灯光用 Canvas 绘制。docs/seven 为本项目 Chromium 实机画面与抽帧剪辑，沿用原素材的使用条件。本轮没有引入外部音画资源。
+
+### 2026-12-30 · 流萤沙洲
+
+鞋、绳结、脚印、水线、手电光、眼神和袖口用 Canvas 2D 绘制。手势和人物沿用 packing、crew、view-shiyu，倒影沿用 shoal 水面。引萤和落水声分别复用项目的 Moments、SpringSound。未增加运行素材。docs/seven/sandbar.mp4 为 Chromium 中的无声录屏，使用测试时钟逐帧采集。

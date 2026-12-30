@@ -1,12 +1,29 @@
 # 四季旅人接续入口
 
-## 2026-12-30 · 七日旅程的最后一个下午
+## 2026-12-31 · 0.19.2 · 七日旅程的最后一个下午
+
+已合并开发分支新增的 92cefa8，保留沙洲和四岸观景改动。第四天从 Seven-Day4-Sandbar.json 继续，可在地图上停步、回头或点时屿。
 
 F1、F2 和 F4 的近景由 src/last-light.js 绘制。说话的人有口型，听的人会抬眼或低头。重做拥抱、握住车票、分热饮、靠肩和等待。src/finale.js、story-art.js、opening-art.js、director.js 与 index.html 接入序章同一个皮包，装入家书、合扣、戴回手套。保留旧 F4 的小节序号。沿用原有配乐、序章配音和存档格式。
 
-tests/onehand.py 用 Chromium 844×390 横屏从开始旅行点到下山，全程单点和一次单指长按。tests/seven.py 在装信前后各中断一次，检查家书、照片与进度。tests/portable.py 验证压缩包内三份旅程，tests/afterwards.py 检查回读与通关后的四岸。实拍、复测范围和录像见 docs/seven/README.md 与 docs/TESTS.md。
+tests/onehand.py 用 Chromium 844×390 横屏从开始旅行点到下山，全程单点和一次单指长按。tests/seven.py 在装信前后各中断一次，检查家书、照片与进度。tests/portable.py 验证压缩包内四份旅程，tests/afterwards.py 检查回读与通关后的四岸。实拍、复测范围和录像见 docs/seven/README.md 与 docs/TESTS.md。
 
-试玩从 Esc → 载入存档 → Seven-Day6-Explore.json → 确认载入开始。四岸的小约会均可发现。想上山就点手账里的「明早一起登山」。下轮从同一份档走访旧支线，用 npm run test:legacy 分组核对。仍需真人首次试玩夏屿沙洲、实体手机和 Intel UHD 设备验收。
+本次合并后复测通过。单指新档和两条断网旧档均走到片尾，四份试玩存档均已从压缩包载入。实测沙洲两种捞鞋方式、四岸观景、通关回读与独行回访。
+
+试玩从 Esc → 载入存档 → Seven-Day6-Explore.json → 确认载入开始。四岸的小约会均可发现。想上山就点手账里的「明早一起登山」。仍需真人首次试玩夏屿沙洲、实体手机和 Intel UHD 设备验收。
+
+## 2026-12-30 · 0.19.1 · 第四天的两双鞋
+
+本轮在 B1–B5 已有内容上继续做 H5 和回眸。流萤沙洲的停步、转身、点人、系鞋、落水、追和等、关手电、引萤及两种对视都可以从游戏中操作。无需重开旅程。无剧透入口与 [沙洲实录](docs/seven/sandbar.mp4) 见 [试玩路线](docs/seven/README.md)。
+
+- 演出与操作集中在 src/sandbar.js、episodes.js、story-art.js、moments.js、company.js、traveller.js、panorama.js 和 game.js。途中退出近景后，沙洲的「继续沙洲漫步」可接回原小节。四岸观景可用 V 后右转、P 取景复核。
+- src/director.js 保留柿子坡回信和梯边刻痕两个入口。src/seven.js 统一第一天存档的默认值。继续使用 wind.seasons.dev.v2、version 5，未改变主线顺序与终章。
+- 在 season-traveller 下运行 npm start。用 npm run test:seven 生成 test-output/seven/sandbar0.json，进入游戏后按 Esc → 载入存档 → 确认载入。这个位置已脱鞋，还没有决定怎么捞鞋。要保留现有进度，先导出自己的存档。
+- Chromium 156 分文件和断网单文件均走通两条七日路线。另用 844 × 390 纯触屏模拟从新档走到片尾并来回切换两份进度。历史脚本清单的 41 项已经逐条复测，包含换岸停站和原有画册。小节复测见 tests/sandbar.py、gazes.py、seven.py、scene.mjs 和 seven-state.mjs。完整记录见 [运行与验收](docs/TESTS.md)。
+
+本次单文件为 45,830,041 字节。云端春谷奔跑平均 720p 40.5 FPS、1080p 16.2 FPS。序章 720p 平均 23 FPS，存在长帧。需要进一步检查开场绘制和春谷高画质下的耗时。
+
+下一步请没有看过任务书的玩家从沙洲存档独立探索，记录他第一次停步、转身或点人的时机。再用 16 GB Intel UHD 笔记本按 docs/TESTS.md 的路线复测帧率和长帧，并在实际手机上核对触控与存档导入。云端跑通流程不能替代这些验收。
 
 ## 2026-12-30 · 沙洲回望与同行存档
 

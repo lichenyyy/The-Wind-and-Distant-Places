@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 from browser import session, use_local_files
 from record import CLOCK
+from roaming import OPEN, transfers
 
 out=Path(os.getenv("WIND_TEST_OUT","test-output"))/"ground"
 out.mkdir(parents=True,exist_ok=True)
@@ -12,7 +13,7 @@ with session() as (browser,url):
         use_local_files(p.context,url)
     p.add_init_script(CLOCK.replace('frame*1000/60','frame*1000/30'))
     p.add_init_script("""localStorage.setItem("wind.seasons.dev.v2",JSON.stringify({
-        version:4,area:"road",x:250,story:["meet"],together:true,introSeen:true,
+        """ + OPEN + """,area:"road",x:250,story:["meet"],together:true,introSeen:true,
         found:["creek","shoal","onsen","falls","glasshouse"]
     }))""")
     errors=[]
@@ -31,6 +32,7 @@ with session() as (browser,url):
         else:
             key("b")
             p.locator('#stopList [data-area="'+area+'"]').dispatch_event("click")
+        transfers(p,tick)
         p.wait_for_function("transition?.loaded",polling=40)
         tick(24)
         assert run("s.area")==area

@@ -43,13 +43,17 @@ const Company = (() => {
     s.wait = { area: s.area, x: walker.x };
   }
   function follow(s, v, dt, leader, x, animal) {
-    const spacing=s.holding?40:s.thread?.done?.includes("W2")?45:s.thread?.done?.includes("A3")?48:50;
     const diff = x - walker.x;
     const [first, last] = Chapter.bounds(s.area);
     // Hold the side we were on when the whistle sounded. Let the leader
     // notice the animal first before following their line of sight.
     const lookout = !v && animal && animal.area === s.area;
     const walking = leader && leader.speed > 0 && !v && !lookout;
+    // Give her room for a step back without covering the shoes. Let the
+    // gap open as she walks, never by backing away at the start of the scene.
+    const onSand=s.area==="shoal" && s.thread?.active==="H5-water" && s.thread.beat===1;
+    const spacing=onSand ? (walking?78:Math.min(78,Math.abs(diff))) :
+      s.holding?40:s.thread?.done?.includes("W2")?45:s.thread?.done?.includes("A3")?48:50;
     // Aim for the point where the leader would stop. Both walkers have
     // the same braking curve, including the run-to-walk transition.
     const direction = walking ? leader.face : Math.sign(diff) || step.face;
@@ -64,8 +68,9 @@ const Company = (() => {
     }
     // When overtaken, let the leader pass. Avoid racing towards them
     // and then immediately braking for a second turn.
-    const lookingBack=s.area==="shoal" && s.thread?.active==="H5-water" &&
-      s.thread.beat===1 && diff>0 && diff<90 && (direction<0 || leader?.turn);
+    // Once she stops, direction switches back to the spacing target. Keep
+    // using her actual facing so he doesn't turn away just as their eyes meet.
+    const lookingBack=onSand && Math.abs(diff)<94 && (leader?.face*diff<0 || leader?.turn);
     if (walking && !lookingBack && diff * direction < spacing - 3 &&
         x - direction * spacing >= first && x - direction * spacing <= last) {
       target = walker.x;
@@ -84,7 +89,7 @@ const Company = (() => {
     // Don't echo her turn when she's only looking back at the shoes.
     if(lookingBack && !v && !lookout) {
       target=walker.x;
-      if(step.face<0&&!step.speed&&!step.turn)step.turn=.001;
+      if(step.face*diff<0&&!step.speed&&!step.turn)step.turn=.001;
     }
     const distance = target - walker.x;
     const braking = step.speed ** 2 / 4520;
@@ -355,7 +360,11 @@ const Company = (() => {
         gait.arm*=-1;
       }
       gait.barefoot=s.barefoot;
-      if(s.barefoot)gait.signGaze=-.14*(1-gait.weight);
+      if(s.barefoot){
+        const meet=Sandbar.turned && m.face*(s.x-s.wait.x)>0 ? ease((m.idle-.4)/.52) : 0;
+        gait.signGaze=(-.14+.12*meet)*(1-gait.weight);
+        gait.peek=.042*meet;
+      }
       if(s.together && !m.turn && !s.holding && !s.barefoot) {
         const still=ease((m.idle-.2)/.45);
         const facing=m.face*(s.x-s.wait.x)>0;

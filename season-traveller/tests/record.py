@@ -10,6 +10,11 @@ from pathlib import Path
 
 from browser import session
 
+# Optional for long input routes on software-rendered CI. All simulation ticks,
+# transitions, story closeups and the last visible frame of each batch still run.
+# Never enable when capturing a film or timing requestAnimationFrame.
+batch_draw = os.getenv("WIND_BATCH") == "1" and not (os.getenv("WIND_FILM") or os.getenv("SEVEN_FILM"))
+
 # Advance the game's own animation callbacks. Do not change game state.
 CLOCK = """(() => {
   let callbacks = new Map(), ticket = 0, frame = 0;
@@ -20,7 +25,14 @@ CLOCK = """(() => {
       const batch=callbacks;
       callbacks=new Map();
       frame++;
-      for (const fn of batch.values()) fn(1000+frame*1000/60);
+      const paint = __BATCH_DRAW__ && i+1<count && window.draw;
+      const skip = paint && !panorama && !opening && !transition && !Director.active;
+      if (skip) window.draw = () => {};
+      try {
+        for (const fn of batch.values()) fn(1000+frame*1000/60);
+      } finally {
+        if (skip) window.draw = paint;
+      }
     }
   };
   const crop=document.createElement("canvas");
@@ -33,7 +45,7 @@ CLOCK = """(() => {
       462,260,174,0,0,260,174);
     return crop.toDataURL().split(',')[1];
   };
-})()"""
+})()""".replace("__BATCH_DRAW__", json.dumps(batch_draw))
 PLAN = {
     10: "+d", 145: "+Shift", 310: "-Shift", 362: "+a -d",
     402: "+Shift", 462: "-Shift -a", 506: "+d", 534: "-d",

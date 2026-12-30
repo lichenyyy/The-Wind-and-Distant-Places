@@ -14,6 +14,12 @@ const journey=(a={})=>{
 };
 const restore=(n,day,extra={})=>journey({version:5,area:"road",together:true,story:["meet","summit"],
   thread:{day,done:Seven.order.slice(0,n),...extra}});
+const firstBoot=journey();
+const resumedBoot=journey(JSON.parse(JSON.stringify(firstBoot)));
+Tale.depart(firstBoot.thread);
+Tale.depart(resumedBoot.thread);
+assert.deepEqual(firstBoot.thread,resumedBoot.thread);
+assert.equal(firstBoot.holding,false);
 for (const version of [3,4]) {
   const old=journey({version,area:"peak",story:["meet","beacon","fishWood"],found:["peak"]});
   assert.equal(old.area,"road");

@@ -19,10 +19,15 @@ with session() as (browser,url):
     def sound():
         assert not errors,errors
         return page.evaluate('__windDebug().sound')
-    def arrive(area):
+    def arrive(area,via=()):
         key('m')
         key('b')
         page.locator('#stopList [data-area="'+area+'"]').click()
+        for stop in via:
+            assert page.locator("#beatTitle").text_content()=="分段行程"
+            key("e")
+            wait("a=>!transition && onward && s.area===a",arg=stop)
+            page.locator("#nextShore").click()
         wait('area=>!__windDebug().transition && __windDebug().area===area',arg=area)
     def playing(track,volume):
         wait("""([name,v])=>{
@@ -62,7 +67,7 @@ with session() as (browser,url):
             playing(track,.70*.79)
             assert sound()['winter']['paused']
         print('PASS',area,'ambient fade independent of',theme)
-    arrive('road')
+    arrive('road',via=('autumn','summer'))
     playing('ambience',.70*.39)
     assert all(m['paused'] and not m['volume'] for n,m in sound().items() if n.endswith('-air'))
     page.close()

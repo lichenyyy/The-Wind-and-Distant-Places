@@ -100,6 +100,9 @@ with session() as (browser,url):
                 shot(area+'-map')
                 key('Escape')
             key('e')
+            if id=="ladder":
+                assert p.evaluate("!!Director.active?.menu")
+                p.get_by_role("button",name="寻找梯边的刻痕",exact=True).dispatch_event("click")
             tick(34)
             visit=state()['visit']
             assert visit['stage']=='stay'

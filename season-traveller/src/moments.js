@@ -165,5 +165,5 @@ const Moments=(()=>{
     if(id==="harvest") harvest(g,t,s.x);
     g.restore();
   }
-  return {label,paint};
+  return {label,paint,fireflies};
 })();

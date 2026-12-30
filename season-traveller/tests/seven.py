@@ -4,15 +4,20 @@ from pathlib import Path
 from browser import session, use_local_files
 from record import CLOCK
 out = Path(os.getenv("WIND_TEST_OUT","test-output")) / "seven"
-direct=os.getenv("SEVEN_DIRECT")=="1"
-if direct:out=out/"direct"
+touch="--touch" in sys.argv or os.getenv("SEVEN_TOUCH")=="1"
+direct=touch or os.getenv("SEVEN_DIRECT")=="1"
+if direct:out=out/("touch" if touch else "direct")
 out.mkdir(parents=True,exist_ok=True)
 key="wind.seasons.dev.v2"
 stage=int(sys.argv[1]) if len(sys.argv)>1 else 1
 end=int(sys.argv[2]) if len(sys.argv)>2 else stage
 names=["","spring","summer","autumn","winter","final"]
 def run(browser,url,variant):
-    page=browser.new_page(viewport={'width':1280,'height':720},has_touch=bool(variant))
+    page=browser.new_page(viewport=dict(width=844,height=390) if touch else dict(width=1280,height=720),
+                          has_touch=touch or bool(variant),is_mobile=touch)
+    if touch:
+        page.add_init_script("addEventListener('keydown',()=>{throw Error('keyboard in touch route')})")
+        finger=page.context.new_cdp_session(page)
     if variant or direct:page.emulate_media(reduced_motion="reduce")
     if os.getenv("WIND_OFFLINE")=="1":use_local_files(page.context,url)
     errors=[]
@@ -37,10 +42,42 @@ def run(browser,url,variant):
     def ready():
         page.wait_for_function('window.__windDebug?.().ready',polling=50,timeout=90000)
         step(2)
-    press=page.keyboard.press
     def tap(locator):
+        if touch:
+            assert locator.is_visible(), (str(locator),ev("[s.area, s.thread.active, visit?.seq, visit?.stage]"))
+            locator.evaluate('el=>el.scrollIntoView({block:"nearest"})')
         r=locator.bounding_box()
         page.touchscreen.tap(r['x']+r['width']/2,r['y']+r['height']/2)
+    def click(selector):
+        if touch:tap(page.locator(selector))
+        else:page.locator(selector).dispatch_event("click")
+    def press(key):
+        if not touch:return page.keyboard.press(key)
+        if key.isdigit():return click(f"#destinations button:nth-child({key})")
+        if key=="e":
+            if ev("!!Director.active"):
+                return click("#beats button:first-child" if ev("!!Director.active.menu") else "#beatConfirm")
+            return click("#accept" if ev("!!visit") else "#discovery")
+        if key=="f":
+            if ev("!!opening"):return click("#skipIntro")
+            if ev("!!Director.active"):return click("#beatSkip")
+            return click("#closeVerse" if ev("!!visit?.verse") else "#skip")
+        if key=="Escape":
+            for control in ["closeMap","closeBook","leave","pause"]:
+                if page.locator("#"+control).is_visible():return click("#"+control)
+            raise AssertionError("No visible exit")
+        return click({"Enter":"#startIntro","j":"#book","m":"#mapButton","g":"#follow",
+                      "c":"#company","ArrowRight":"#beats button:nth-child(3)"}[key])
+    def walk(direction,frames):
+        if touch:
+            finger.send("Input.dispatchTouchEvent",dict(type="touchStart",
+                touchPoints=[dict(x=200 if direction=="a" else 650,y=195)]))
+            step(frames)
+            finger.send("Input.dispatchTouchEvent",dict(type="touchEnd",touchPoints=[]))
+        else:
+            page.keyboard.down(direction)
+            step(frames)
+            page.keyboard.up(direction)
     def shoot(label):
         step(2)
         page.screenshot(path=out/(label+str(variant)+'.jpg'),quality=88)
@@ -58,7 +95,7 @@ def run(browser,url,variant):
         if spot:
             ev(f'()=>{{const a=document.getElementById("guideChoice");a.value="{spot}";a.onchange()}}')
             page.locator("#guideStart").dispatch_event("click")
-        else:page.locator("#mainGoal").dispatch_event("click")
+        else:click("#mainGoal")
         assert ev("!!s.guide"),ev("Seven.goal(s)")
         for _ in range(15):
             if ev("nearby()?.id===s.guide && Guide.resolve(s.guide,s).area===s.area"):break
@@ -129,10 +166,10 @@ def run(browser,url,variant):
                     for _ in range(12):
                         if ev("Director.active.slot")==index:break
                         press("ArrowRight")
-                elif variant:tap(page.locator("#beats button").nth(index))
+                elif variant or touch:tap(page.locator("#beats button").nth(index))
                 else:page.locator("#beats button").nth(index).dispatch_event("click")
             if target is not None:
-                if variant:
+                if variant or touch:
                     tap(page.locator("#beats button").nth(2))
                 else:
                     for _ in range(18):
@@ -155,7 +192,7 @@ def run(browser,url,variant):
                 shoot(name)
             if ev("document.querySelector('#beatConfirm').disabled"):step(42)
             if direct and ev("!document.querySelector('#beatSkip').hidden"):press("f")
-            elif variant:tap(page.locator("#beatConfirm"))
+            elif variant or touch:tap(page.locator("#beatConfirm"))
             else:press("e")
             check()
         raise AssertionError(beat())
@@ -173,6 +210,7 @@ def run(browser,url,variant):
         press(str(n))
         travel()
         assert ev("s.area")==expected,ev("[s.area,s.thread.done,s.thread.partner]")
+    if touch:assert variant==0, "Touch starts at the prologue and follows the direct route"
     if stage==1:
         if direct:
             load(None)
@@ -232,15 +270,20 @@ def run(browser,url,variant):
     else:load(json.loads((out/f'{names[stage-1]}{variant}.json').read_text()))
     def visit(node,choices={},shots={},spot=None):
         enter(spot)
+        if node=="answers":
+            assert beat()[-1]
+            press("e")
         assert beat()[0]==node,(node,beat())
         play(choices,shots)
     def later():
-        press("ArrowRight")
-        press("e")
+        if touch:click("#beats button:nth-child(2)")
+        else:
+            press("ArrowRight")
+            press("e")
         assert not beat()
     def tomorrow():
         press("j")
-        page.locator("#mainGoal").dispatch_event("click")
+        click("#mainGoal")
         nextday()
     if stage<=2<=end:
         visit("H1",{},dict(giant="lamp"))
@@ -265,6 +308,7 @@ def run(browser,url,variant):
         assert ev("!s.guide && !following")
         step(2)
         assert ev("document.getElementById('discovery').hidden")
+        (out/f"sandbar{variant}.json").write_text(ev("Luggage.serialize(s)"),encoding="utf-8")
         if variant:
             page.reload()
             ready()
@@ -272,14 +316,10 @@ def run(browser,url,variant):
             step(62)
             tap(page.locator("#discovery"))
         else:
-            page.keyboard.down("d")
-            step(24)
-            page.keyboard.up("d")
+            walk("d",24)
             step(10)
             shoot("sand")
-            page.keyboard.down("a")
-            step(5)
-            page.keyboard.up("a")
+            walk("a",5)
             step(3)
             assert ev("Sandbar.turned && s.x>1170")
             shoot("turn")
@@ -287,10 +327,8 @@ def run(browser,url,variant):
         assert beat()[1]=="sand" and beat()[4]==1,beat()
         play(dict(chase=variant),dict(shoes="shoes"))
         assert ev("Sandbar.leading(s)")
-        page.keyboard.down("d")
-        step(19)
+        walk("d",19)
         shoot("lead")
-        page.keyboard.up("d")
         visit("H5",dict(look=variant),dict(look="glance"))
         nextday()
         assert ev("s.thread.day===5 && s.area==='autumn'")
@@ -354,13 +392,16 @@ def run(browser,url,variant):
     if stage<=5<=end:
         enter()
         assert beat()[-1]
-        press("f")
-        assert beat()[-1]
+        if not touch:
+            press("f")
+            assert beat()[-1]
         press("e")
         assert not beat()
         press("e")
-        press("ArrowRight")
-        press("e")
+        if touch:click("#beats button:nth-child(2)")
+        else:
+            press("ArrowRight")
+            press("e")
         assert beat()[0]=="F1"
         play(dict(consent=1,embrace=variant),dict(search="spoilerSearch",departure="spoilerDeparture",credits="spoilerCredits"))
         assert vows==1 and ev("!s.together && !s.thread.firstStep && s.thread.ending==='creditsDone' && s.thread.letter.status==='carried'"),beat()
@@ -369,26 +410,25 @@ def run(browser,url,variant):
         shoot("spoilerDescending")
         page.reload()
         ready()
-        page.keyboard.down("a")
-        step(11)
-        page.keyboard.up("a")
-        press("c")
+        walk("a",11)
+        if touch:assert page.locator("#company").is_hidden()
+        else:press("c")
         assert ev("s.x<1230 && !s.together && s.thread.firstStep && !Tale.canJoin(s) && !!localStorage.getItem(K+'.alone')")
         if direct:assert ev("!s.thread.dates.length && !s.pictures.length && s.thread.pages.length===4")
         checkpoint(5)
     if stage<=4 and end==5:
         assert ev("mountainSaved() && JSON.parse(localStorage.getItem(K+'.mountain')).progress.thread.day===6")
         press("Escape")
-        page.locator("#restorePeak").dispatch_event("click")
+        click("#restorePeak")
         assert ev("!document.getElementById('travelControls').hidden")
         with page.expect_navigation(timeout=120000):
-            page.locator("#replaceTravel").dispatch_event("click")
+            click("#replaceTravel")
         ready()
         assert ev("s.together && s.thread.day===6 && s.thread.tomorrow===7 && !Seven.open(s,'peak')")
         press("Escape")
-        page.locator("#restoreSolo").dispatch_event("click")
+        click("#restoreSolo")
         with page.expect_navigation(timeout=120000):
-            page.locator("#replaceTravel").dispatch_event("click")
+            click("#replaceTravel")
         ready()
         assert ev("Tale.solo(s.thread) && s.thread.firstStep && !Tale.canJoin(s)")
         print("PASS paired mountain and solo restores",variant,flush=True)

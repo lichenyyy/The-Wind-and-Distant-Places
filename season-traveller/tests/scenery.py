@@ -48,7 +48,7 @@ def load(browser, url, x, fallback=False):
         use_local_files(page.context, url)
     page.add_init_script(CLOCK)
     page.add_init_script(DISCARD)
-    page.add_init_script("localStorage.setItem('wind.seasons.dev.v2', JSON.stringify({x:%d}))" % x)
+    page.add_init_script("localStorage.setItem('wind.seasons.dev.v2', JSON.stringify({version:4,x:%d,story:['meet']}))" % x)
     if fallback:
         page.add_init_script("window.OffscreenCanvas=undefined")
     page.goto(url)

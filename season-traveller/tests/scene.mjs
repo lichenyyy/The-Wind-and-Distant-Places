@@ -6,8 +6,8 @@ const sources = ["tale","traveller","journey","shores","rubbings","relay","lante
 const code = sources.map(n =>
   readFileSync(new URL("../src/" + n + ".js", import.meta.url), "utf8")
 ).join("\n");
-const { Spring, Weather, Skies, Chapter, Company, Journey, Traveller, Wildlife } = runInNewContext(
-  code + "\n;({Spring,Weather,Skies,Chapter,Company,Journey,Traveller,Wildlife})",
+const { Spring, Weather, Skies, Chapter, Company, Journey, Traveller, Wildlife, Sandbar } = runInNewContext(
+  code + "\n;({Spring,Weather,Skies,Chapter,Company,Journey,Traveller,Wildlife,Sandbar})",
   {
     Path2D: class { moveTo(){} lineTo(){} bezierCurveTo(){} quadraticCurveTo(){} closePath(){} },
     SpringSound:{footstep(){}},
@@ -201,3 +201,35 @@ for (const animal of Wildlife.byId.values()) {
   }
 }
 console.log("PASS",pairs,"running pairs and wait marks");
+
+// A short look back on either side of the sandbar must not make him retreat.
+for (const hz of [13,30,60,120]) for (const face of [1,-1]) {
+  const s={area:"shoal",x:1110,together:true,wait:{area:"shoal",x:1110-face*50},
+    thread:{active:"H5-water",beat:1,done:["H4"]}};
+  const m=Traveller.create();
+  m.face=face;
+  Company.join(s);
+  const walk=(dir,seconds)=>{
+    for(let i=0;i<Math.round(seconds*hz);i++){
+      Traveller.move(m,s,1/hz,dir,false,2070,90);
+      Company.update(s,null,1/hz,m);
+      Sandbar.step(s,m,1/hz);
+    }
+  };
+  walk(0,.6);
+  assert.equal(s.wait.x,1110-face*50);
+  walk(face,1.5);
+  walk(0,.8);
+  const mark=s.wait.x;
+  walk(-face,.36);
+  walk(0,1);
+  assert.ok(Sandbar.turned && Math.abs(s.wait.x-mark)<1);
+  assert.ok((s.x-s.wait.x)*face>35, [hz,face,s.x,s.wait.x]);
+  assert.equal(m.face,-face);
+  assert.equal(Company.motion.face,face);
+  assert.equal(Company.motion.speed,0);
+  s.together=false;
+  walk(0,.2);
+  assert.ok(!Sandbar.turned && !Sandbar.walking(s));
+}
+console.log("PASS H5 look back and hold, both directions at four frame rates");

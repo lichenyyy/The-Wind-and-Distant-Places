@@ -28,7 +28,7 @@ with session() as (browser,url), zipfile.ZipFile(sys.argv[1]) as z:
     key('f')
     ev('stepFrames(24)')
     files=sorted(x for x in z.namelist() if x.endswith('.json'))
-    assert files==['Seven-Day6-B.json','Seven-Day6-Explore.json','Seven-Day6.json']
+    assert files==['Seven-Day4-Sandbar.json','Seven-Day6-B.json','Seven-Day6-Explore.json','Seven-Day6.json']
     for filename in files:
         data=z.read(filename)
         before=json.loads(data)['progress']['thread']
@@ -38,6 +38,18 @@ with session() as (browser,url), zipfile.ZipFile(sys.argv[1]) as z:
         p.wait_for_function("!document.querySelector('#travelControls').hidden",polling=40)
         with p.expect_navigation(timeout=120000):click("replaceTravel")
         boot()
+        if filename=='Seven-Day4-Sandbar.json':
+            assert ev("s.thread.day===4 && s.together && Sandbar.walking(s) && !s.guide")
+            assert ev("s.thread.face")==before["face"] and before["face"]
+            assert ev("document.getElementById('discovery').hidden")
+            ev("stepFrames(75)")
+            assert ev("!document.getElementById('discovery').hidden && !Seven.open(s,'autumn')")
+            p.locator("#discovery").dispatch_event("click")
+            assert ev("Director.active?.item.id==='H5-water' && Director.active.index===1")
+            key("Escape")
+            ev("stepFrames(3)")
+            print("PASS",filename,"day 4, companion, shoal and portrait")
+            continue
         assert ev("s.area==='winter' && s.thread.tomorrow===7 && s.thread.day===6 && s.together && s.thread.pages.length===4 && !Seven.open(s,'peak') && !mountainSaved()")
         assert ev('s.thread.letter.photo')==before['letter']['photo']
         assert len(ev("s.thread.dates"))==(0 if 'Explore' in filename else 8)

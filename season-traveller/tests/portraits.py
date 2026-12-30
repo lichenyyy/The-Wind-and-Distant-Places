@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 from browser import session, use_local_files
 from record import CLOCK
+from roaming import OPEN
 
 out = Path(os.getenv("WIND_TEST_OUT", "test-output")) / "portraits"
 out.mkdir(exist_ok=True, parents=True)
@@ -12,7 +13,7 @@ with session() as (browser, url):
         use_local_files(p.context, url)
     p.add_init_script(CLOCK)
     p.add_init_script("""localStorage.setItem('wind.seasons.dev.v2',JSON.stringify({
-      version:4,area:'road',x:490,introSeen:true,quality:'high'
+      """ + OPEN + """,area:'road',story:['meet'],together:false,wait:{area:'quay',x:800},x:490,introSeen:true,quality:'high'
     }))""")
     errors = []
     p.on("pageerror", lambda e: errors.append(e.stack))

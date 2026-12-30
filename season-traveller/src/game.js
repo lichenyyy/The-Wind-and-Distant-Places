@@ -1230,7 +1230,7 @@ function interact(replay = false) {
     return;
   }
   let spot = nearby();
-  if(Sandbar.walking(s) && spot?.kind!=="path" && (replay===false || replay instanceof Event))
+  if(Sandbar.active(s) && spot?.kind!=="path" && (replay===false || replay instanceof Event))
     return Director.start(Seven.stories.get("H5-water"));
   const scene=Director.nearbyStory(spot);
   if (scene && (replay===false || replay instanceof Event)) return Director.start(scene);
@@ -1480,7 +1480,7 @@ document.addEventListener("visibilitychange", () => {
 function draw() {
   if (panorama) {
     const backdrop=Skies.background(s.area,panorama.image,panorama.skyAmount);
-    Panorama.paint(panoramaContext, panorama, reducedMotion.matches, backdrop);
+    Panorama.paint(panoramaContext, panorama, reducedMotion.matches, backdrop, photoMode);
     Skies.foreground(panoramaContext,s.area,reducedMotion.matches?0:panorama.time,
       panorama.angle*440,panorama.skyAmount,!!backdrop);
     finds.project();
@@ -1637,13 +1637,13 @@ function tick(now) {
   setHidden($("takeHand"),!reach);
   const handText=s.holding?"松手":"牵手";
   if($("takeHand").textContent!==handText) $("takeHand").textContent=handText;
-  const sand=Sandbar.walking(s) && spot?.kind!=="path";
+  const sand=Sandbar.active(s) && spot?.kind!=="path";
   const notebook=Seven.has(s,"A3") && ["letter","harvest","postoffice"].includes(spot?.id);
   const bookLabel=s.together ? "一起翻看卡片" : "读手账里的抄页";
-  const label = sand ? "看看他" : Director.nearbyStory(spot)?.name ??
+  const label = sand ? (Sandbar.walking(s)?"看看他":"继续沙洲漫步") : Director.nearbyStory(spot)?.name ??
     (notebook ? bookLabel : spot?.label ?? "记录明信片");
   if ($("action").textContent !== label) $("action").textContent = label;
-  const recorded = sand ? !Sandbar.noticed : !spot && (!near || s.cards.includes(near.name));
+  const recorded = sand ? Sandbar.walking(s) && !Sandbar.noticed : !spot && (!near || s.cards.includes(near.name));
   if ($("discovery").hidden !== recorded) $("discovery").hidden = recorded;
   underfoot(spot);
   guideStep(spot);

@@ -46,9 +46,19 @@ with session() as (browser,url):
         for _ in range(125):
             tick(8)
             if run("!!transition"):
+                crossed=run("Seven.coast(s.area)!==Seven.coast(transition.gate.to)")
                 gates.append(run("[transition.gate.to,transition.gate.y]"))
                 p.wait_for_function("transition?.loaded",polling=40)
                 tick(10)
+                if crossed:
+                    # Every new shore is a stopping point. Only a fresh tap
+                    # may continue the same guide across the next footpath.
+                    assert run("!following && !!s.guide && !transition")
+                    x=run("s.x")
+                    tick(5)
+                    assert run("s.x")==x
+                    tap("#follow")
+                    assert run("following")
             if not run("following"): break
         p.keyboard.up("Shift")
         tick(12)

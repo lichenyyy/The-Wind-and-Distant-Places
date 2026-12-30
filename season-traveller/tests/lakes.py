@@ -4,6 +4,7 @@ import os
 import base64
 from browser import session, use_local_files
 from record import CLOCK
+from roaming import OPEN
 
 out=Path(os.getenv('WIND_TEST_OUT','test-output'))/'lakes'
 out.mkdir(exist_ok=True,parents=True)
@@ -15,7 +16,7 @@ with session() as (browser,url):
     p.on('pageerror',lambda e:errors.append(e.stack))
     p.add_init_script(CLOCK)
     p.add_init_script("""localStorage.setItem("wind.seasons.dev.v2",JSON.stringify({
-        version:4, area:"road",x:880,together:true,story:["meet"],introSeen:true}))""")
+        """ + OPEN + """, area:"road",x:880,together:true,story:["meet"],introSeen:true}))""")
     p.goto(url,timeout=120000)
     p.wait_for_function('window.__windDebug?.().ready',polling=50)
     run=p.evaluate
