@@ -119,6 +119,7 @@ const Director = (() => {
     f.index=i;
     f.age=0;
     const b=f.beat=f.beats[i];
+    if(f.item.id==="W4" && (b.art==="joined"||b.art==="lean")) f.holdStart??=f.phase;
     f.slot=b.options ? f.values[b.key]??b.start??0 : 0;
     f.position=b.target!=null?b.start:.5;
     if(b.options){
@@ -188,6 +189,7 @@ const Director = (() => {
   }
   function select(index) {
     const f=live;
+    if(f.beat.key==="draw"){f.stroke=null;f.sketch=null;}
     f.slot=index;
     if (!f.menu) f.values[f.beat.key]=index;
     render();
@@ -221,7 +223,17 @@ const Director = (() => {
       if(!backup(".alone")) el("saveWarning").hidden=false;
       return;
     }
-    if(id==="W4"&&!t.choices.lean) s.holding=true;
+    if(id==="W4"&&t.choices.lean===0) {
+      // The rail close-up is a stop, even if E was pressed mid-sprint.
+      const facing=motion.face;
+      motion=Traveller.create();
+      motion.face=facing;
+      const offset=s.x-s.wait.x;
+      if(s.wait.area!==s.area || Math.abs(offset)<35 || Math.abs(offset)>49)
+        s.wait={area:s.area,x:s.x-43*facing};
+      Company.join(s);
+      s.holding=true;
+    }
     if (s.guide===f.item.spot) Guide.select(s);
     const card=Shores.cards.find(p=>p.id===f.item.spot);
     if(card&&!s.cards.includes(card.name)) s.cards.push(card.name);
@@ -332,12 +344,20 @@ const Director = (() => {
     if(!live || live.menu) return;
     const f=live,b=f.beat,rect=canvas.getBoundingClientRect();
     const pos=Math.min(1,Math.max(0,((e.clientX-rect.left)/rect.width-.2)/.6));
+    if(b.key==="draw") {
+      Ice.stroke(f,e,rect,select);
+      return;
+    }
     if(b.target!=null) f.position=pos;
     else if(b.options) select(Math.round(pos*(b.options.length-1)));
     update();
   }
   canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);aim(e);};
   canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId)) aim(e);};
+  canvas.addEventListener("pointerup",e=>{if(live?.beat.key==="draw")aim(e);});
+  canvas.addEventListener("lostpointercapture",e=>{
+    if(live?.stroke?.id===e.pointerId)live.stroke=null;
+  });
   el("beatSkip").onclick=()=>confirm(true);
   el("beatExit").onclick=close;
   function paint(dt) {

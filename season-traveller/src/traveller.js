@@ -593,7 +593,20 @@ const Traveller = (() => {
     if (im.naturalHeight === 736 * density(im)) drawPose(g, im, ...parts[name]);
     else mask(g, im, name);
   }
-  function arm(g, im, near, swing, p, reach) {
+  // Convert the common point from the drawing buffer to the current shoulder.
+  // Keep the existing arm and cuff cutouts. The elbow folds down, even when
+  // it is the leading traveller reaching back past her bag.
+  function reach(g,point,a,b,amount,upper,lower) {
+    const {a:i,b:j,c:k,d:l,e,f}=g.getTransform(), det=i*l-j*k;
+    const x=((point.px-e)*l-(point.py-f)*k)/det;
+    const y=((point.py-f)*i-(point.px-e)*j)/det;
+    const r=Math.max(Math.abs(a-b)+.01,Math.min(a+b-.01,Math.hypot(x,y)));
+    const sign=x<0?-1:1;
+    const fold=Math.acos((r*r-a*a-b*b)/(2*a*b));
+    const angle=Math.atan2(-x,y)+sign*Math.atan2(b*Math.sin(fold),a+b*Math.cos(fold));
+    return {upper:mix(upper,angle,amount),lower:mix(lower,-sign*fold,amount)};
+  }
+  function arm(g, im, near, swing, p, pointing) {
     const { weight, run } = p;
     g.save();
     const side = near ? 1 : -1;
@@ -602,15 +615,27 @@ const Traveller = (() => {
     const back = weight * (0.08 + run * 0.15);
     const flex = weight * (0.25 + run * 0.85) - weight * swing * 0.16
       + side * (p.elbow - p.arm) * (0.26 + 0.13 * run);
-    g.rotate(mix(back + swing, 0.09 - (near ? 0.51 : 0.64), reach));
+    const hold=near?null:p.grip;
+    let upper=mix(back+swing,near?-.42:-.55,pointing);
+    let lower=mix(-flex-.08,-1.29,pointing);
+    if(hold){
+      // The painted elbow lies at (3,107) and the palm at (14,85)
+      // relative to the previous pivot. Compensate both inclinations.
+      const da=Math.atan2(3,107), db=Math.atan2(14,85);
+      const angles=reach(g,hold,Math.hypot(3,107),Math.hypot(14,85),
+        hold.reach,upper-da,lower+da-db);
+      upper=angles.upper+da;
+      lower=angles.lower-da+db;
+    }
+    g.rotate(upper);
     g.translate(-263, -191);
     part(g, im, layer + "arm");
     g.translate(266, 298);
-    g.rotate(mix(-flex - 0.08, -1.29, reach));
+    g.rotate(lower);
     g.translate(-268, -308);
     part(g, im, layer + "wrist");
     g.translate(278, 366);
-    g.rotate((1 - reach) * (0.11 * side * p.elbow + 0.12 * run + 0.055 * p.load));
+    g.rotate((1-pointing)*(1-(hold?.reach||0))*(.11*side*p.elbow+.12*run+.055*p.load));
     g.translate(-278, -366);
     part(g, im, layer + "hand");
     g.restore();
@@ -1055,6 +1080,7 @@ const Traveller = (() => {
         : 0;
     const p = visitPose(m, t, depth);
     p.barefoot=scene?.barefoot;
+    p.grip=scene?.grip;
     p.blink = portrait ? 0 : blink(t);
     p.watch = ease(m.attention ?? 0) * (1 - depth);
     const airFlow = climate(scene, t, m.face);
@@ -1110,7 +1136,7 @@ const Traveller = (() => {
       }
       // Draw directly at the active camera transform, including close-ups.
       p.gust = v?.spot.reunion ? Tale.wave(v.clock, 0.15) : 0;
-      const gaze = mix(m.gaze * 0.64, -0.9, p.watch) * (1 - depth) +
+      const gaze = mix(m.gaze * 0.64, -0.9, p.watch) * (1 - depth) - .52*(p.grip?.glance||0) +
         (kind === "boat" ? -0.98 * settle : look + 0.22 * settle);
       const pointing = kind === "sign" ? settle * ease(v.point || 0) : 0;
       profile(g, im, p, pointing || Journey.giftMotion(v), kind === "sign" ? gaze + .67 * settle : gaze);
@@ -1235,5 +1261,5 @@ const Traveller = (() => {
     const ready = settle ? ease((settle.time / settle.duration - 0.96) / 0.04) : 1;
     return Math.min(0.24 + 0.76 * ready, ease((0.435 - Math.abs(progress - 0.5)) / 0.415));
   }
-  return { create, move, watch, stopAtMark, atRest, pose, visitPose, footprint, silhouette, draw, peony, prepare, turnFront, contacts, blink, eyelid, profileExpression, climate, exhale };
+  return { create, move, reach, watch, stopAtMark, atRest, pose, visitPose, footprint, silhouette, draw, peony, prepare, turnFront, contacts, blink, eyelid, profileExpression, climate, exhale };
 })();

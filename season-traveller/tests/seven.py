@@ -269,7 +269,14 @@ def run(browser,url,variant):
     elif os.getenv("SUMMIT_ONLY"):load(json.loads((out/f"travel{variant}.json").read_text())["progress"])
     else:load(json.loads((out/f'{names[stage-1]}{variant}.json').read_text()))
     def visit(node,choices={},shots={},spot=None):
-        enter(spot)
+        if node=="W4":
+            follow(spot)
+            step(13)
+            assert ev("Seven.current(s).id==='W4' && nearby().id==='iceCurtain'")
+            (out/f'ice{variant}.json').write_text(ev("Luggage.serialize(s)"))
+            press("e")
+            step(2)
+        else:enter(spot)
         if node=="answers":
             assert beat()[-1]
             press("e")

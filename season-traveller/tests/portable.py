@@ -28,7 +28,9 @@ with session() as (browser,url), zipfile.ZipFile(sys.argv[1]) as z:
     key('f')
     ev('stepFrames(24)')
     files=sorted(x for x in z.namelist() if x.endswith('.json'))
-    assert files==['Seven-Day4-Sandbar.json','Seven-Day6-B.json','Seven-Day6-Explore.json','Seven-Day6.json']
+    expected=['Seven-Day4-Sandbar.json','Seven-Day6-B.json','Seven-Day6-Explore.json','Seven-Day6.json']
+    if "Seven-Day6-Ice.json" in files:expected.append("Seven-Day6-Ice.json")
+    assert files==sorted(expected)
     for filename in files:
         data=z.read(filename)
         before=json.loads(data)['progress']['thread']
@@ -49,6 +51,18 @@ with session() as (browser,url), zipfile.ZipFile(sys.argv[1]) as z:
             key("Escape")
             ev("stepFrames(3)")
             print("PASS",filename,"day 4, companion, shoal and portrait")
+            continue
+        if filename=="Seven-Day6-Ice.json":
+            assert ev("s.together && s.area==='falls' && Seven.current(s).id==='W4' && nearby().id==='iceCurtain'")
+            assert ev("s.thread.choices.lean==null && !s.holding && !Seven.open(s,'peak')")
+            assert ev("s.thread.letter.photo")==before["letter"]["photo"]
+            key("e")
+            ev("stepFrames(3)")
+            assert ev("Director.active?.beat.key==='draw'")
+            key("Escape")
+            ev("stepFrames(3)")
+            assert ev("!Director.active && !s.thread.done.includes('W4')")
+            print("PASS",filename,"ice rail, free choice, checkpoint")
             continue
         assert ev("s.area==='winter' && s.thread.tomorrow===7 && s.thread.day===6 && s.together && s.thread.pages.length===4 && !Seven.open(s,'peak') && !mountainSaved()")
         assert ev('s.thread.letter.photo')==before['letter']['photo']

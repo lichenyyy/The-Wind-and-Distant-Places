@@ -1,5 +1,44 @@
 # 四季旅人 · 运行与验收
 
+## 2026-12-31 · 0.19.4 · 从扫台阶到牵手
+
+Chromium 156，Linux 云端。单文件 45,875,646 字节，内嵌 74 个资源。试玩 ZIP 为 34,386,584 字节，包含 index.html、中文说明和五份可导入旅程。断网测试只预缓存构建后的单个 index.html，先断开浏览器网络再启动。受测试浏览器限制，没有直接验证桌面双击的 file 协议。
+
+```sh
+npm start
+WIND_BATCH=1 npm test
+npm run build
+WIND_ROOT=dist WIND_OFFLINE=1 WIND_BATCH=1 npm test
+WIND_BATCH=1 npm run test:hands
+WIND_STRESS=1 node tests/hands.mjs
+WIND_ROOT=dist WIND_OFFLINE=1 WIND_BATCH=1 npm run test:hands
+WIND_BATCH=1 python tests/onehand.py
+WIND_ROOT=dist WIND_OFFLINE=1 WIND_BATCH=1 python tests/afterwards.py
+WIND_ROOT=dist WIND_BATCH=1 python tests/portable.py 路径/Four-Seasons-0.19.4.zip
+WIND_ROOT=dist WIND_OFFLINE=1 WIND_FILM=1 npm run test:hands
+WIND_ROAD_ONLY=1 npm run measure
+```
+
+- tests/hands.mjs 检查不同缩放、旋转、左右镜像后的腕点误差。以 13、15、24、30、60、120 Hz 模拟走停、转身和起跑，逐帧对照独行的速度、位置和步态相位。另以 20 Hz 连续折返，在两种朝向都要边走边追上。设置 WIND_STRESS=1 再检查 192 组走停，覆盖路中和两端、左右站位、四种帧率和八组固定种子的短折返。雪上验证反向划线、轻点和长轨迹闭环。
+- tests/holding.py 在 1280×720 视口使用键鼠，844×390 视口仅用触屏。验证扫雪回拖、中断接续、画线取消、画圈确认后刷新、触屏点画、两种结尾、H、跑步、P、C、重新邀请与读档。再从第六天四岸存档检查持续走动及松手。夏屿包含触屏长按步行与减少动态。实拍见[动作记录](MOTION.md)。
+- tests/seven.py 第四段会在时间线和冰瀑谷的实际位置都正确时导出 ice0.json 或 ice1.json。随包的 Seven-Day6-Ice.json 取自第一条路线。tests/portable.py 解压后逐份从暂停菜单加载，核对图案选择还未提交、照片、同行备份、容量不足时的保护以及第七天出发。
+- tests/afterwards.py 从已走完第一条路线的 final0.json 进入。逐项核对回看 A3、W2、W4-hut、W4、F3、F4 后的剧情对象和家书照片。再独行回四岸，复查两处居民回访和临湖车站。
+
+### 本次结果
+
+开发版和断网单文件的两条七日路线都完成了登山备份和独行恢复。对照两条路线各七处存档，除每次单独生成的备份标识，剧情字段、明信片和相册一致，玩家横坐标误差小于 0.01。新游戏另用横屏单指走到片尾后第一步，保留四页回忆。通关后回看六段、独行回访四岸、旧居民互动和临湖站台通过。最后一次修改仅调整连续短折返时的跟随。重新构建后录制了离线版的 215 帧实拍，复测动作、192 组走停及 ZIP 五份存档。没有重跑全部历史脚本。
+
+以下为春谷主路的真实浏览器帧间隔。每格列平均 FPS、帧间隔 P95 毫秒和超过 50 毫秒的帧数。序章取约 7.1 秒，沿路跑约 10.5 秒，停下后取 3 秒。两个画质首次就绪时的已解码图像均为 85.8 MiB。首次就绪取游戏标记，包含资源加载。
+
+| 环境 | 画布 | 首次就绪 | 序章 | 奔跑 | 停下 |
+| --- | --- | --- | --- | --- | --- |
+| 云端 Chromium | 720p | 2.774 秒 | 29.3 / 50.1 / 10 | 42.6 / 33.4 / 9 | 52.4 / 33.4 / 1 |
+| 云端 Chromium | 1080p | 2.548 秒 | 16.7 / 116.7 / 47 | 19.8 / 66.7 / 50 | 18.2 / 100 / 19 |
+| Intel UHD 16 GB | 默认 720p | 待测 | 待测 | 待测 | 待测 |
+| 手机实机 | 横屏 | 待测 | 待测 | 待测 | 待测 |
+
+720p 奔跑平均超过 30 FPS，序章有长帧。1080p 在云端未达到 30 FPS。触屏覆盖为浏览器模拟。
+
 ## 2026-12-31 · 0.19.3 · 红梯和演员表
 
 Chromium 156 实测。单文件为 45,857,357 字节，包含 74 个资源。此轮聚焦居民回访。全七日路线和春谷性能基线见下方 0.19.2，0.19.3 未重跑所有历史测试。

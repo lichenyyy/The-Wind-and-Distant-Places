@@ -54,7 +54,7 @@ with session() as (browser,url):
     ready()
     before=ev("s.thread")
     assert before['letter']['status']=='carried' and len(before['pages'])==4
-    for chapter in ["A3","W2","F3","F4"]:
+    for chapter in ["A3","W2","W4-hut","W4","F3","F4"]:
         press("j")
         assert ev("document.querySelector('#mainGoal').hidden")
         assert ev("!document.getElementById('chapters').textContent.includes('回去看看')")

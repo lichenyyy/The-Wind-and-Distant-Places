@@ -4,7 +4,58 @@ const Company = (() => {
   const spacing = 50;
   let walker, step, previousX, depth;
   const avoid = delta => 19 * ease((50 - Math.abs(delta)) / 49);
+  // Only the choice belongs to the story. The reach, grip, step and release
+  // live in the current walking shot, independent of the save and camera.
+  let clasp=null;
+  function free(s) {
+    clasp=null;
+    s.holding=false;
+  }
+  function possible(s,m) {
+    return s.together && s.thread?.done?.includes("W4") && s.thread.choices?.lean===0 &&
+      s.wait.area===s.area && m.speed<=170 && !m.attention && !step.attention;
+  }
+  function offer(s,m) {
+    const d=Math.abs(s.x-walker.x);
+    return possible(s,m) && !m.turn && d>=32 && d<=54 && step.speed<=171;
+  }
+  function hands(s,m,dt,still=false) {
+    if(!s.holding && !clasp) return;
+    const dx=s.x-walker.x, distance=Math.abs(dx);
+    if(!possible(s,m) || distance>110) s.holding=false;
+    if(!clasp) clasp={amount:0,travel:0,x:s.x,age:0,depth:0,side:Math.sign(dx)};
+    const h=clasp;
+    // During a reversal the two people pass at different depths. Drop the
+    // wrists before the pivot and take the opposite side after both land.
+    const clear=!step.turn && !m.turn && distance>=30 && distance<=56 && step.speed<190;
+    if(clear && h.side!==Math.sign(dx)){h.amount=0;h.side=Math.sign(dx);}
+    const join=s.holding && clear;
+    if(join) {
+      h.age+=dt;
+      h.travel+=Math.abs(s.x-h.x);
+    }
+    h.x=s.x;
+    h.amount=still ? +join : Math.max(0,Math.min(1,h.amount+dt*(join?2.45:-6.8)));
+    h.depth=still ? +join : Math.max(0,Math.min(1,h.depth+dt*(join?3.2:-5.6)));
+    if(!s.holding && !h.amount && !h.depth)clasp=null;
+  }
+  function grip(s,m,t) {
+    if(!clasp?.amount || !s.together || s.print || s.clean || m.turn || step.turn)return;
+    const d=s.x-walker.x;
+    if(d*clasp.side<=0)return;
+    const a=clasp.amount, lower=ease(clasp.travel/46);
+    const sway=s.still?0:Math.sin(m.phase*Math.PI*2-.33)*ease(m.amount);
+    const side=clasp.side;
+    const close=ease((Math.abs(d)-23)/9)*(1-ease((Math.abs(d)-51)/8));
+    const amount=ease(a)*close;
+    if(!amount)return;
+    const x=walker.x+d*.395+side*1.25*sway;
+    const y=walkingGround(d)-79+10*lower+.8*sway+(s.still?0:.52*Math.sin(t*2.27));
+    return {x,y,amount,lower,side,reach:ease((a-.14)/.86)*close,
+      glance:s.still?0:amount*ease((clasp.age-.14)/.32)*(1-ease((clasp.age-1.34)/.62))};
+  }
   function join(s) {
+    clasp=null;
     step = Traveller.create();
     walker = { x: s.wait.x };
     if (s.together && (s.area !== s.wait.area || Math.abs(walker.x - s.x) > 155)) {
@@ -91,6 +142,11 @@ const Company = (() => {
       target=walker.x;
       if(step.face*diff<0&&!step.speed&&!step.turn)step.turn=.001;
     }
+    // A stop may leave less than one boot of error. Don't turn twice to
+    // correct it, or step backwards as soon as the player lets go.
+    if(!v && !lookout && !walking && s.thread?.choices?.lean===0 &&
+        s.thread.done?.includes("W4") && Math.abs(diff)>=35 && Math.abs(diff)<=49)
+      target=walker.x;
     const distance = target - walker.x;
     const braking = step.speed ** 2 / 4520;
     const deadZone = step.speed ? 0.7 : 3;
@@ -104,7 +160,12 @@ const Company = (() => {
     // A small burst after a turn prevents a permanent gap when both run.
     const catchUp = walking && dir === direction && step.face === direction
       ? ease((Math.abs(diff) - spacing - 4) / 56) : 0;
-    Traveller.move(step, walker, dt, dir, run, last, first, 330 + 68 * catchUp);
+    // A short double-back can leave him one stride behind, forever
+    // matching her walking speed. Ease out of the catch-up before contact.
+    const lag=diff*direction-spacing;
+    const recover=s.holding && walking && leader.speed<=170 && dir===direction && lag>6;
+    const pace=recover ? 170+102*ease((lag-6)/21) : 330+68*catchUp;
+    Traveller.move(step,walker,dt,dir,run||recover,last,first,pace);
     if (!walking && !lookout && step.state === "idle" && step.idle > 0.48) {
       const facing = v?.spot.id === "boat" || v?.spot.id === "tea" ? -1 : Math.sign(diff);
       if (facing && step.face !== facing) step.turn = 0.001;
@@ -148,7 +209,7 @@ const Company = (() => {
   }
   // Paper, the fingertips behind it and the thumb in front share a pivot
   // on the short edge. The crease foreshortens as the wrist pronates.
-  function grip(g, turn, reveal, number) {
+  function holdCard(g, turn, reveal, number) {
     g.lineJoin = "round";
     const ink = "#8e513e";
     shape(g, "M-4 -2Q-1 -4 2 -3L5 -2L4 2Q1 4 -4 2Z", "#db976e", ink);
@@ -179,12 +240,18 @@ const Company = (() => {
   }
   // Coordinates are local to the shoulder. Flexion of the elbow is
   // independent of the upper arm and bounded even at full reach.
-  function arm(g, im, near, swing, run, weight, lift, flick, delay, carry=false, number) {
+  function arm(g, im, near, swing, run, weight, lift, flick, delay, carry=false, number, grip) {
     const a = swing + 0.04 + lift * (0.69 + flick * 0.08);
     const bend = 0.11 + weight * (0.32 + 0.78 * run) + lift * (1.47 - 0.29 * flick);
     g.save();
     g.translate(near ? -1.5 : 2, -30);
-    g.rotate(-a);
+    let upper=-a, lower=-bend;
+    if(grip) {
+      const angles=Traveller.reach(g,grip,19.8,20,grip.amount,upper,lower);
+      upper=angles.upper;
+      lower=angles.lower;
+    }
+    g.rotate(upper);
     g.save();
     g.translate(-205 * 0.28, -117 * 0.28);
     g.scale(0.28, 0.28);
@@ -192,7 +259,7 @@ const Company = (() => {
     profilePaint(g, im, 177, 93, 54, 108, 177, 93, 54, 108);
     g.restore();
     g.translate(0, 19.8);
-    g.rotate(-bend);
+    g.rotate(lower);
     const skin = g.createLinearGradient(-3.7, 0, 3.7, 0);
     skin.addColorStop(0, near ? "#ce8a64" : "#ae7056");
     skin.addColorStop(0.68, near ? "#ffd2a5" : "#df9e77");
@@ -202,12 +269,13 @@ const Company = (() => {
       g.translate(0, 16.5);
       g.rotate(Math.PI / 2 - 0.08 * lift + 0.39 * delay);
       g.translate(2.6, 0);
-      grip(g, delay, ease((lift - 0.06) / 0.34),number);
+      holdCard(g, delay, ease((lift - 0.06) / 0.34),number);
     } else {
       if(carry){
         g.save();g.translate(0,22);g.rotate(a+bend);Sandbar.shoes(g,carry.t,carry);g.restore();
       }
       g.rotate(-0.055 * weight);
+      if(grip)g.rotate(.24*grip.amount);
       g.clip(new Path2D("M-2.1 14L2 14L3 19L2.2 23Q0 26 -2.4 23L-3 20Z"));
       profilePaint(g, im, 201, 241, 28, 48, -3.6, 14, 7.7, 12.1);
     }
@@ -272,7 +340,8 @@ const Company = (() => {
     }
     g.save();
     upper();
-    arm(g, im, false, -swing - 0.12 * lift, run, weight, 0, 0, 0);
+    const held=p.grip?.amount||0;
+    arm(g, im, false, -swing*(1-.63*held)-.18*held-.12*lift, run, weight, 0, 0, 0);
     g.restore();
     for (const l of [legs[1], legs[0]]) {
       const near = l === legs[0];
@@ -292,7 +361,7 @@ const Company = (() => {
       + 0.014 * p.load + 0.034 * lift - 0.061 * m.gaze * (1-attention) + 0.115 * attention - (p.signGaze || 0);
     torso(g, im, nod, portrait ? 0 : Traveller.blink(t, true), p);
     arm(g, im, true, p.barefoot ? .18+swing*.28:swing+.018*Math.sin(t*1.7),
-      run,weight,lift,flick,delay,p.barefoot?{t,phase,amount:weight}:null,p.cardIndex);
+      run,weight,lift,flick,delay,p.barefoot?{t,phase,amount:weight}:null,p.cardIndex,p.grip);
     g.restore();
     g.restore();
   }
@@ -305,7 +374,7 @@ const Company = (() => {
     g.restore();
   }
   function walkingGround(delta) {
-    return 595 - (depth ?? avoid(delta));
+    return 595 - (depth ?? avoid(delta)) + (clasp ? 8*ease(clasp.depth) : 0);
   }
   function staging(s, v) {
     const delta = s.wait.x - s.x;
@@ -360,12 +429,17 @@ const Company = (() => {
         gait.arm*=-1;
       }
       gait.barefoot=s.barefoot;
+      if(s.grip) {
+        gait.grip=s.grip;
+        gait.peek=.046*s.grip.glance;
+        gait.signGaze=-.117*s.grip.glance;
+      }
       if(s.barefoot){
         const meet=Sandbar.turned && m.face*(s.x-s.wait.x)>0 ? ease((m.idle-.4)/.52) : 0;
         gait.signGaze=(-.14+.12*meet)*(1-gait.weight);
         gait.peek=.042*meet;
       }
-      if(s.together && !m.turn && !s.holding && !s.barefoot) {
+      if(s.together && !m.turn && !s.holding && !s.grip && !s.barefoot) {
         const still=ease((m.idle-.2)/.45);
         const facing=m.face*(s.x-s.wait.x)>0;
         if(facing && s.area==="road" && !v && s.x<1580) {
@@ -477,5 +551,5 @@ const Company = (() => {
     sprite(g, art.crew, [1265, 564, 142, 450], 0, 0, 86 + nod, 0.5);
     g.restore();
   }
-  return { join, update, walkingGround, staging, draw, master, child, get motion() { return step; } };
+  return { join, update, hands, offer, grip, free, walkingGround, staging, draw, master, child, get motion() { return step; } };
 })();

@@ -160,7 +160,12 @@ function backup(slot) {
     return true;
   } catch { $("saveWarning").hidden=false;return false; }
 }
-$("takeHand").onclick=()=>{s.holding=!s.holding;};
+function toggleHand() {
+  if(!ready || transition || visit || paused || mapping || photoMode || reading || opening ||
+      Director.active || panorama || watching || rubbing.paused())return;
+  if(s.holding || Company.offer(s,motion)) s.holding=!s.holding;
+}
+$("takeHand").onclick=toggleHand;
 function quality(v) {
   s.quality = v === "high" ? "high" : "low";
   c.width = s.quality === "high" ? 1920 : 1280;
@@ -214,6 +219,7 @@ function companion() {
   )
     return;
   if (s.together) {
+    Company.free(s);
     s.together = false;
     s.thread.partner = "waiting";
     notify("时屿　·　我就在这里等你。");
@@ -397,6 +403,7 @@ function travel(gate) {
       ["留在这里",()=>$("beatExit").click()]
     ]);
   }
+  Company.free(s);
   gate=Seven.landing(s,gate);
   keys.clear();
   pointer = null;
@@ -1012,7 +1019,7 @@ function lakeSound() {
     ["summer", "shoal", "ferry", "mill", "creek", "grotto", "onsen", "reef", "falls"].includes(s.area);
 }
 function setPhoto(v) {
-  if(v) s.holding=false;
+  if(v) Company.free(s);
   photoMode = v;
   if (!v) framing.close();
   panels();
@@ -1592,7 +1599,11 @@ function tick(now) {
     visit?.seq === "meet" && visit.clock > 11 && visit.clock < 21, s.area,s.skies);
   if (!(visit?.spot.reunion && visit.spot.replay)) Company.update(s, visit, dt, motion, watching);
   if (alertAnimal && (visit || nearby()?.id!==alertAnimal)) alertAnimal=watching=null;
-  if(!visit&&!transition)Sandbar.step(s,motion,dt);
+  if(visit || transition || watching) Company.free(s);
+  else {
+    if(s.holding || s.together)Company.hands(s,motion,dt,reducedMotion.matches);
+    Sandbar.step(s,motion,dt);
+  }
   Weather.step(s, motion, Company.motion, sim, reducedMotion.matches);
   ambient(dt);
   let goal = Chapter.cam(
@@ -1631,11 +1642,9 @@ function tick(now) {
   const firstWalk=Tale.solo(s.thread)&&!s.thread.firstStep;
   if(!paused&&!photoMode&&!mapping&&!reading&&!visit) setHidden($("hud"),firstWalk);
   const spot = nearby();
-  const reach=s.together && Seven.has(s,"W4") && !s.thread.choices.lean &&
-    !transition && !visit && motion.speed<170 && Math.abs(s.x-s.wait.x)<72;
-  if(!reach) s.holding=false;
+  const reach=!transition && !visit && !watching && (s.holding || Company.offer(s,motion));
   setHidden($("takeHand"),!reach);
-  const handText=s.holding?"松手":"牵手";
+  const handText=s.holding?"H　松手":"H　牵手";
   if($("takeHand").textContent!==handText) $("takeHand").textContent=handText;
   const sand=Sandbar.active(s) && spot?.kind!=="path";
   const notebook=Seven.has(s,"A3") && ["letter","harvest","postoffice"].includes(spot?.id);
@@ -1734,6 +1743,10 @@ addEventListener("keydown", (e) => {
   }
   if (k === "t") {
     switchSky();
+    return;
+  }
+  if (k==="h" && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    toggleHand();
     return;
   }
   if (k === "c") {

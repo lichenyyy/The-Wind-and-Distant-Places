@@ -1,5 +1,18 @@
 # 四季旅人 · 动作与停留实录
 
+## 0.19.4 · 等你先迈步
+
+[冰瀑谷牵手实录](seven/holding.mp4) · [雪栏](seven/drawing.jpg) · [牵手近景](seven/clasp.jpg) · [靠肩近景](seven/lean.jpg)
+
+停着时，两只手留在较高的位置。累计走过 46 个场景单位后才降到身侧，松手后再次牵起会重新等第一步。两人共用一个随步伐起伏的握点。握点先经舞台变换转入绘图缓冲区，再用各自肩部的逆变换求解肘角和前臂角。寻枝的手从背包后方伸出，时屿空着的手减少前摆。换边时给彼此让出纵深，两人重新落脚才再伸手。连续短折返时，时屿可短暂提速，追近后再减速。
+
+在游戏目录录制时使用 1080p 画布，以每秒 20 次回调推进游戏，逐帧截取两人中点附近的 480×270 区域。编码时统一放大两倍，无补帧和配音。录制所用固定时钟不能当作帧率测试。
+
+```sh
+WIND_FILM=1 npm run test:hands
+ffmpeg -framerate 20 -i test-output/hands/%04d.png -vf scale=960:540:flags=lanczos,format=yuv420p -c:v libx264 -threads 2 -crf 17 -movflags +faststart test-output/holding.mp4
+```
+
 ## 0.13.1 · 招牌四幕
 
 [带对白的实拍](views/fish-scenes.webp) · [画册样张](views/fish-album.webp)

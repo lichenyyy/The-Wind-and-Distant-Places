@@ -800,6 +800,13 @@ const Spring = (() => {
       s.barefoot=Sandbar.walking(s);
       s.backwards=Sandbar.leading(s);
     }
+    const grip=!v && motion && art.crew && art.poses && Company.grip(s,motion,t);
+    if(grip) {
+      const {a,b,c,d,e,f}=g.getTransform(), x=grip.x-cam;
+      grip.px=a*x+c*grip.y+e;
+      grip.py=b*x+d*grip.y+f;
+      s={...s,grip};
+    }
     Company.draw(g, art, cam, t, s, v, shadow);
     if (s.area === "quay") Paths.launch(g, cam, t, v);
     if (motion) Traveller.draw(
@@ -814,16 +821,26 @@ const Spring = (() => {
       s.clean || s.print,
       s,
     );
-    if(s.holding&&s.together&&!v&&!s.clean&&!s.print&&motion&&motion.speed<170){
-      const a=s.x-cam,b=s.wait.x-cam,d=Math.abs(b-a),sign=Math.sign(b-a);
-      if(d>30&&d<64){
-        const y=534+2*Math.sin(4*t);
-        g.save();g.globalAlpha=Math.min(1,(d-30)/9,(64-d)/16);
-        g.lineCap="round";g.lineWidth=6;g.strokeStyle="#e4ad81";
-        g.beginPath();g.moveTo(a+sign*9,y-10);g.lineTo((a+b)/2,y+5);
-        g.lineTo(b-sign*9,y-14);g.stroke();
-        g.fillStyle="#ffd397";g.beginPath();g.ellipse((a+b)/2,y+5,5,4,0,0,7);g.fill();g.restore();
+    if(s.grip?.reach>.85) {
+      // Only the curled fingers cross the two sleeve layers.
+      const hand=s.grip;
+      g.save();
+      g.translate(hand.x-cam,hand.y);
+      g.scale(hand.side,1);
+      g.globalAlpha=Journey.ease((hand.reach-.85)/.15);
+      g.rotate(-.28+.32*hand.lower);
+      g.fillStyle="#e7aa7c";
+      g.strokeStyle="#814733";
+      g.lineWidth=.66;
+      g.beginPath();g.ellipse(0,0,4.8,3.1,0,0,Math.PI*2);g.fill();g.stroke();
+      g.lineCap="round";
+      for(let i=0;i<3;i++){
+        g.lineWidth=1.54;g.strokeStyle="#ffce99";
+        g.beginPath();g.moveTo(-2+i*1.83,.8);g.lineTo(-1.2+i*1.83,2.48);g.stroke();
       }
+      g.lineWidth=1.98;g.strokeStyle="#ffddb6";
+      g.beginPath();g.moveTo(2.8,-1.94);g.quadraticCurveTo(.7,-3.12,-1.91,-.67);g.stroke();
+      g.restore();
     }
     if (s.area === "creek") g.translate(0,-36);
     if (main)
