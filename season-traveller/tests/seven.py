@@ -269,11 +269,15 @@ def run(browser,url,variant):
     elif os.getenv("SUMMIT_ONLY"):load(json.loads((out/f"travel{variant}.json").read_text())["progress"])
     else:load(json.loads((out/f'{names[stage-1]}{variant}.json').read_text()))
     def visit(node,choices={},shots={},spot=None):
-        if node=="W4":
+        if node in ("W4","R7"):
             follow(spot)
             step(13)
-            assert ev("Seven.current(s).id==='W4' && nearby().id==='iceCurtain'")
-            (out/f'ice{variant}.json').write_text(ev("Luggage.serialize(s)"))
+            if node=="W4":
+                assert ev("Seven.current(s).id==='W4' && nearby().id==='iceCurtain'")
+                (out/f'ice{variant}.json').write_text(ev("Luggage.serialize(s)"))
+            else:
+                assert ev("nearby().id==='moonBridge' && !s.thread.dates.includes('R7')")
+                (out/f'bridge{variant}.json').write_text(ev("Luggage.serialize(s)"))
             press("e")
             step(2)
         else:enter(spot)
@@ -379,7 +383,8 @@ def run(browser,url,variant):
         if not direct:
             coast(3,"autumn")
             visit("R6",{},{},"harvest")
-            visit("R7",{},{},"moonBridge")
+            visit("R7",dict(moon=variant),dict(moonWake="moonWake"),"moonBridge")
+            assert ev("s.thread.choices.moon===s.thread.choices.lean && s.thread.dates.includes('R7')")
             coast(2,"summer")
             coast(1,"road")
             coast(2,"summer")

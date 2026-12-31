@@ -730,6 +730,8 @@ const Spring = (() => {
       if (s.backdrop) g.drawImage(s.backdrop,-cam,0,Shores.width,720);
       else stamp(s.area, Shores.width / 2 - cam, 720, Shores.width, 720);
       Weather.landmarks(g, s, v, cam, s.still ? 0 : t);
+      if(s.area==="fair" && s.thread?.dates?.includes("R7"))
+        MoonBridge.passing(g,art,cam,s.still?0:t);
       Moments.paint(g,cam,s,v,false);
       if (s.flying?.length && !s.print) Wind.paint(g,cam,s,t,s.flight);
       Lantern.resident(g, art, cam, s.still ? 0 : t, s, v, shadow);

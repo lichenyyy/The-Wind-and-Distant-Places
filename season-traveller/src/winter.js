@@ -73,10 +73,20 @@
     move("train","车窗起雾了。他写了「我想约你去」。","画一个勾",.68),
     say("train","时屿","下一节还有空，慢慢写。",{done:true})
   ],"W1");
-  Seven.add("R7","moonBridge","又走到月桥中间",()=>[
-    say("quiet","时屿","今天还量手吗？"),
-    pick("palm","这回谁也没翻卡片。","moon",["伸出手","并肩看月亮"]),
-    say("quiet","","月亮被船头分开，又慢慢合拢。",{pause:.9})
+  Seven.add("R7","moonBridge","又走到月桥中间",v=>[
+    say("moonAsk","时屿","今天还量手吗？",{pause:.65}),
+    pick("moonAsk","他停在栏杆旁，等你回答。","moon",["伸出手","并肩看月亮"],
+      {start:v.lean===0?0:1}),
+    move("moonReach","把手慢慢伸到他手心里。","就这样放着",.76,{stopAtTarget:true,omit:v=>v.moon!==0}),
+    move("moonWatch","他让了半步。往右挪一点，和他看同一个桥洞。","在这里停下",.61,
+      {stopAtTarget:true,omit:v=>v.moon===0}),
+    say("moonRest","寻枝",v=>v.moon?"这儿正好，桥洞里装得下一整个月亮。":"这回不翻第七张啦？"),
+    say("moonRest","时屿",v=>v.moon?"嗯。站这儿，两个人都看得见。":"嗯。那张得腾出一只手才能翻。",{pause:.7}),
+    act("moonTogether","桥洞底下，先钻出来一小团橘色的光。","和他一起看向水面",{pause:.62}),
+    move("moonBoat","桥下有盏灯。沿着水面，跟它走到月亮中间。","看船过去",.5,
+      {start:.06,sound:"water"}),
+    say("moonWake","","船头把月亮分成了两半。",{pause:1.28}),
+    act("moonStill","两半月亮又慢慢凑圆了。","一起离开栏杆",{pause:1.66})
   ],"W4");
   Seven.add("R8","stove","试调明早的饮料",()=>[
     pick("cups","清一摆出两只杯子，你选哪一种？","drink",["橘皮","蜂蜜"]),

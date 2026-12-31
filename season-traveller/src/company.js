@@ -167,7 +167,9 @@ const Company = (() => {
     const pace=recover ? 170+102*ease((lag-6)/21) : 330+68*catchUp;
     Traveller.move(step,walker,dt,dir,run||recover,last,first,pace);
     if (!walking && !lookout && step.state === "idle" && step.idle > 0.48) {
-      const facing = v?.spot.id === "boat" || v?.spot.id === "tea" ? -1 : Math.sign(diff);
+      const bridge=!v && s.area==="fair" && Math.abs(x-1220)<127 && s.thread?.dates?.includes("R7");
+      const facing = bridge && leader ? leader.face :
+        v?.spot.id === "boat" || v?.spot.id === "tea" ? -1 : Math.sign(diff);
       if (facing && step.face !== facing) step.turn = 0.001;
     }
   }
@@ -446,12 +448,16 @@ const Company = (() => {
           gait.peek=.076*still*(1-ease((m.idle-1.4)/.7));
           gait.signGaze=gait.peek*.45;
         }
-        if(facing && s.area==="fair" && s.thread?.done?.includes("A3") &&
-          Math.abs(s.x-1220)<127 && (!v || v.spot.id==="moonBridge")) {
-          gait.cardLift=still;
-          gait.peek=.062*still;
-          gait.signGaze=-.16*still;
-          gait.cardIndex=s.thread.choices.first??0;
+        if(s.area==="fair" && Math.abs(s.x-1220)<127 && (!v || v.spot.id==="moonBridge")) {
+          if(s.thread?.dates?.includes("R7")) {
+            gait.peek=.084*still;
+            gait.signGaze=.14*still;
+          } else if(facing && s.thread?.done?.includes("A3") && !s.thread.done.includes("W4")) {
+            gait.cardLift=still;
+            gait.peek=.062*still;
+            gait.signGaze=-.16*still;
+            gait.cardIndex=s.thread.choices.first??0;
+          }
         }
       }
       g.scale(reverse?-1:m.face, 0.98);

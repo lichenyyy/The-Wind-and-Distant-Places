@@ -1,5 +1,36 @@
 # 四季旅人 · 运行与验收
 
+## 2026-12-31 · 0.19.5 · 月桥回访与序章阳光
+
+Linux 云端 Chromium 156。单文件 45,884,760 字节，仍内嵌 74 项资源。ZIP 34,472,416 字节，含中文说明和六份试玩档。先缓存 index.html，随后在浏览器断网时加载。没有实测双击 file 协议、手机硬件或 Intel UHD。
+
+```sh
+npm start
+npm run build
+WIND_BATCH=1 WIND_TEST_OUT=test-output/dev npm test
+WIND_BATCH=1 WIND_ROOT=dist WIND_OFFLINE=1 WIND_TEST_OUT=test-output/offline npm test
+node tests/compare-seven.mjs test-output/dev test-output/offline
+WIND_BATCH=1 python tests/moon.py
+WIND_BATCH=1 WIND_ROOT=dist WIND_OFFLINE=1 WIND_TEST_OUT=test-output/offline python tests/afterwards.py
+WIND_BATCH=1 WIND_ROOT=dist python tests/portable.py 路径/Four-Seasons-0.19.5.zip
+python tests/film_cost.py
+WIND_ROAD_ONLY=1 npm run measure
+```
+
+- 两个版本分别跑完两条七日路线，确认山前同行和通关独行都可恢复。每条路线输出春谷、沙洲、夏屿、秋穗原、冰瀑谷、月桥、登山前、冬灯岭、片尾九处存档。对照 18 处，剧情、照片和收藏一致。排除独立生成的备份标识，位置误差小于 0.01。
+- tests/moon.py 在灯街 W5 说到一半的测试存档中往返。两种路线都先尝试相反选项，中途离开、刷新、重新赴约。实测拖过头、收回、按方向键、触控辅助和反向跟船。月影中央 40×28 个舞台单位中，分开时亮色像素占 5.9% 和 18.1%，合拢后均为 100%。验证了 W5 小节、W4 选择和第七天限制未变，回到桥上再次按 E 进入普通看景。
+- 通关后回看七段含 R7，四岸再访、居民重访和车站通过。ZIP 实际导入六份旅程，新增的 Seven-Day6-Bridge.json 从 Explore 档沿路标回到丰收夜市，尚未做出月桥选择。
+- 序章宽景只暂存 956×720 舞台单位的固定阳光，画质倍率与原画布相同。切镜释放上一张，创建失败继续逐层画。tests/film_cost.py 交替绘制并逐像素比较每种画质 12 个时点。新缓存涉及的三个宽景中，每通道平均绝对差不超过 0.12，单通道最大差 2（满值 255）。夜景和两处步行逐像素相同。原有地图封皮缓存的峰值差异为 36，未计入新宽景结果。
+
+| 云端实测 | 首次就绪 | 开场均值 / P95 | 奔跑均值 / P95 | 停下均值 / P95 |
+| --- | --- | --- | --- | --- |
+| 720p | 4.404 秒 | 26.4 / 66.7 | 39.5 / 33.4 | 33.2 / 50 |
+| 1080p | 3.230 秒 | 12.4 / 166.6 | 15.0 / 100 | 10.4 / 166.6 |
+
+表内均值为 FPS，P95 为帧间隔毫秒。整段结果低于上轮，不能据单轮测试宣称稳定提速。未执行全套历史脚本。
+
+单独在同一 Chromium 会话里替换 src/opening-art.js，对照 9fd0007。每个画质按旧、新、新、旧的次序各播放四次，进入序章后用 tests/measure.py 的同一段 requestAnimationFrame 采样 7.1 秒。720p 分别为 31.6、34.3、30.1、32.2 FPS。1080p 分别为 15.0、16.6、16.8、13.7 FPS。样本仅覆盖开场，不能外推到整条路线。
+
 ## 2026-12-31 · 0.19.4 · 从扫台阶到牵手
 
 Chromium 156，Linux 云端。单文件 45,875,646 字节，内嵌 74 个资源。试玩 ZIP 为 34,386,584 字节，包含 index.html、中文说明和五份可导入旅程。断网测试只预缓存构建后的单个 index.html，先断开浏览器网络再启动。受测试浏览器限制，没有直接验证桌面双击的 file 协议。

@@ -119,6 +119,10 @@ const Director = (() => {
     f.index=i;
     f.age=0;
     const b=f.beat=f.beats[i];
+    if(b.art==="moonWake") {
+      f.crossing=f.phase;
+      f.bow=f.position;
+    }
     if(f.item.id==="W4" && (b.art==="joined"||b.art==="lean")) f.holdStart??=f.phase;
     f.slot=b.options ? f.values[b.key]??b.start??0 : 0;
     f.position=b.target!=null?b.start:.5;
@@ -179,6 +183,7 @@ const Director = (() => {
   }
   function update() {
     const f=live,b=f.beat;
+    if(b.stopAtTarget)f.position=Math.min(f.position,b.target);
     if(!f.menu) el("beatConfirm").disabled=(b.target!=null && Math.abs(f.position-b.target)>.105) ||
       (!reducedMotion.matches && f.age<(b.pause||0));
     if(b.expire || b.call) {

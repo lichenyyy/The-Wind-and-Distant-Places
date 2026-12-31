@@ -30,6 +30,7 @@ with session() as (browser,url), zipfile.ZipFile(sys.argv[1]) as z:
     files=sorted(x for x in z.namelist() if x.endswith('.json'))
     expected=['Seven-Day4-Sandbar.json','Seven-Day6-B.json','Seven-Day6-Explore.json','Seven-Day6.json']
     if "Seven-Day6-Ice.json" in files:expected.append("Seven-Day6-Ice.json")
+    if "Seven-Day6-Bridge.json" in files:expected.append("Seven-Day6-Bridge.json")
     assert files==sorted(expected)
     for filename in files:
         data=z.read(filename)
@@ -51,6 +52,21 @@ with session() as (browser,url), zipfile.ZipFile(sys.argv[1]) as z:
             key("Escape")
             ev("stepFrames(3)")
             print("PASS",filename,"day 4, companion, shoal and portrait")
+            continue
+        if filename=="Seven-Day6-Bridge.json":
+            assert ev("s.area==='fair' && s.together && nearby().id==='moonBridge' && !Seven.open(s,'peak')")
+            assert ev("s.thread.tomorrow===7 && !s.thread.dates.includes('R7') && s.thread.choices.moon==null")
+            assert ev("s.thread.letter.photo")==before["letter"]["photo"]
+            key("e")
+            ev("stepFrames(16)")
+            assert ev("Director.active?.item.id==='R7' && Director.active.beat.art==='moonAsk'")
+            key("e")
+            ev("stepFrames(4)")
+            assert ev("Director.active.beat.key==='moon' && Director.active.slot===0")
+            key("Escape")
+            ev("stepFrames(3)")
+            assert ev("!Director.active && s.thread.choices.moon==null")
+            print("PASS",filename,"bridge, choice and leave")
             continue
         if filename=="Seven-Day6-Ice.json":
             assert ev("s.together && s.area==='falls' && Seven.current(s).id==='W4' && nearby().id==='iceCurtain'")

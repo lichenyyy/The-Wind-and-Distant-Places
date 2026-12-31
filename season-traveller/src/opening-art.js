@@ -90,10 +90,10 @@ const OpeningArt = (() => {
       if (image) g.drawImage(image,x-r,y-r,r*2,r*2);
       else paint(g,x,y,r);
     }
-    // The near shots share a soft blue filter and two stationary light
-    // pools. Combine them once per film, behind the live portraits and
-    // paper. The moving flare still follows the opening camera.
-    let lightPass;
+    // The wide shots omit the blue filter. Their two stationary pools
+    // end at x=955. Keep only the pass for the current kind of shot.
+    // The moving flare is always drawn separately, following the camera.
+    let lightPass, filtered;
     function sunlight(close) {
       if (close) box(0,0,1280,720,0,"#1b455637");
       glow(110,115,678,"#ffe7a6a9");
@@ -115,10 +115,15 @@ const OpeningArt = (() => {
       } finally {g=main;}
       return null;
     }
-    function nearLight() {
-      if (lightPass===undefined) lightPass=rendered(1280,720,()=>sunlight(true));
-      if (lightPass) g.drawImage(lightPass,0,0,1280,720);
-      else sunlight(true);
+    function light(close) {
+      const width=close?1280:956;
+      if (filtered!==close) {
+        lightPass?.close();
+        filtered=close;
+        lightPass=rendered(width,720,()=>sunlight(close));
+      }
+      if (lightPass) g.drawImage(lightPass,0,0,width,720);
+      else sunlight(close);
     }
     // Keep the map cover and its soft shadow together. The printing, labels
     // and moving hand still use the camera's full resolution.
@@ -453,8 +458,7 @@ const OpeningArt = (() => {
         g.drawImage(back,0,0,1280,720);
       }
       if (!night && !walk) {
-        if (close) nearLight();
-        else sunlight(close);
+        light(close);
         if (!cover && t < 3.47) {
           glow(500+pan*72,348+pan*200,252,"#fff8c8c9");
           for (let i=0; i<66; i++) {

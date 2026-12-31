@@ -1083,6 +1083,9 @@ const Traveller = (() => {
     p.grip=scene?.grip;
     p.blink = portrait ? 0 : blink(t);
     p.watch = ease(m.attention ?? 0) * (1 - depth);
+    if(!v && !m.turn && scene?.area==="fair" && scene.together && !scene.grip &&
+       Math.abs(scene.x-1220)<127 && scene.thread?.dates?.includes("R7"))
+      p.watch=Math.max(p.watch,.82*ease((m.idle-.18)/.52));
     const airFlow = climate(scene, t, m.face);
     const facing = turnFront(m.turn, m.settle);
     p.wind = airFlow.wind * (1 - 0.52 * p.weight) * (1 - facing);
