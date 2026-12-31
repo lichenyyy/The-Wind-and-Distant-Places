@@ -1,4 +1,5 @@
-import { readFile, readdir, mkdir, writeFile } from "node:fs/promises";
+import { readFile, readdir, mkdir, open, rename, unlink } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const root = new URL("../", import.meta.url);
@@ -49,7 +50,21 @@ if (!html.includes(header) || /(?:src|href)="src\//.test(html))
   throw new Error("Unresolved local asset");
 const destination = new URL("dist/index.html", root);
 await mkdir(new URL("dist/", root), { recursive: true });
-await writeFile(destination, html);
+// Keep the previous playable build intact if the new file cannot be
+// written in full. Rename on the same filesystem only after closing it.
+const staged = new URL(".index-" + randomUUID() + ".tmp", destination);
+const file = await open(staged, "wx");
+try {
+  try {
+    await file.writeFile(html);
+  } finally {
+    await file.close();
+  }
+  await rename(staged, destination);
+} catch (error) {
+  await unlink(staged).catch(() => {});
+  throw error;
+}
 console.log(
   fileURLToPath(destination),
   Object.keys(bundle).length,
