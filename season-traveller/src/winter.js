@@ -1,28 +1,43 @@
 "use strict";
 {
   const {say,act,pick,move,scene,poem}=Script;
-  Seven.add("W1","stove","在雪夜灯街的茶铺重新见面",v=>[
-    say("pair","寻枝","先背过去。我沿街走一小段，再正式来赴约。"),
-    pick("scarf","橱窗里，他把围巾拆了重围，挥手试了两次。","approach",["茶铺前","绕到灯后","跑过去"]),
-    move("scarf","从人群里走回他身边。","打招呼",.72),
-    ...(v.first===10?[say("laugh","寻枝","嗨！这句我练了一年。")]:[]),
-    say("quiet","时屿","嗨。",{pause:.6}),
-    pick("scarf","我也会他刚才那个动作。","wave",["嗨","大幅度挥手"]),
-    ...[0,1,2].map(n=>act("cups",n===0?"他递来热橘茶。另一杯什么味道？":"还有半杯呢。","交换茶杯",{swap:n})),
-    ...scene("laugh","寻枝　怎么一样的？","时屿　我也想看看你第几次才会发现。"),
-    say("street","白岑","铃姨的芍药开到北岸了。帮我看看，纸灯转起来的时候，阿澈的狗还会跑吗？")
-  ]);
+  Seven.add("W1","stove","在雪夜灯街的茶铺重新见面",v=>{
+    // The eleventh card already added one line to older saves. Keep every
+    // original number on both routes, and give the new shots their own IDs.
+    const joke=v.first===10, h=Number(joke);
+    const slide={stopAtTarget:true,dateMotion:true};
+    return [
+      say("pair","寻枝","先背过去。我沿街走一小段，再正式来赴约。"),
+      move("walkBack","他真的背过身去了。往左走，到茶铺的橱窗前。","在窗边停下",.15,{...slide,start:.84,away:true,checkpoint:20}),
+      move("frost","咦，玻璃里……他把围巾拆了。","看他重新围好",.85,{...slide,start:.14,checkpoint:21}),
+      move("frost","先是悄悄抬了抬手，接着……","看他再试一次",.85,{...slide,start:.14,rehearse:true,checkpoint:22}),
+      pick("walkBack","趁他还没发现，从哪边回去？","approach",["茶铺前","绕到灯后","跑过去"],{checkpoint:1}),
+      move("walkBack",v=>["从茶香里走回他身边。","躲到灯架后，再探出头。","跑过这半条街，去见他。"][v.approach],"让他看见我",.84,{...slide,start:.15,checkpoint:2}),
+      ...(joke?[say("hello","寻枝","嗨！这句我练了一年。",{joke:true,checkpoint:3})]:[]),
+      say("hello","时屿","嗨。",{pause:.83,checkpoint:3+h}),
+      pick("hello","要不要学他刚才那个动作？","wave",["嗨","大幅度挥手"],{checkpoint:4+h}),
+      move("firstSip","他把暖和的那一杯递给我。","喝一口",.16,{...slide,start:.84,checkpoint:23}),
+      ...[0,1,2].map(n=>move("teaSwap",["他手里那杯，是什么味道？","唔。再换回来尝一口。","等一下……最后换一次。"][n],
+        ["换给我尝尝","换回来","再换一次"][n],n===1?.16:.84,
+        {...slide,start:n===1?.84:.16,swap:n,checkpoint:5+h+n})),
+      say("teaLaugh","寻枝","怎么一样的？",{checkpoint:8+h}),
+      say("teaLaugh","时屿","我也想看看你第几次才会发现。",{checkpoint:9+h}),
+      say("peonyLight","白岑","铃姨的芍药开到北岸了。帮我看看，纸灯转起来的时候，阿澈的狗还会跑吗？",{pause:1.35,checkpoint:10+h})
+    ];
+  });
   Seven.add("W2","pattern","找白岑一起试灯",()=>[
     say("glass","白岑","这点儿光，只够跟湖神借一眼。山上那盏可了不得，听说能把一辈子的事照得明明白白。借你的那一眼，行吗？"),
-    pick("glass","她等你点头，另一手拿着小满寄来的纸景。","private",["愿意借景","这一眼想自己留着"]),
+    move("glass","帮白岑把玻璃碗摆到灯前。","让灯光透过水面",.82,{checkpoint:20,dateMotion:true,stopAtTarget:true}),
+    pick("glass","白岑等你点头，另一手拿着小满寄来的纸景。","private",["愿意借景","这一眼想自己留着"]),
     say("glass","白岑",v=>v.private?"那就用小满的剪纸。这片压花是邮差从南岸捎来的。":"瞧！水纹往回收了，连那把黄伞也在。",{borrow:true}),
-    pick("street",v=>(v.dog?"船长帽":"月亮")+"和小狗，谁追谁？","spin",["正转","倒转"]),
-    act("street","再转一格。","让春谷经过",{window:true}),
-    move("shadows","靠一点。好，两个影子挤进一格了。","朝左跨半步",.32,{start:.7}),
-    move("shadows","他也跟了过来。","朝右挪",.66),
-    act("shadows","这次我没有动。","等他发现"),
-    ...scene("shadows","时屿　……灯都转过去了。","寻枝　我知道呀。","时屿　那我能站这儿吗？","寻枝　你再过来一点。")
-  ]);
+    pick("paperDog",v=>(v.dog?"船长帽":"月亮")+"和小狗，谁追谁？","spin",["正转","倒转"]),
+    act("paperDog","小满的票样也来了。再转一格。","让春谷经过",{window:true}),
+    move("lampPair","白岑说，靠一点。好，两个影子挤进一格了。","朝左跨半步",.32,{start:.7,dateMotion:true,stopAtTarget:true}),
+    move("lampPair","他也跟了过来。","朝右挪",.66,{start:.32,dateMotion:true,stopAtTarget:true}),
+    act("lampPair","这次我没有动。","等他发现",{pause:1.25}),
+    ...scene("lampPair","时屿　……灯都转过去了。","寻枝　我知道呀。","时屿　那我能站这儿吗？"),
+    say("lampPair","寻枝","你再过来一点。",{pause:1.2,close:true})
+  ].map((b,i)=>({...b,checkpoint:b.checkpoint??(i?i-1:0)})));
   Seven.add("W3","vapour","在温泉擦开起雾的窗",()=>[
     say("steam","清一","我小时候求湖神把整座雪山搬进我家。第二天一看，好家伙，真在我家窗户里。"),
     move("steam","擦一擦，让雪峰刚好落到方糖上。","擦开水汽",.79),

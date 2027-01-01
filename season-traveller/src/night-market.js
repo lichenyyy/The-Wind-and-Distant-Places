@@ -515,6 +515,6 @@ const NightMarket=(()=>{
     path(g,"M0 5L2 2L4 5",null,"#ffdd7c",1);
     g.restore();
   }
-  return {paint,world,share,carry};
+  return {paint,world,share,carry,palm,lantern};
 })();
 StoryArt.painters.push(NightMarket.paint);

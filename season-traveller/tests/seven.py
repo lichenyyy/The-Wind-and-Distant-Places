@@ -269,12 +269,15 @@ def run(browser,url,variant):
     elif os.getenv("SUMMIT_ONLY"):load(json.loads((out/f"travel{variant}.json").read_text())["progress"])
     else:load(json.loads((out/f'{names[stage-1]}{variant}.json').read_text()))
     def visit(node,choices={},shots={},spot=None):
-        if node in ("A4-bag","W4","R7"):
+        if node in ("A4-bag","W1","W4","R7"):
             follow(spot)
             step(13)
             if node=="A4-bag":
                 assert ev("s.area==='fair' && nearby()?.id==='chestnuts' && Seven.current(s).id==='A4-bag'")
                 (out/f'fair{variant}.json').write_text(ev("Luggage.serialize(s)"))
+            elif node=="W1":
+                assert ev("s.area==='winter' && nearby()?.id==='stove' && Seven.current(s).id==='W1'")
+                (out/f'tea{variant}.json').write_text(ev("Luggage.serialize(s)"))
             elif node=="W4":
                 assert ev("Seven.current(s).id==='W4' && nearby().id==='iceCurtain'")
                 (out/f'ice{variant}.json').write_text(ev("Luggage.serialize(s)"))
@@ -375,8 +378,8 @@ def run(browser,url,variant):
         assert ev("s.thread.day===6 && s.thread.letter.status==='sealed' && Tale.validPhoto(s.thread.letter.photo)")
         checkpoint(3)
     if stage<=4<=end and not os.getenv("SUMMIT_ONLY"):
-        visit("W1",dict(approach=variant,wave=variant),dict(cups="cups"))
-        visit("W2",dict(private=variant,spin=variant),dict(spin="lampStreet",shadows="shadows"))
+        visit("W1",dict(approach=variant,wave=variant),dict(frost="scarf",wave="wave",teaSwap="cups",peonyLight="peonyLight"))
+        visit("W2",dict(private=variant,spin=variant),dict(spin="lampStreet",lampPair="shadows"))
         visit("W3",dict(sugar=variant),dict(sugar="sugar"))
         visit("W4-hut",{},dict(broom="broom"))
         visit("W4",dict(draw=variant,lean=variant),dict(lean="hands"))

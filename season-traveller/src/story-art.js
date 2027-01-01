@@ -530,13 +530,6 @@ StoryArt.painters.push(({g,f,art,s,b,kind,v,pos,t,u,x,ink,paper,teal,box,oval,li
       for(let i=-2;i<=2;i++)line(paper,3,i*14-6,8,i*14,-2,i*14+6,8);
     });
   }
-  if(kind==="scarf") {
-    const z=b.target?x:640;
-    pair(Math.abs(z-850)*.43+104,138,.65);
-    line(red,16,686,301,790,310,819,352,822,427);
-    if(b.key==="wave"||!b.target)hand(963,174-50*Math.sin(4*t),false,.61,-.14,true);
-    if(v.approach===1)line(ink,23,391,97,391,513);
-  }
   if(kind==="cups"){
     oval(640,422,326,53,ink);
     for(const i of [-1,1]){
@@ -548,41 +541,6 @@ StoryArt.painters.push(({g,f,art,s,b,kind,v,pos,t,u,x,ink,paper,teal,box,oval,li
       for(let j=0;j<3;j++)for(let k=0;k<11;k++)
         oval(cx+24*j-27+8*Math.sin(t+k*.38),cy-76-11*k,8+k,12,"#fffdee2a");
       if(b.swap==null)text((i===1)!==!!v.drink?"蜂蜜":"橘皮",cx,cy+32,24);
-    }
-  }
-  if(kind==="glass"){
-    bowl("#c5e9f1c9",b.borrow&&!v.private);
-    if(b.borrow)(v.window?sail:snail)(640,358,.67);
-  }
-  if(kind==="street"||kind==="shadows"){
-    const light=g.createRadialGradient(640,266,65,640,266,490);
-    light.addColorStop(0,"#fff6c9");light.addColorStop(.74,"#ffb04d");light.addColorStop(1,"#7c2928");
-    box(179,113,922,347,146,light);
-    for(let i=0;i<=10;i++)line("#9a411c38",5,215+i*84,175,215+i*84,402);
-    for(const y of [108,442])box(324,y,632,19,9,ink);
-    if(kind==="shadows"){
-      line(ink,17,290,419,456,375,670,362,922,387,986,422);
-      for(const i of b.solo?[0]:[-1,1]) {
-        const cx=(b.target?x:640)+i*(92-45*u);
-        oval(cx,222,38,45,ink);oval(cx,312,48,75,ink);
-        if(i<=0)oval(cx,197,72,11,ink,-.08);
-      }
-    }else if(b.window){
-      (v.window?sail:snail)(510+(!v.private?180*u:90),368,1.38);
-      if(!v.private){oval(862,260,61,20,"#ffe43c");line(ink,6,862,281,862,363);}
-    }else {
-      const cx=640+177*Math.sin(t*(v.spin?-1:1));
-      const q=cx+(v.spin?-149:149);
-      if(v.dog){box(q-57,193,117,60,11,teal);line(teal,15,q-77,249,q+76,249);}
-      else oval(q,218,53,53,snow);
-      layer(cx,303+8*Math.sin(t*5),1,0,()=>{
-        oval(-23,0,66,32,ink);oval(34,-26,38,33,ink);oval(68,-19,27,14,ink);
-        for(const i of [-1,1]){
-          line(ink,18,37+i*14,-46,21+i*17,-79);
-          line(ink,17,-27+i*35,16,-27+i*(41+19*Math.sin(6*t)),60);
-        }
-        oval(48,-37,6,6,paper);line(ink,15,-77,-7,-109,-31,-117,-54);
-      });
     }
   }
   if(kind==="steam"||kind==="sugar"){

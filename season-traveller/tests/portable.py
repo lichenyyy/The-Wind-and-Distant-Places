@@ -30,6 +30,7 @@ with session() as (browser,url), zipfile.ZipFile(sys.argv[1]) as z:
     files=sorted(x for x in z.namelist() if x.endswith('.json'))
     expected=['Seven-Day4-Sandbar.json','Seven-Day6-B.json','Seven-Day6-Explore.json','Seven-Day6.json']
     if "Seven-Day5-Fair.json" in files:expected.append("Seven-Day5-Fair.json")
+    if "Seven-Day6-Tea.json" in files:expected.append("Seven-Day6-Tea.json")
     if "Seven-Day6-Ice.json" in files:expected.append("Seven-Day6-Ice.json")
     if "Seven-Day6-Bridge.json" in files:expected.append("Seven-Day6-Bridge.json")
     assert files==sorted(expected)
@@ -65,6 +66,20 @@ with session() as (browser,url), zipfile.ZipFile(sys.argv[1]) as z:
             ev("stepFrames(3)")
             assert ev("!Director.active && !s.thread.sections.includes('A4-bag')")
             print("PASS",filename,"fair, no chestnut chosen, leave")
+            continue
+        if filename=="Seven-Day6-Tea.json":
+            assert ev("s.area==='winter' && s.together && nearby().id==='stove' && Seven.current(s).id==='W1'")
+            assert ev("s.thread.choices.first===10 && s.thread.choices.approach==null && s.thread.day===6")
+            assert ev("s.thread.letter.photo")==before["letter"]["photo"]
+            key("e")
+            ev("stepFrames(4)")
+            key("f")
+            ev("stepFrames(4)")
+            assert ev("Director.active.beat.away && s.thread.beat===20 && document.querySelector('#beatConfirm').disabled")
+            key("Escape")
+            ev("stepFrames(3)")
+            assert ev("!Director.active && !Seven.has(s,'W1') && s.thread.choices.approach==null")
+            print("PASS",filename,"tea stall, eleventh card, leave")
             continue
         if filename=="Seven-Day6-Bridge.json":
             assert ev("s.area==='fair' && s.together && nearby().id==='moonBridge' && !Seven.open(s,'peak')")

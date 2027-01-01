@@ -90,6 +90,7 @@ const Director = (() => {
     if(!item.resident) for(const n of ["childhood","view-shiyu","dawn","packing"]) loadArt(n,true);
     live.item=item;
     if(item.id==="A5"){loadArt("residents",true);loadArt("fair",true);}
+    if(["W1","W2"].includes(item.id))loadArt("residents",true);
     if(item.id==="A4-bag")loadArt("couriers",true);
     live.locked=ending&&!read;
     if(ending)for(const key of ["quay","autumn","mill","ridge"])loadArt(key,true);
@@ -132,6 +133,7 @@ const Director = (() => {
     if(f.item.id==="W4" && (b.art==="joined"||b.art==="lean")) f.holdStart??=f.phase;
     f.slot=b.options ? f.values[b.key]??b.start??0 : 0;
     f.position=b.target!=null?b.start:.5;
+    if(b.dateMotion)f.dateStep={at:0,follow:0};
     if(b.options){
       if(f.slot>=b.options.length) f.slot=b.start??0;
       f.values[b.key]=f.slot;
@@ -192,7 +194,7 @@ const Director = (() => {
     const f=live,b=f.beat;
     if(b.stopAtTarget)f.position=b.start>b.target?Math.max(f.position,b.target):Math.min(f.position,b.target);
     if(!f.menu) el("beatConfirm").disabled=(b.target!=null && Math.abs(f.position-b.target)>.105) ||
-      (!reducedMotion.matches && f.age<(b.pause||0));
+      (!reducedMotion.matches && (f.age<(b.pause||0) || (b.dateMotion && f.dateStep.at<.99)));
     if(b.expire || b.call) {
       // Reserve the button's space while the picture and the whistle play.
       el("beatConfirm").style.visibility=el("beatConfirm").disabled?"hidden":"visible";
@@ -313,6 +315,7 @@ const Director = (() => {
     if(el("beatConfirm").disabled || (skip===true && b.action)) return;
     if(b.wait)return show(f.index-1);
     if(b.last && skip===true)return;
+    if(b.art==="teaSwap"||b.art==="firstSip")SpringSound.cup(b.swap===2);
     if(b.art==="listenMill")SpringSound.drops();
     if(!f.read && b.key==="wet") {
       const t=s.thread;
@@ -382,6 +385,7 @@ const Director = (() => {
     // Clock the replies with the sail. Exiting or pausing never leaves a pending timer.
     if(f.beat.knock) for(const at of [.34,.55])
       if(f.age<at && f.age+dt>=at) SpringSound.cup(true);
+    if(f.beat.dateMotion)SnowDate.step(f,dt,reducedMotion.matches);
     f.age+=dt;
     f.phase+=dt;
     if(f.beat.credits && f.age>6.5)return finish();
@@ -432,6 +436,13 @@ const Director = (() => {
         train.innerHTML='<svg width="124" height="30" viewBox="0 0 124 30" aria-hidden="true"><path d="M3 25H120" stroke="#a16c48"/><path fill="#b55638" d="M6 21V9H38V21ZM43 21V9H75V21ZM80 21V4H96V12H104V6H110V12H114L120 21Z"/><path stroke="#ffe4b8" stroke-width="6" stroke-dasharray="5 4" d="M10 14h26m11 0h26m12-4h7"/><path stroke="#513c35" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 10" d="M11 22h102"/></svg>';
         page.append(train);
       }
+    }
+    if(Seven.has(s,"W2")){
+      const page=entry("一格暖光",["寻枝　你再过来一点。"]);
+      const card=SnowDate.postcard(art,t.choices);
+      page.append(card);
+      button(page,"保存灯影",()=>downloadPNG(card,"四季旅人-一格暖光.png")).className="sideCard";
+      button(page,"再转一次纸灯",()=>start(Seven.stories.get("W2"),true)).className="sideCard";
     }
     if(Seven.has(s,"F2"))entry("在你看不见的十二年里",["那天的记忆 · 时屿"]);
     if(!Seven.has(s,"S2")) return;

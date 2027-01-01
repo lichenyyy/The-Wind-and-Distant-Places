@@ -1,12 +1,12 @@
 # 风与远方 · 四季旅人
 
-**七日旅行 · 0.19.6**　寻枝攒了十二张没有地址的明信片。十八岁生日，她从春谷出发，想把它们亲手交给时屿。
+**七日旅行 · 0.19.7**　寻枝攒了十二张没有地址的明信片。十八岁生日，她从春谷出发，想把它们亲手交给时屿。
 
-![秋穗原丰收夜市，两个刚毕业的旅人跟着小学生去买栗子](season-traveller/docs/seven/after-class.jpg)
+![雪夜灯街的橱窗，时屿对着玻璃试着挥手](season-traveller/docs/seven/window-wave.jpg)
 
-第五天，跟着他们去买栗子。留一颗在纸袋角里，走到月桥再拆开。时屿想比一比第七张卡上的小手印。到了水车坊，记得看看他写了两遍的那句话。
+到了第六天，寻枝坚持要从半条街外，重新走来赴约。茶铺的玻璃里有个少年在练习挥手。等她真的走到他面前，他只说了一声「嗨」。
 
-[开始游戏](season-traveller/README.md) · [四岸实拍与录屏](season-traveller/docs/seven/README.md) · [第五天的水车坊](season-traveller/docs/seven/README.md#银杏水车坊) · [开发进度](season-traveller/PROGRESS.md) · [运行测试](season-traveller/docs/TESTS.md) · [美术与音乐许可](season-traveller/ASSET_LICENSES.md)
+[灯街的第一次约会](season-traveller/docs/seven/README.md#雪夜灯街) · [开始游戏](season-traveller/README.md) · [四岸实拍与录屏](season-traveller/docs/seven/README.md) · [第五天的水车坊](season-traveller/docs/seven/README.md#银杏水车坊) · [开发进度](season-traveller/PROGRESS.md) · [运行测试](season-traveller/docs/TESTS.md) · [美术与音乐许可](season-traveller/ASSET_LICENSES.md)
 
 在本分支 `develop/2.5d-rebuild` 使用 Node.js 18 或更新版本。
 

@@ -106,3 +106,20 @@ assert.equal(checkpoints.get(4).key,"photo");
 assert.equal(checkpoints.get(12).marks,1);
 assert.equal(checkpoints.get(13).marks,2);
 console.log("PASS A4 and A5 checkpoints, chestnut choices and both marks");
+for(const first of [0,10]){
+  const scene=Seven.stories.get("W1").make({first});
+  const stops=new Map(scene.map((b,i)=>[b.checkpoint??i,b]));
+  assert.equal(stops.size,scene.length);
+  const h=Number(first===10);
+  assert.equal(stops.get(1).key,"approach");
+  assert.equal(stops.get(2).art,"walkBack");
+  assert.equal(stops.get(3).who,h?"寻枝":"时屿");
+  assert.equal(stops.get(4+h).key,"wave");
+  for(let n=0;n<3;n++){
+    const beat=stops.get(5+n+h);
+    assert.equal(beat.swap,n);
+    assert.equal(Math.sign(beat.target-beat.start),n===1?-1:1);
+  }
+  assert.equal(stops.get(10+h).who,"白岑");
+}
+console.log("PASS tea-stall checkpoint ids with and without the eleventh card");

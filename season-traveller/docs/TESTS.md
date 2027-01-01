@@ -1,5 +1,30 @@
 # 四季旅人 · 运行与验收
 
+## 2027-01-01 · 0.19.7 · 灯街与手账
+
+Linux 云端 Chromium 156，打包的 index.html 为 45,945,357 字节，试玩 ZIP 为 34,633,931 字节。读取包内游戏与上一版比较，74 项媒体和 7 份既有旅程字节不变。新增第六天茶铺存档从第二条完整路线的自动导出取得，先挑第 11 张。导入后仍须玩家选择赴约方式。浏览器策略拦截 file 协议。断网测试先缓存整个单文件再断开网络，未测桌面双击、实体触摸屏或 Intel UHD。
+
+```sh
+npm start
+npm run build
+node tests/date-motion.mjs
+WIND_BATCH=1 WIND_TEST_OUT=test-output/http npm test
+WIND_BATCH=1 WIND_TEST_OUT=test-output/offline WIND_ROOT=dist WIND_OFFLINE=1 npm test
+node tests/compare-seven.mjs test-output/http test-output/offline
+WIND_BATCH=1 WIND_ROOT=dist WIND_OFFLINE=1 python tests/date.py
+WIND_BATCH=1 WIND_ROOT=dist WIND_OFFLINE=1 python tests/light.py
+WIND_BATCH=1 WIND_ROOT=dist WIND_OFFLINE=1 WIND_TEST_OUT=test-output/http python tests/afterwards.py
+WIND_BATCH=1 WIND_ROOT=dist WIND_OFFLINE=1 python tests/portable.py 路径/Four-Seasons-0.19.7.zip
+WIND_FILM=1 WIND_TEST_OUT=test-output/http python tests/record-date.py
+WIND_FILM=1 WIND_TEST_OUT=test-output/http python tests/record-bridge.py
+WIND_ROAD_ONLY=1 npm run measure
+```
+
+- tests/date-motion.mjs 以 13、20、30、60、120 Hz 检查三种走法、前进与后退、停止和跟随。tests/parcel.mjs 复核秋日纸袋跟随，已并入 npm test。
+- tests/date.py 检查原有小节与第 11 张卡片的差异，未确认选项、原地取消、从换茶途中恢复、快读停在动作前。tests/light.py 让时屿落后半步，两条路线分别保存 PNG，检查借景标记及回看前后旅程一致。横屏触控模拟设为 844×390，普通近景 1280×720。
+- tests/record-date.py 使用实机键鼠操作与固定时钟逐帧截图，输出 1024×576、20 fps 的无声演示。录制前移走同名输出。tests/record-bridge.py 可复拍上一版的月桥视频。录屏脚本不操作玩家的存档。
+- 调整茶托后，断网运行暴露交换杯子缺少绘制函数。补全后重新打包、重录。旧存档不会跳到新镜头的同序号位置，W1、W2 各自的新增动作从 20 编号。
+
 ## 2027-01-01 · 0.19.6 · 夜市与水车坊
 
 Linux 云端 Chromium 156。单文件 45,921,004 字节，ZIP 34,539,443 字节。游戏单文件、ZIP 内的 index.html 及当前源码逐一核对。与 0.19.5 相比，内嵌的 74 项图像、音频字节不变。用本地测试服务缓存完整单文件再断网。未测 file 协议、实体触屏或 Intel UHD。
