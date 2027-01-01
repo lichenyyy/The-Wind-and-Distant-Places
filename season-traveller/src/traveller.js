@@ -615,7 +615,7 @@ const Traveller = (() => {
     const back = weight * (0.08 + run * 0.15);
     const flex = weight * (0.25 + run * 0.85) - weight * swing * 0.16
       + side * (p.elbow - p.arm) * (0.26 + 0.13 * run);
-    const hold=near?null:p.grip;
+    const hold=near?null:p.grip||p.parcel?.hers;
     let upper=mix(back+swing,near?-.42:-.55,pointing);
     let lower=mix(-flex-.08,-1.29,pointing);
     if(hold){
@@ -1080,9 +1080,11 @@ const Traveller = (() => {
         : 0;
     const p = visitPose(m, t, depth);
     p.barefoot=scene?.barefoot;
+    p.parcel=scene?.parcel;
     p.grip=scene?.grip;
     p.blink = portrait ? 0 : blink(t);
     p.watch = ease(m.attention ?? 0) * (1 - depth);
+    if(p.parcel)p.watch=Math.max(p.watch,.68*p.parcel.offer);
     if(!v && !m.turn && scene?.area==="fair" && scene.together && !scene.grip &&
        Math.abs(scene.x-1220)<127 && scene.thread?.dates?.includes("R7"))
       p.watch=Math.max(p.watch,.82*ease((m.idle-.18)/.52));

@@ -59,6 +59,7 @@ const StoryArt=(()=>{
           g.drawImage(art.dawn,smile?724:0,0,724,724,-362,0,724,724);
           if(!smile&&!still){
             Traveller.eyelid(g,Traveller.blink(t),98,176,2.03);
+            if(f.item?.id==="A5")Traveller.eyelid(g,Traveller.blink(t),137,174,1.03);
             if(girl&&mouth>.04)oval(119,228,10,3.7*mouth,"#8b4335",.08);
           }
         }
@@ -71,8 +72,11 @@ const StoryArt=(()=>{
         } else if(art["view-shiyu"]) {
           g.drawImage(art["view-shiyu"],-206,0,396,1008);
           g.save();g.translate(-206,0);
-          const gaze=kind==="look" ? (caught&&!v.look?u:1) : 0;
-          Traveller.profileExpression(g,gaze,caught?u:0,still||caught?0:Traveller.blink(t,true));
+          const asking=f.item?.id==="A5" && b.checkpoint>=6;
+          const shy=asking && (b.checkpoint===8||b.checkpoint===10);
+          const gaze=kind==="look" ? (caught&&!v.look?u:1) :
+            shy ? (b.checkpoint===8?1-u:u)*.89 : 0;
+          Traveller.profileExpression(g,gaze,caught?u:asking?.53*u:0,still||caught?0:Traveller.blink(t,true));
           if(boy&&mouth>.04)oval(96,230,10,4*mouth,"#904431",-.13);
           g.restore();
           if(listening&&boy)oval(-70,197,27,12,"rgba(219,94,67,"+(.09+.12*settle)+")");
@@ -413,7 +417,8 @@ StoryArt.painters.push(({g,f,art,s,b,kind,v,pos,t,u,x,ink,paper,teal,box,oval,li
     line("#c99e74",3,cx-187,cy-100,cx,cy+29,cx+187,cy-100);
     if(seal){oval(cx,cy+12,28,28,red);text("屿",cx,cy+21,24,paper);}
   }
-  if(["handover","received","card","windPage"].includes(kind)){
+  if(["handover","received","card","windPage"].includes(kind) &&
+      !(kind==="card" && (b.number??v[b.key]??v.first??v.preview)===6)){
     const giving=["handover","received"].includes(kind);
     const taken=kind==="received";
     const cx=taken?631+171*u:giving?378+415*pos:640;
@@ -468,27 +473,16 @@ StoryArt.painters.push(({g,f,art,s,b,kind,v,pos,t,u,x,ink,paper,teal,box,oval,li
     hand(x+12,243,false,.46,-.5);
   }
   if(kind==="palm"||kind==="printHands"&&f.item?.id!=="W4"){
-    const gap=b.trace?Math.abs(x-688)*.3:((v.beside||kind==="printHands")?141:27);
+    const gap=kind==="printHands"?141:27;
     palm(640-gap,335,1.05,true,b.fist?"#ecb082":"#f1b584");
-    if(b.reply||b.fist||b.target&&!b.trace){
+    if(b.reply||b.fist||b.target){
       const cx=b.target?x:640;
       text(b.reply?["呀","⇆","⌒","笨","寻之","栗","手","高","照","桌","嗨","　"][v.first]:"笨",600,354,58,red);
       if(!b.fist)hand(cx,332,true,.63,-.32,true);
       else for(let i=0;i<4;i++)line(skin,33,550+34*i,184,550+34*i,235+117*u);
     }else{
-      palm(640+gap,359,.87,false,b.trace?"#fff6dbba":"#ffdab2");
-      if(b.trace)palm(x,325,.56,true,"#28686fa0");
+      palm(640+gap,359,.87,false,"#ffdab2");
     }
-  }
-  if(kind==="nuts"){
-    box(497,237,286,256,17,"#cc8042");
-    for(let i=0;i<(b.last?1:8);i++){
-      const cx=536+(i%4)*69;
-      oval(cx,240+(i%3)*27,32,33,"#71331b");oval(cx,258+(i%3)*27,27,12,gold);
-    }
-    text("放 学 以 后",640,385,31,paper);
-    hand(b.last&&v.nut===0?826:735,278,false,.67,-.2);
-    if(b.split) {oval(533,217,55,25,gold);oval(725,217,32,23,gold);}
   }
   if(kind==="photo"){
     envelope(474,313,false);
@@ -500,10 +494,10 @@ StoryArt.painters.push(({g,f,art,s,b,kind,v,pos,t,u,x,ink,paper,teal,box,oval,li
     });
   }
   if(kind==="envelope") {envelope(640,307,b.sealed);hand(792,380,false,.58,-.32);}
-  if(kind==="draft"){
+  if(kind==="draft"&&f.item?.id!=="A5"){
     box(331,127,618,329,9,paper);
     for(let i=0;i<2;i++) {
-      text("明天和我去约会，好吗",589,238+114*i,36-14*i);
+      text("明天和我去约会，好吗",589,238+114*i,36-18*i);
       if(b.marks>i)tick(835,225+114*i);
     }
     hand(819,249+(b.marks?111:0),false,.65,-.34,true);

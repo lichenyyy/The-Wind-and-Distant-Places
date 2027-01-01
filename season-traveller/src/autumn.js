@@ -61,36 +61,80 @@ const Autumn=(()=>{
     say("palm","时屿","收好了。",{fist:true,pause:.65}),
     {...readCard(11),omit:v=>v.first===11},
     ...scene("pair","时屿　寻枝，你今天放学以后有空吗？","寻枝　我都毕业了。","时屿　那你今天放得挺早。"),
-    act("card","他看完其余几张，把本子贴身收好之前，拇指停在了「栗子」旁边。","跟他放学去",{number:5,sound:"paper"})
+    move("reread","往右翻，看看他的拇指停在哪一行。","跟他放学去",.88,
+      {start:.05,stopAtTarget:true,sound:"paper"})
   ]);
+  // Preserve the numbered stops used by existing v5 journeys. Values from
+  // 10 onward are new actions between those stops, not new story flags.
   Seven.add("A4-bag","chestnuts","去夜市赶放学",()=>[
-    say("nuts","秋禾","你俩先从儿童半价这队出来。瞧，阿澈寄来的纸狗也到啦。"),
-    say("nuts","时屿",v=>v.first===5?"你当年那家，纸袋什么颜色？":"热的，换着拿。"),
-    pick("nuts","纸袋里只剩最后一颗。","nut",["给他","自己吃","留到桥上"]),
-    say("nuts","寻枝",v=>["剥得真完整。我刚举起相机，他一口吃了。","这回能走到水车吗？他笑着从口袋摸出第二袋。","纸袋还暖着，等到桥上吧。"][v.nut],{last:true})
+    move("queue","校铃刚响。他拉了拉背包带，指向队尾。","跟着学生排队",.68,
+      {checkpoint:10,stopAtTarget:true}),
+    say("queue","秋禾","你俩先从儿童半价这队出来。瞧，阿澈寄来的纸狗也到啦。",
+      {checkpoint:0,turned:true,pause:.86}),
+    say("sack","时屿",v=>v.first===5?"你当年那家，纸袋什么颜色？":"热的，换着拿。",{checkpoint:1}),
+    move("sack","他撑开纸袋。把热栗子从铁铲上倒进去。","接过纸袋",.77,
+      {checkpoint:11,stopAtTarget:true}),
+    pick("sack","挑出最圆的这一颗。","nut",["给他","自己吃","留到桥上"],{checkpoint:2}),
+    move("peel","他用指甲挑开了一条小缝。帮他掀掉最后一片壳。","别弄碎了",.73,
+      {checkpoint:12,omit:v=>v.nut!==0,stopAtTarget:true}),
+    act("snapshot","时屿　剥得这么好，要不要拍一张？","举起相机",
+      {checkpoint:13,omit:v=>v.nut!==0}),
+    say("pocket","时屿","这回能走到水车吗？",{checkpoint:14,omit:v=>v.nut!==1}),
+    move("pocket","寻枝　你看我手上还剩什么？","把手摊开",.74,
+      {checkpoint:15,omit:v=>v.nut!==1,stopAtTarget:true}),
+    act("saveNut","趁他低头数袋角，把这颗藏好。","折起纸袋的一角",
+      {checkpoint:16,omit:v=>v.nut!==2}),
+    say("lastNut","",v=>["快门响的时候，他已经吃掉了。","他往口袋里一摸。还有一袋！","纸袋还暖着。等到桥上吧。"][v.nut],
+      {checkpoint:3,pause:1.18,sound:"paper"})
   ]);
   Seven.add("A4","moonBridge","去月桥比一比手",()=>[
-    say("nuts","时屿",v=>v.nut===2?"大的给你。小的也放上去。本来就是给你留的。":"船把月亮分成了两半。",{split:true}),
-    pick("palm","他翻到了第七张。","hand",["借一下你的手","等他问"]),
-    say("palm","时屿",v=>v.hand?"我能对一下第七张吗？":"你先别收起来。"),
-    pick("palm","月光从两只手之间漏下来。","beside",["贴上掌心","并排摊手"]),
-    ...scene("palm","时屿　再比一下。","寻枝　有哪里没比到吗？","时屿　比到了。","寻枝　那……","时屿　刚才太快了。")
+    move("splitNut","他摸到了纸角里那一颗。掰开，挑大的一半。","拿走大的",.74,
+      {checkpoint:10,omit:v=>v.nut!==2,stopAtTarget:true}),
+    say("bridgeLight","时屿",v=>v.nut===2?"小的也放上去。本来就是给你留的。":"船把月亮分成了两半。",
+      {checkpoint:0,pause:1.13}),
+    pick("seventh","他翻到第七张。纸上的手还停在六岁。","hand",["借一下你的手","等他问"],
+      {checkpoint:1,sound:"paper"}),
+    say("askPalm","时屿",v=>v.hand?"我能对一下第七张吗？":"好。",{checkpoint:2,pause:.53}),
+    pick("compare","他的手心朝上，指尖还弯着。","beside",["贴上掌心","并排摊手"],{checkpoint:3}),
+    move("measure","沿着第七张的小手印，把你的手往前送。","比一比",.76,
+      {checkpoint:11,stopAtTarget:true}),
+    move("withdraw","我先把手收回来，想翻到下一张。","捏住纸角",.21,
+      {checkpoint:12,start:.78,stopAtTarget:true,sound:"paper"}),
+    say("again","时屿","再比一下。",{checkpoint:4,pause:1.02}),
+    move("repeatPalm",v=>v.beside?"他把手往旁边让了一点。":"他等着，掌心还是热的。",
+      "再比一次",.76,{checkpoint:13,stopAtTarget:true}),
+    say("glance","寻枝","有哪里没比到吗？",{checkpoint:5}),
+    say("glance","时屿","比到了。",{checkpoint:6}),
+    say("glance","寻枝","那……",{checkpoint:7,pause:.66}),
+    say("glance","时屿","刚才太快了。",{checkpoint:8,pause:1.15}),
+    act("roundMoon","桥下，又凑圆了。","一起往水车坊走",{checkpoint:14,pause:1.35})
   ]);
   Seven.add("A5","wheel","到银杏水车坊歇脚",()=>[
-    say("envelope","晚班邮差","有人在信上写，劳烦湖神转交。祂再神通广大，也没替我拆过一封信。地址还得好好写。"),
-    say("envelope","晚班邮差","给家里写信？拿两张，第一张总容易写得太客气。"),
-    pick("pair","他坐下写信。","wheel",["听水车","看车铃","翻今天的构图"]),
-    say("envelope","时屿","能替我选张十八岁的正面照吗？"),
-    pick("photo","照片放进这只白信封，不用寄。","photo",["浅湾留影","正中抓拍"],{action:"交还给他"}),
-    say("envelope","寻枝","我这个向导，明天带你去看灯？",{sealed:true,sound:"paper"}),
-    ...scene("quiet","时屿　明天能不能不当向导？","寻枝　嫌我贵？","时屿　我想约你去。","寻枝　……哪一种约？","时屿　我刚才在纸上练了两遍的那一种。"),
-    act("draft","他翻过练习纸，第二行小了一半。","画一个勾"),
-    act("draft","还有一行。","再画一个勾",{marks:1}),
-    say("draft","寻枝","两次我可都答应了。",{marks:2})
+    say("postman","晚班邮差","有人在信上写，劳烦湖神转交。祂再神通广大，也没替我拆过一封信。地址还得好好写。"),
+    say("postman","晚班邮差","给家里写信？拿两张，第一张总容易写得太客气。",{sheets:true,sound:"paper"}),
+    pick("waitMail","他坐下写信。","wheel",["听水车","看车铃","翻今天的构图"]),
+    move("listenMill","水车每转一格，笔尖就往前挪一点。","跟着水花转一圈",.84,
+      {checkpoint:20,start:.07,omit:v=>v.wheel!==0,stopAtTarget:true}),
+    move("bikeBell","车铃映着西边的太阳。","拨一下车铃",.7,
+      {checkpoint:21,omit:v=>v.wheel!==1,stopAtTarget:true}),
+    move("contactSheet","把浅湾的照片推到中间。","翻到今天的构图",.76,
+      {checkpoint:22,omit:v=>v.wheel!==2,stopAtTarget:true}),
+    say("quiet","时屿","能替我选张十八岁的正面照吗？",{checkpoint:3,pause:.64}),
+    pick("photo","照片放进这只白信封，不用寄。","photo",["浅湾留影","正中抓拍"],{action:"交还给他",checkpoint:4}),
+    move("sealLetter","把选好的照片推入白信封。","看他封好家书",.79,
+      {checkpoint:23,start:.11,stopAtTarget:true,sound:"paper"}),
+    say("envelope","寻枝","我这个向导，明天带你去看灯？",{sealed:true,sound:"paper",checkpoint:5}),
+    ...scene("quiet","时屿　明天能不能不当向导？","寻枝　嫌我贵？","时屿　我想约你去。","寻枝　……哪一种约？","时屿　我刚才在纸上练了两遍的那一种。")
+      .map((line,i)=>({...line,checkpoint:i+6,pause:[.54,0,1.19,.57,.92][i]})),
+    move("draft","他翻过练习纸，第二行小了一半。","画一个勾",.81,
+      {start:.08,checkpoint:11,stopAtTarget:true}),
+    move("draft","还有一行。","再画一个勾",.81,
+      {start:.08,checkpoint:12,marks:1,stopAtTarget:true}),
+    say("draft","寻枝","两次我可都答应了。",{marks:2,checkpoint:13,pause:1.26})
   ]);
   Seven.add("R4","seaArch","把第七张举到海天线",()=>[
-    move("palm","他的手从纸背合上来。","对齐六岁与十八岁",.56,{trace:true}),
-    say("palm","时屿","瞧，两只手都在挥。",{trace:true})
+    move("tracing","他的手从纸背合上来。","对齐六岁与十八岁",.56,{trace:true}),
+    say("tracing","时屿","瞧，两只手都在挥。",{trace:true,pause:1.13})
   ],"A3");
   Seven.add("R5","tea","别再等错地方",()=>[
     say("chairs","老许","我等在店里，她怎么总去广场呢？"),

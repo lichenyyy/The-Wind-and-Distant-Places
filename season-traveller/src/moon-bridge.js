@@ -93,7 +93,9 @@ const MoonBridge=(()=>{
     const age=f.phase-(f.crossing??f.phase);
     const start=f.bow??pos;
     const middle=start+(.695-start)*ease(age/1.2);
-    const bow=kind==="moonBoat"?pos:still?(wake?.695:1.68):
+    const bow=kind==="bridgeLight"?(still?.64:.44+.25*ease(f.age/1.45)):
+      kind==="roundMoon"?(still?1.68:.69+.99*ease(f.age/2.51)):
+      kind==="moonBoat"?pos:still?(wake?.695:1.68):
       wake?middle:middle+(1.68-middle)*ease(f.age/2.75);
     if(art.fair)g.drawImage(art.fair,-580,-143,2160,720);
     const water=g.createLinearGradient(0,232,0,540);
@@ -170,6 +172,6 @@ const MoonBridge=(()=>{
     else if(kit.kind==="moonReach" || (kit.kind==="moonRest" && kit.v.moon===0))hands(kit);
     else pair(kit);
   }
-  return {paint,passing};
+  return {paint,passing,river};
 })();
 StoryArt.painters.push(MoonBridge.paint);

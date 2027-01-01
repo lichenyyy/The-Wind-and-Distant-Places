@@ -11,12 +11,23 @@ function load(root,name) {
   return game;
 }
 for(const variant of [0,1]){
-  const chapters=["spring","sandbar","summer","autumn","ice","bridge","travel","winter","final"];
+  const chapters=["spring","sandbar","summer","fair","autumn","ice","bridge","travel","winter","final"];
   for(const chapter of chapters){
     const name=chapter+variant, dev=load(a,name), offline=load(b,name);
     for(const key of ["area","story","cards","pictures","poems","moments","finds","thread"])
       assert.deepEqual(dev[key],offline[key],name+" differs in "+key);
     assert.ok(Math.abs(dev.x-offline.x)<.01,name+" differs in position");
+    if(chapter==="fair"){
+      assert.equal(dev.area,"fair");
+      assert.equal(dev.thread.notebook.holder,"shiyu");
+      assert.equal(dev.thread.choices.nut,undefined);
+    }
+    if(chapter==="autumn"){
+      assert.equal(dev.thread.choices.nut,2*variant);
+      assert.equal(dev.thread.choices.beside,variant);
+      assert.equal(dev.thread.letter.status,"sealed");
+      assert.ok(dev.thread.face && dev.thread.letter.photo===dev.thread.face);
+    }
     if(chapter==="bridge"){
       assert.equal(dev.area,"fair");
       assert.equal(dev.thread.dates.includes("R7"),false);

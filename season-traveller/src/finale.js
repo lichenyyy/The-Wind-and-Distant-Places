@@ -106,7 +106,9 @@ const Finale=(()=>{
   function solo(spot) {
     const bySpot={
       pattern:["一个人转灯",[pick("street","", "spin",["正转","倒转"]),act("shadows","","收好纸灯",{solo:true})]],
-      wheel:["栗子纸袋",[act("nuts","糖炒栗子　小袋三元　大袋五元","叠好纸袋")]],
+      wheel:["栗子纸袋",[
+        move("unfoldBag","纸袋还压在桌角。","沿折痕拆开",.83,{start:.09,stopAtTarget:true,sound:"paper"}),
+        act("price","糖炒栗子　小袋三元　大袋五元","叠好纸袋",{sound:"paper"})]],
       stars:["沙洲留影",[act("photo","","收好相片",{letter:true})]],
       roseWindow:["小满的旅行社",[act("window","","放下纸框")]]
     };

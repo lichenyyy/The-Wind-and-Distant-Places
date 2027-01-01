@@ -1,10 +1,25 @@
 # 风与远方 · 四季旅人
 
-本分支 `develop/2.5d-rebuild` 的开发入口是 [season-traveller](season-traveller/README.md)。进入该目录后运行 `npm start`，打开 <http://127.0.0.1:3000/>。首区春日山谷正在进行阶段 B 验收。
+**七日旅行 · 0.19.6**　寻枝攒了十二张没有地址的明信片。十八岁生日，她从春谷出发，想把它们亲手交给时屿。
 
-[五处实拍对比](season-traveller/docs/REVIEW.md) · [测试记录](season-traveller/docs/TESTS.md) · [接续进度](season-traveller/PROGRESS.md) · [许可清单](season-traveller/ASSET_LICENSES.md)
+![秋穗原丰收夜市，两个刚毕业的旅人跟着小学生去买栗子](season-traveller/docs/seven/after-class.jpg)
 
-![春日山谷 · 湖滨实拍](season-traveller/docs/views/after-03-lake.webp)
+第五天，跟着他们去买栗子。留一颗在纸袋角里，走到月桥再拆开。时屿想比一比第七张卡上的小手印。到了水车坊，记得看看他写了两遍的那句话。
+
+[开始游戏](season-traveller/README.md) · [四岸实拍与录屏](season-traveller/docs/seven/README.md) · [第五天的水车坊](season-traveller/docs/seven/README.md#银杏水车坊) · [开发进度](season-traveller/PROGRESS.md) · [运行测试](season-traveller/docs/TESTS.md) · [美术与音乐许可](season-traveller/ASSET_LICENSES.md)
+
+在本分支 `develop/2.5d-rebuild` 使用 Node.js 18 或更新版本。
+
+```sh
+cd season-traveller
+npm start
+```
+
+用浏览器打开 <http://127.0.0.1:3000/>。按 **A / D** 或方向键走动，**Shift** 跑，**E** 互动。按 **J** 给下一段路选好目标，再按 **G** 跟随路标。要带走单文件版，在同一目录运行 `npm run build`，打开 `dist/index.html`。换设备或版本前可以按 **Esc** 导出存档。
+
+| 月桥 · 第七张卡 | 银杏水车坊 · 等一封信 |
+| --- | --- |
+| ![并排摊开的手](season-traveller/docs/seven/beside.jpg) | ![时屿写信时的桌边](season-traveller/docs/seven/wait-letter.jpg) |
 
 ---
 

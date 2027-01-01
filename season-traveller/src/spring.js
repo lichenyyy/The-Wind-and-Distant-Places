@@ -730,6 +730,7 @@ const Spring = (() => {
       if (s.backdrop) g.drawImage(s.backdrop,-cam,0,Shores.width,720);
       else stamp(s.area, Shores.width / 2 - cam, 720, Shores.width, 720);
       Weather.landmarks(g, s, v, cam, s.still ? 0 : t);
+      if(s.area==="fair" && typeof NightMarket!=="undefined")NightMarket.world(g,s,cam,s.still?0:t);
       if(s.area==="fair" && s.thread?.dates?.includes("R7"))
         MoonBridge.passing(g,art,cam,s.still?0:t);
       Moments.paint(g,cam,s,v,false);
@@ -808,6 +809,10 @@ const Spring = (() => {
       grip.px=a*x+c*grip.y+e;
       grip.py=b*x+d*grip.y+f;
       s={...s,grip};
+    }
+    if(!v && motion && s.area==="fair" && typeof NightMarket!=="undefined") {
+      const parcel=NightMarket.share(g,s,cam,motion);
+      if(parcel)s={...s,parcel};
     }
     Company.draw(g, art, cam, t, s, v, shadow);
     if (s.area === "quay") Paths.launch(g, cam, t, v);

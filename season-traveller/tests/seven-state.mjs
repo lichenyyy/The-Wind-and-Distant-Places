@@ -69,3 +69,40 @@ const solo=journey({version:4,area:"peak",story:["meet"],thread:{
   day:7,wind:"silent",partner:"alone",finished:true,view:"xunzhi"}});
 assert.ok(Tale.solo(solo.thread)&&!Tale.canJoin(solo)&&!Seven.current(solo));
 console.log("PASS legacy/partial saves, 21 sequential checkpoints, both mountain gates, all twelve first cards, final line, solo");
+// v5 originally recorded the index, including the two beats on either side
+// of the hand choice. Inserted actions have their own, disjoint numbers.
+for(const [id,original] of [
+  ["A4-bag",["queue","sack","sack","lastNut"]],
+  ["A4",["bridgeLight","seventh","askPalm","compare","again","glance","glance","glance","glance"]]
+]){
+  for(const nut of [0,1,2]){
+    const choices={nut,first:6,hand:1,beside:1};
+    const scene=Seven.stories.get(id).make(choices);
+    const stops=new Map(scene.map(b=>[b.checkpoint,b]));
+    assert.equal(stops.size,scene.length);
+    original.forEach((art,i)=>assert.equal(stops.get(i).art,art));
+    const route=scene.filter(b=>!b.omit?.(choices));
+    for(const b of route){
+      const s=restore(13,5,{choices,active:id,beat:b.checkpoint,sections:id==="A4"?["A4-bag"]:[]});
+      assert.equal(Seven.current(s).id,id);
+      assert.equal(s.thread.active,id);
+      assert.equal(stops.get(s.thread.beat),b);
+      assert.equal(s.thread.choices.nut,nut);
+      assert.ok(!Seven.open(s,"winter"));
+    }
+    if(id==="A4")assert.equal(route.some(b=>b.art==="splitNut"),nut===2);
+  }
+}
+const mail=Seven.stories.get("A5").make({});
+const checkpoints=new Map(mail.map((b,i)=>[b.checkpoint??i,b]));
+assert.equal(checkpoints.size,mail.length);
+for(let i=0;i<14;i++){
+  const s=restore(14,5,{active:"A5",beat:i,choices:{wheel:1,photo:0}});
+  assert.equal(s.thread.active,"A5");
+  assert.equal(s.thread.beat,i);
+  assert.ok(checkpoints.has(i)&&!Seven.open(s,"winter"));
+}
+assert.equal(checkpoints.get(4).key,"photo");
+assert.equal(checkpoints.get(12).marks,1);
+assert.equal(checkpoints.get(13).marks,2);
+console.log("PASS A4 and A5 checkpoints, chestnut choices and both marks");

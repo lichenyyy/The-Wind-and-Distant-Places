@@ -269,10 +269,13 @@ def run(browser,url,variant):
     elif os.getenv("SUMMIT_ONLY"):load(json.loads((out/f"travel{variant}.json").read_text())["progress"])
     else:load(json.loads((out/f'{names[stage-1]}{variant}.json').read_text()))
     def visit(node,choices={},shots={},spot=None):
-        if node in ("W4","R7"):
+        if node in ("A4-bag","W4","R7"):
             follow(spot)
             step(13)
-            if node=="W4":
+            if node=="A4-bag":
+                assert ev("s.area==='fair' && nearby()?.id==='chestnuts' && Seven.current(s).id==='A4-bag'")
+                (out/f'fair{variant}.json').write_text(ev("Luggage.serialize(s)"))
+            elif node=="W4":
                 assert ev("Seven.current(s).id==='W4' && nearby().id==='iceCurtain'")
                 (out/f'ice{variant}.json').write_text(ev("Luggage.serialize(s)"))
             else:
@@ -348,20 +351,20 @@ def run(browser,url,variant):
         first=10 if variant else 3
         visit("A1",dict(preview=first,shield=variant),dict(card="cards"))
         visit("A2",dict(height=variant),dict(basket="basket"))
-        visit("A3",dict(first=first),dict(handover="before",received="after",palm="palm"))
+        visit("A3",dict(first=first),dict(handover="before",received="after",palm="palm",reread="chestnutHint"))
         assert ev("s.thread.notebook.holder==='shiyu' && s.thread.choices.first")==first
         press("j")
         assert ev("document.getElementById('chapters').textContent.includes(Letters[11][1])")
         press("Escape")
         if not direct:visit("answers",dict(first=8),{},"ladder")
         assert ev("s.thread.choices.first")==first
-        visit("A4-bag",dict(nut=2*variant))
-        visit("A4",dict(hand=variant,beside=variant))
-        visit("A5",dict(photo=variant),dict(photo="chosen",draft="draft"))
+        visit("A4-bag",dict(nut=2*variant),dict(queue="queue",sack="sack",lastNut="lastNut"))
+        visit("A4",dict(hand=variant,beside=variant),dict(again="open",seventh="seventh",measure="palms",glance="glance"))
+        visit("A5",dict(photo=variant),dict(photo="chosen",draft="draft",sealLetter="seal"))
         later()
         if not direct:
             coast(2,"summer")
-            visit("R4",{},{},"seaArch")
+            visit("R4",{},dict(tracing="trace"),"seaArch")
             visit("R3",{},{},"blue")
             coast(1,"road")
             visit("R2",{},{},"bench")

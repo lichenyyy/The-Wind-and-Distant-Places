@@ -89,6 +89,8 @@ const Director = (() => {
     prepare((read&&!item.solo&&!item.resident?"同行旧页　·　":"")+item.name);
     if(!item.resident) for(const n of ["childhood","view-shiyu","dawn","packing"]) loadArt(n,true);
     live.item=item;
+    if(item.id==="A5"){loadArt("residents",true);loadArt("fair",true);}
+    if(item.id==="A4-bag")loadArt("couriers",true);
     live.locked=ending&&!read;
     if(ending)for(const key of ["quay","autumn","mill","ridge"])loadArt(key,true);
     live.read=read;
@@ -102,8 +104,11 @@ const Director = (() => {
       loadArt(set,true);
       live.beats=live.beats.map(b=>({...b,back:set}));
     }
-    const offset=!read && s.thread.active===item.id?s.thread.beat:0;
-    let i=offset<live.beats.length?offset:0;
+    let i=0;
+    if(!read && s.thread.active===item.id) {
+      const offset=live.beats.findIndex((b,j)=>(b.checkpoint??j)===s.thread.beat);
+      if(offset>=0)i=offset;
+    }
     if(item.id==="F4"&&!read&&t.ending==="silent") {
       const at=live.beats.findIndex(b=>b.expire);
       i=Math.max(at,i);
@@ -119,6 +124,7 @@ const Director = (() => {
     f.index=i;
     f.age=0;
     const b=f.beat=f.beats[i];
+    if(b.art==="glance")f.glanceStart??=f.phase;
     if(b.art==="moonWake") {
       f.crossing=f.phase;
       f.bow=f.position;
@@ -134,7 +140,7 @@ const Director = (() => {
     if(!f.read && !f.item.after) {
       const t=s.thread;
       t.active=f.item.id;
-      t.beat=i;
+      t.beat=b.checkpoint??i;
       if(b.request)t.requested=true;
       if(b.part){t.view="shiyu";t.part=b.part;}
       if(b.expire && !Tale.solo(t)) {
@@ -147,6 +153,7 @@ const Director = (() => {
       if(b.poem && !s.poems.includes(b.poem)) s.poems.push(b.poem);
       save();
     }
+    if(f.item?.id==="A5" && b.checkpoint===3 && f.values.wheel===1)SpringSound.landmark("westPost");
     if(b.knock) SpringSound.cup(false);
     if(b.borrow&&!f.values.private) SpringSound.drops();
     if(b.sound==="water") SpringSound.drops();
@@ -183,7 +190,7 @@ const Director = (() => {
   }
   function update() {
     const f=live,b=f.beat;
-    if(b.stopAtTarget)f.position=Math.min(f.position,b.target);
+    if(b.stopAtTarget)f.position=b.start>b.target?Math.max(f.position,b.target):Math.min(f.position,b.target);
     if(!f.menu) el("beatConfirm").disabled=(b.target!=null && Math.abs(f.position-b.target)>.105) ||
       (!reducedMotion.matches && f.age<(b.pause||0));
     if(b.expire || b.call) {
@@ -306,6 +313,7 @@ const Director = (() => {
     if(el("beatConfirm").disabled || (skip===true && b.action)) return;
     if(b.wait)return show(f.index-1);
     if(b.last && skip===true)return;
+    if(b.art==="listenMill")SpringSound.drops();
     if(!f.read && b.key==="wet") {
       const t=s.thread;
       t.choices.wet=f.slot;
@@ -318,8 +326,11 @@ const Director = (() => {
     if(!f.read&&b.carry)s.thread.letter.status="carried";
     if(b.key && !f.read && !f.item.after) s.thread.choices[b.key]=f.slot;
     if(!f.read && f.item.id==="A3" && b.art==="handover") {s.thread.handOver=true;Seven.sync(s);}
-    if(!f.read && b.key==="photo" && (f.slot || !f.photo?.naturalWidth)) {
-      s.thread.face=portrait({...f,values:{...f.values,crop:1}});
+    if(b.key==="photo" && (f.slot || !f.photo?.naturalWidth)) {
+      const portraitURL=portrait({...f,values:{...f.values,crop:1}});
+      if(!f.read)s.thread.face=portraitURL;
+      f.photo=new Image();
+      f.photo.src=portraitURL;
     }
     if(b.key==="print") {
       if(f.slot===1) return show(f.index-2);

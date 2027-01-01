@@ -54,7 +54,7 @@ with session() as (browser,url):
     ready()
     before=ev("s.thread")
     assert before['letter']['status']=='carried' and len(before['pages'])==4
-    for chapter in ["A3","W2","W4-hut","W4","R7","F3","F4"]:
+    for chapter in ["A3","A4-bag","A4","A5","R4","W2","W4-hut","W4","R7","F3","F4"]:
         press("j")
         assert ev("document.querySelector('#mainGoal').hidden")
         assert ev("!document.getElementById('chapters').textContent.includes('回去看看')")
@@ -82,6 +82,12 @@ with session() as (browser,url):
         if spot=="pattern":
             press("ArrowRight")
             press("e")
+        if spot=="wheel":
+            assert ev("Director.active.beat.art==='unfoldBag' && document.querySelector('#beatConfirm').disabled")
+            p.locator("#beats button").nth(2).dispatch_event("click")
+            step(5)
+            press("e")
+            assert ev("Director.active.beat.art==='price'")
         step(15)
         p.screenshot(path=out/("spoilerSolo-"+spot+".jpg"),quality=88)
         press("e")

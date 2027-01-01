@@ -242,7 +242,7 @@ const Company = (() => {
   }
   // Coordinates are local to the shoulder. Flexion of the elbow is
   // independent of the upper arm and bounded even at full reach.
-  function arm(g, im, near, swing, run, weight, lift, flick, delay, carry=false, number, grip) {
+  function arm(g, im, near, swing, run, weight, lift, flick, delay, carry=false, number, grip, parcel) {
     const a = swing + 0.04 + lift * (0.69 + flick * 0.08);
     const bend = 0.11 + weight * (0.32 + 0.78 * run) + lift * (1.47 - 0.29 * flick);
     g.save();
@@ -273,6 +273,7 @@ const Company = (() => {
       g.translate(2.6, 0);
       holdCard(g, delay, ease((lift - 0.06) / 0.34),number);
     } else {
+      if(parcel)NightMarket.carry(g,parcel,upper,lower);
       if(carry){
         g.save();g.translate(0,22);g.rotate(a+bend);Sandbar.shoes(g,carry.t,carry);g.restore();
       }
@@ -363,7 +364,7 @@ const Company = (() => {
       + 0.014 * p.load + 0.034 * lift - 0.061 * m.gaze * (1-attention) + 0.115 * attention - (p.signGaze || 0);
     torso(g, im, nod, portrait ? 0 : Traveller.blink(t, true), p);
     arm(g, im, true, p.barefoot ? .18+swing*.28:swing+.018*Math.sin(t*1.7),
-      run,weight,lift,flick,delay,p.barefoot?{t,phase,amount:weight}:null,p.cardIndex,p.grip);
+      run,weight,lift,flick,delay,p.barefoot?{t,phase,amount:weight}:null,p.cardIndex,p.grip||p.parcel?.his,p.parcel);
     g.restore();
     g.restore();
   }
@@ -431,6 +432,8 @@ const Company = (() => {
         gait.arm*=-1;
       }
       gait.barefoot=s.barefoot;
+      gait.parcel=s.parcel;
+      if(s.parcel)gait.signGaze=-.12*(s.parcel.offer+s.parcel.taste);
       if(s.grip) {
         gait.grip=s.grip;
         gait.peek=.046*s.grip.glance;
@@ -451,12 +454,12 @@ const Company = (() => {
         if(s.area==="fair" && Math.abs(s.x-1220)<127 && (!v || v.spot.id==="moonBridge")) {
           if(s.thread?.dates?.includes("R7")) {
             gait.peek=.084*still;
-            gait.signGaze=.14*still;
+            gait.signGaze=-.14*still;
           } else if(facing && s.thread?.done?.includes("A3") && !s.thread.done.includes("W4")) {
             gait.cardLift=still;
             gait.peek=.062*still;
             gait.signGaze=-.16*still;
-            gait.cardIndex=s.thread.choices.first??0;
+            gait.cardIndex=s.thread.sections.includes("A4-bag")||s.thread.done.includes("A4")?6:s.thread.choices.first??0;
           }
         }
       }

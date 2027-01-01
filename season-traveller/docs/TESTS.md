@@ -1,5 +1,29 @@
 # 四季旅人 · 运行与验收
 
+## 2027-01-01 · 0.19.6 · 夜市与水车坊
+
+Linux 云端 Chromium 156。单文件 45,921,004 字节，ZIP 34,539,443 字节。游戏单文件、ZIP 内的 index.html 及当前源码逐一核对。与 0.19.5 相比，内嵌的 74 项图像、音频字节不变。用本地测试服务缓存完整单文件再断网。未测 file 协议、实体触屏或 Intel UHD。
+
+```sh
+npm start
+npm run build
+node tests/seven-state.mjs
+WIND_BATCH=1 python tests/fair.py
+WIND_BATCH=1 python tests/mill.py
+WIND_BATCH=1 WIND_TEST_OUT=test-output/dev npm test
+WIND_BATCH=1 WIND_ROOT=dist WIND_OFFLINE=1 WIND_TEST_OUT=test-output/offline npm test
+node tests/compare-seven.mjs test-output/dev test-output/offline
+WIND_BATCH=1 WIND_ROOT=dist WIND_OFFLINE=1 python tests/moon.py
+WIND_BATCH=1 WIND_ROOT=dist WIND_OFFLINE=1 WIND_TEST_OUT=test-output/dev python tests/afterwards.py
+WIND_BATCH=1 WIND_ROOT=dist python tests/portable.py 路径/Four-Seasons-0.19.6.zip
+WIND_ROAD_ONLY=1 npm run measure
+```
+
+- tests/fair.py 按三种栗子分法走到桥上。校验鼠标拖到错误方向、向左撤手、等待第二次邀请、单指触屏、场景中断和旧版 A4 编号。流动画面在 1280×720 截取，触屏用 844×390，减少动态效果。
+- tests/mill.py 校验 3 条独立等待路线、两种选片、封信途中刷新、在第二个勾前刷新。A5 最后一句以前不开放冬灯岭。tests/seven-state.mjs 逐项还原 A4 与 A5 旧编号。
+- tests/afterwards.py 在通关存档里改选剧情分支，再核对完整 thread。包括 11 个回看片段、灯街、水车、沙洲和花窗。水车需手动打开纸袋。tests/portable.py 使用游戏内的文件选择器逐份导入七个起点。
+- 测试时钟只用于输入和截图。WIND_BATCH 仅合并开放步道中间的绘制，不用于帧率或实机录屏。
+
 ## 2026-12-31 · 0.19.5 · 月桥回访与序章阳光
 
 Linux 云端 Chromium 156。单文件 45,884,760 字节，仍内嵌 74 项资源。ZIP 34,472,416 字节，含中文说明和六份试玩档。先缓存 index.html，随后在浏览器断网时加载。没有实测双击 file 协议、手机硬件或 Intel UHD。
